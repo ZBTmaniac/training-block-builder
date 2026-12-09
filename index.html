@@ -38,6 +38,19 @@ html[data-palette="cb"]{--row:#CC79A7; --run:#0072B2; --bike:#009E73; --swim:#56
   }
 }
 *,*::before,*::after{box-sizing:border-box}
+#follow{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);overflow:auto}
+#follow[hidden]{display:none}
+#follow .fhead{display:flex;justify-content:space-between;align-items:center;font-size:16px;color:var(--muted)}
+#follow .fhead button{font-size:16px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+#follow .fmain{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:10px}
+#follow .fname{font-size:clamp(24px,6vw,40px);font-weight:600}
+#follow .fdur{font-family:var(--display);font-size:clamp(56px,18vw,120px);line-height:1;font-variant-numeric:tabular-nums}
+#follow .ftarget{font-size:clamp(26px,7vw,48px);font-weight:700;line-height:1.15}
+#follow .frate{font-size:clamp(20px,5vw,32px)}
+#follow .fnext{font-size:16px;color:var(--muted)}
+#follow .fbtns{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+#follow .fbtns button{font-size:22px;padding:20px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+#follow .fbtns .go{background:var(--ink);color:var(--bg);border:0}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 main{max-width:640px;margin:0 auto;padding:16px 16px 120px}
@@ -1491,6 +1504,7 @@ function drawPlan(){
       <div class="daybody">
         ${items.length ? items.map(it => `<div class="item ${it.cls}"><h3>${esc(it.title)}${it.sub && it.sport !== 'Strength' ? ' · ' + esc(it.sub) : ''}</h3>${it.hint ? `<p>${esc(it.hint)}</p>` : ''}${stepList(it.steps)}</div>`).join('')
           : `<div class="item"><p>${esc(d.hint || HINT.off)}</p></div>`}
+        ${d.struct && d.struct.length && !P.custom ? `<div class="planbtns" style="margin-top:8px"><button data-follow="${i}">Follow along: big-print view</button></div>` : ''}
         ${d.kind === 'CHK' ? checkinHTML(d) : ''}
         ${d.role === 'RACE' && !P.custom ? (P.row ? rowAfterRaceHTML(d) : afterRaceHTML(d)) : ''}
         ${dayEditHTML(d, i)}
@@ -1554,7 +1568,13 @@ function drawPlan(){
         <ul class="quiet" style="margin:8px 0 0;padding-left:18px">
           <li><b>Excel and watch files</b> open your share sheet: choose Save to Files, or an app like Numbers or Google Sheets.</li>
           <li><b>Calendar</b> adds sessions from today on as all-day events. On iPhone, use Safari: tap the downloads arrow, tap the file, then Add All.</li>
-          <li><b>PDF</b> opens the print view: choose Save as PDF, or on iPhone tap Share → Print, then Share again.</li></ul></details></div>
+          <li><b>PDF</b> opens the print view: choose Save as PDF, or on iPhone tap Share → Print, then Share again.</li></ul></details>
+      <details style="margin-top:10px"><summary class="quiet" style="cursor:pointer">Apple Watch, Amazfit, Fitbit, or another watch?</summary>
+        <ul class="quiet" style="margin:8px 0 0;padding-left:18px">
+          <li><b>Any watch, or none:</b> open a day and tap <b>Follow along: big-print view</b>. It shows one step at a time with the target, a timer, and the screen kept on. Prop your phone on the treadmill or rower.</li>
+          <li><b>Garmin, Coros, Suunto, Wahoo, Amazfit:</b> send the plan to Intervals.icu (below) and connect your watch there. Intervals.icu passes planned workouts on to the watches it supports. On Amazfit, that's newer models through the Zepp app.</li>
+          <li><b>Apple Watch:</b> only an iPhone app can put workouts in the Watch's Workout app. Send the plan to Intervals.icu, then use an app that syncs Intervals.icu workouts to the watch, like Watchletic.</li>
+          <li><b>Fitbit and Pixel Watch:</b> they don't accept workouts from other apps yet. Use the big-print view, or rebuild a key session in the Fitbit app.</li></ul></details></div>
     ${icuCard()}
     ${keepCard()}
     </div>`;
@@ -1572,7 +1592,7 @@ function drawPlan(){
   $('xics').onclick = exportICS; $('xpdf').onclick = exportPDF; $('xxlsx').onclick = exportXLSX;
   $('missed').onclick = missedClick;
   if ($('addday')) $('addday').onclick = () => { A.days = +A.days + 1; save(); showPlan(); };
-  if (!$('plan').dataset.tuneBound){ $('plan').addEventListener('click', tuneClick); $('plan').addEventListener('click', editClick); $('plan').addEventListener('click', checkinClick); $('plan').addEventListener('click', afterRaceClick); $('plan').addEventListener('change', editChange); $('plan').dataset.tuneBound = '1'; }
+  if (!$('plan').dataset.tuneBound){ $('plan').addEventListener('click', tuneClick); $('plan').addEventListener('click', editClick); $('plan').addEventListener('click', checkinClick); $('plan').addEventListener('click', afterRaceClick); $('plan').addEventListener('click', e => { const b = e.target.closest('[data-follow]'); if (b) openFollow(P.weeks[wk].days[+b.dataset.follow]); }); $('plan').addEventListener('change', editChange); $('plan').dataset.tuneBound = '1'; }
   $('plan').querySelectorAll('[data-week]').forEach(b => b.onclick = () => { wk = +b.dataset.week; ptab = 'week'; drawPlan(); window.scrollTo(0, 0); });
   $('plan').querySelectorAll('a[href="#gloss"]').forEach(a => a.onclick = e => { e.preventDefault(); setTab('plan'); const g = $('gloss'); g.open = true; g.scrollIntoView({block:'start'}); });
   syncTabs();
@@ -3063,9 +3083,12 @@ function rowZones(){
   return z;
 }
 function rowRate(zone){ return zone === 'race' ? RACE_RATE[A.distance] || '24–28' : ROW_Z[zone].rate; }
+// Concept2's conversion: watts = 2.80 / (seconds per meter)³. Same number as the split, in different units.
+const watts = split => Math.round(2.8 / Math.pow(split / 500, 3) / 5) * 5;
 function rz(zone){
   const rate = rowRate(zone);
-  if (RZ && RZ[zone]) return zone === 'race' ? `${fmtSplit(RZ.raceSplit)}/500 m, ${rate} spm` : `${fmtSplit(RZ[zone][1])}–${fmtSplit(RZ[zone][0])}/500 m, ${rate} spm`;
+  if (RZ && RZ[zone]) return zone === 'race' ? `${fmtSplit(RZ.raceSplit)}/500 m (${watts(RZ.raceSplit)} W), ${rate} spm`
+    : `${fmtSplit(RZ[zone][1])}–${fmtSplit(RZ[zone][0])}/500 m (${watts(RZ[zone][0])}–${watts(RZ[zone][1])} W), ${rate} spm`;
   return zone === 'race' ? `race effort, ${rate} spm` : `effort ${ROW_Z[zone].rpe} out of 10, ${rate} spm`;
 }
 function splitMid(zone){
@@ -3078,7 +3101,7 @@ function fmtDur(s){ return s < 60 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)}:$
 const fmtM = m => m.toLocaleString('en-US') + ' m';
 // Session parts: text for the plan, a watch step, and seconds for the time estimate
 const easyM = s => s * 500 / (splitMid('UT2') * 1.05);
-function pWU(min, extra){ return {t: `Warm up: ${min} min easy (${rz('UT2')})${extra ? ', ' + extra : ''}`, s: {kind:'warmup', dur:{s:min * 60}, zone:'UT2', name:'Easy row'}, sec: min * 60, m: easyM(min * 60)}; }
+function pWU(min, extra){ return {t: `Warm up: ${min} min easy at ${rz('UT2')}${extra ? '; ' + extra : ''}`, s: {kind:'warmup', dur:{s:min * 60}, zone:'UT2', name:'Easy row'}, sec: min * 60, m: easyM(min * 60)}; }
 function pCD(min){ return {t: `Cool down: ${min} min easy paddling`, s: {kind:'cooldown', dur:{s:min * 60}, zone:'UT2', name:'Easy row'}, sec: min * 60, m: easyM(min * 60)}; }
 function pReps(n, work, rest, zone){
   const w = work.m ? fmtM(work.m) : fmtDur(work.s), ws = work.s || work.m / 500 * splitMid(zone);
@@ -3146,7 +3169,7 @@ function rowLong(min, phase){
   const parts = [];
   if (back && min > 40){
     const pcs = Math.ceil(min / 30), each = Math.floor((min - 2 * (pcs - 1)) / pcs);
-    parts.push(Object.assign(pReps(pcs, {s:each * 60}, 120, 'UT2'), {t: `${pcs} × ${each} min easy (${rz('UT2')}). Stand up and stretch for 2 min between pieces`}));
+    parts.push(Object.assign(pReps(pcs, {s:each * 60}, 120, 'UT2'), {t: `${pcs} × ${each} min easy at ${rz('UT2')}. Stand up and stretch for 2 min between pieces`}));
   } else if (race){
     const rp = 15;
     parts.push(pSteady(min - rp, 'UT2', 'Easy row:'), pSteady(rp, 'race', 'Finish with'));
@@ -3348,7 +3371,7 @@ function rowStartCheck(){
 function rowBenchLive(){
   const p2 = rowP2(); if (!p2 || A.rowBenchKind === 'none') return '';
   const sc = p2 / 120;
-  return `<p class="flag"><b>That's about ${fmtSplit(p2)}/500 m for 2,000 m</b> (${fmtSecs(p2 * 4)}). Easy rows will be around ${fmtSplit(p2 + 22 * sc)}–${fmtSplit(p2 + 30 * sc)}/500 m.</p>`;
+  return `<p class="flag"><b>That's about ${fmtSplit(p2)}/500 m (${watts(p2)} W) for 2,000 m</b> (${fmtSecs(p2 * 4)}). Easy rows will be around ${fmtSplit(p2 + 22 * sc)}–${fmtSplit(p2 + 30 * sc)}/500 m (${watts(p2 + 30 * sc)}–${watts(p2 + 22 * sc)} W).</p>`;
 }
 function rowBenchHTML(){
   return `<div class="card"><h3>Your benchmark</h3>
@@ -3427,6 +3450,7 @@ function rowAfterRaceHTML(d){
 }
 const ROW_GLOSSARY = [
   ['Split', 'Your pace: the time it takes to row 500 m, shown on the monitor as something like 2:10/500m. Lower is faster.'],
+  ['Watts', 'Power. On air rowers like the Concept2, watts are calculated from your split, so they\'re the same target in different units: 2:00/500 m is about 200 W. Show whichever you like on the monitor. Other machines may calculate watts differently, so go by the split or effort if the numbers don\'t match.'],
   ['Stroke rate (spm)', 'Strokes per minute. Easy rowing is about 18–22; race pace is higher. Many workouts give a rate so you build power per stroke instead of just rowing faster.'],
   ['2k + 20', 'A target 20 seconds per 500 m slower than your 2,000 m split. Rowers describe most paces this way.'],
   ['UT2', 'Easy, steady rowing you could hold a conversation in. Most of your rowing is UT2.'],
@@ -3439,6 +3463,89 @@ const ROW_GLOSSARY = [
   ['Cutback week', 'A lighter week every few weeks so your body can absorb the training.'],
   ['Taper', 'The last week or few before a race, with less rowing so you start fresh.']
 ];
+
+// =====================================================================
+// FOLLOW ALONG: one step at a time in big print, for any machine or treadmill.
+// No Bluetooth: you read the target here and match it on the machine's own display.
+// =====================================================================
+let FW = null;
+function followSteps(d){
+  const out = [];
+  const walk = (list, rep) => list.forEach(st => {
+    if (st.repeat){ for (let r = 1; r <= st.repeat; r++) walk(st.steps, `${r} of ${st.repeat}`); }
+    else out.push(Object.assign({}, st, {rep}));
+  });
+  walk(d.struct, '');
+  return out;
+}
+function followTarget(st){
+  if (!st.zone) return {main: st.kind === 'recovery' ? 'Easy' : st.name === 'Test' ? 'All you can hold' : 'By feel', sub: ''};
+  if (isRow()){
+    const rate = rowRate(st.zone) + ' spm';
+    if (RZ && RZ[st.zone]){
+      const [slow, fast] = st.zone === 'race' ? [RZ.raceSplit, RZ.raceSplit] : RZ[st.zone];
+      return {main: (slow === fast ? fmtSplit(fast) : `${fmtSplit(fast)}–${fmtSplit(slow)}`) + ' /500 m', sub: `${slow === fast ? watts(fast) : watts(slow) + '–' + watts(fast)} W · ${rate}`};
+    }
+    return {main: `Effort ${st.zone === 'race' ? 'race' : ROW_Z[st.zone].rpe}`, sub: rate};
+  }
+  const t = zoneTarget(st.zone);
+  const lab = ZONE_LABEL[st.zone] || '';
+  if (t && t.pace) return {main: `${fmtPace(t.pace[1]).replace(/\/.*/, '')}–${fmtPace(t.pace[0])}`, sub: lab};
+  if (t && t.hr) return {main: `${t.hr[0]}–${t.hr[1]} bpm`, sub: lab};
+  return {main: lab ? lab[0].toUpperCase() + lab.slice(1) : 'By feel', sub: ZONE_RPE[st.zone] ? `Effort ${ZONE_RPE[st.zone]} out of 10` : ''};
+}
+function followDur(st){ return st.dur.s ? fmtSecs(st.dur.s) : st.dur.m ? (isRow() ? fmtM(st.dur.m) : (st.dur.m >= 1000 ? (st.dur.m / 1000) + ' km' : st.dur.m + ' m')) : 'Lap to finish'; }
+async function wakeOn(){ try { if (navigator.wakeLock) FW.lock = await navigator.wakeLock.request('screen'); } catch(e){} }
+function openFollow(d){
+  if (!d || !d.struct) return;
+  FW = {d, steps: followSteps(d), i: 0, left: null, timer: null, lock: null};
+  let el = $('follow'); if (!el){ el = document.createElement('div'); el.id = 'follow'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Workout, one step at a time'); document.body.appendChild(el); el.addEventListener('click', followClick); }
+  el.hidden = false; wakeOn(); drawFollow();
+  document.addEventListener('visibilitychange', followVis);
+}
+function followVis(){ if (FW && document.visibilityState === 'visible') wakeOn(); }
+function closeFollow(){
+  if (!FW) return; clearInterval(FW.timer); try { FW.lock && FW.lock.release(); } catch(e){}
+  FW = null; $('follow').hidden = true; document.removeEventListener('visibilitychange', followVis);
+}
+function drawFollow(){
+  const {steps, i} = FW, st = steps[i], t = followTarget(st), nx = steps[i + 1];
+  const running = !!FW.timer, timed = !!st.dur.s;
+  const clock = timed ? fmtSecs(FW.left !== null ? FW.left : st.dur.s) : followDur(st);
+  $('follow').innerHTML = `<div class="fhead"><span>Step ${i + 1} of ${steps.length}${st.rep ? ` · rep ${st.rep}` : ''}</span><button data-f="close">Close</button></div>
+    <div class="fmain" aria-live="polite">
+      <div class="fname">${esc(st.name || 'Step')}</div>
+      <div class="fdur">${esc(clock)}</div>
+      <div class="ftarget">${esc(t.main)}</div>
+      ${t.sub ? `<div class="frate">${esc(t.sub)}</div>` : ''}
+      ${FW.left === 0 ? '<div class="frate"><b>Done. Tap Next.</b></div>' : ''}
+      <div class="fnext">${nx ? `Next: ${esc(nx.name || 'Step')}, ${esc(followDur(nx))}` : 'Last step'}</div>
+    </div>
+    <div class="fbtns" style="margin-bottom:10px">${timed ? `<button data-f="timer">${running ? 'Pause' : FW.left !== null && FW.left < st.dur.s ? 'Resume' : 'Start timer'}</button>` : '<span></span>'}<button class="go" data-f="next">${nx ? 'Next' : 'Finish'}</button></div>
+    <div class="fbtns"><button data-f="prev" ${i === 0 ? 'disabled' : ''}>Back</button><span class="quiet" style="align-self:center;font-size:14px">${timed ? 'The timer is a helper; your machine\'s clock is the real one.' : 'Watch your machine\'s display and tap Next when you\'re done.'}</span></div>`;
+}
+function followGo(n){
+  clearInterval(FW.timer); FW.timer = null; FW.left = null;
+  FW.i = Math.max(0, Math.min(FW.steps.length - 1, FW.i + n)); drawFollow();
+}
+function followClick(e){
+  const b = e.target.closest('[data-f]'); if (!b || !FW) return;
+  const f = b.dataset.f;
+  if (f === 'close') return closeFollow();
+  if (f === 'prev') return followGo(-1);
+  if (f === 'next'){ if (FW.i === FW.steps.length - 1) return closeFollow(); return followGo(1); }
+  if (f === 'timer'){
+    if (FW.timer){ clearInterval(FW.timer); FW.timer = null; return drawFollow(); }
+    const st = FW.steps[FW.i]; if (FW.left === null || FW.left === 0) FW.left = st.dur.s;
+    FW.timer = setInterval(() => {
+      FW.left = Math.max(0, FW.left - 1);
+      if (FW.left === 0){ clearInterval(FW.timer); FW.timer = null; try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch(e){} }
+      drawFollow();
+    }, 1000);
+    drawFollow();
+  }
+}
+document.addEventListener('keydown', e => { if (FW && e.key === 'Escape') closeFollow(); });
 
 // =====================================================================
 // MISSED TRAINING

@@ -46,9 +46,10 @@ Once it's opened once, it works without a connection.
 
 **Goes where you train**
 
+- Follow any workout in a big-print, one-step-at-a-time view on your phone, propped on the treadmill or rower. No watch or pairing needed.
 - Add sessions to your calendar, save a PDF, or download an Excel file you can edit and upload again.
 - Save a backup file to move your plan to a new phone, or share your plan setup with a friend.
-- Download structured workouts for your watch (`.fit` for Garmin, Coros, and Intervals.icu; `.zwo` for TrainingPeaks and Zwift), or send your plan straight to your Intervals.icu calendar.
+- Download structured workouts for your watch (`.fit` for Garmin, Coros, and Intervals.icu; `.zwo` for TrainingPeaks and Zwift), or send your plan straight to your Intervals.icu calendar. From Intervals.icu, planned workouts can reach Garmin, Coros, Suunto, Wahoo, and newer Amazfit watches, and Apple Watch through a sync app like Watchletic. Fitbit and Pixel Watch don't accept outside workouts yet.
 
 ## How plans are built
 

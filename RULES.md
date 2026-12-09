@@ -225,6 +225,7 @@ Rowing plans use the same flow, phases, check-ins, strength, edits, and exports 
 
 - Offsets scale with your split (a 2:30 split gets offsets 25% larger), so each zone stays the same share of your speed.
 - Race pace for your goal distance comes from Paul's Law, with a stroke-rate range for each: 30–34 spm (1,000 m), 28–32 (2,000 m), 24–28 (5,000 m), 22–26 (half), and 20–24 (marathon).
+- Every target shows watts next to the split. On air rowers like the Concept2, watts come straight from the split (watts = 2.80 ÷ (seconds per meter)³), so they're the same target in different units. Other machines may calculate watts differently.
 - Every target shows a stroke rate. Heart rate lags on short pieces, and stroke rate is how rowers keep easy rows easy. Without a benchmark, targets are effort plus stroke rate.
 
 ### What fills each week?
@@ -259,6 +260,8 @@ Rowing isn't weight-bearing or high-impact, so it loads bones less than walking,
 - After the race, your time becomes the new benchmark. Recovery is shorter than after a run of the same length (rowing has little impact): a few days after 1,000–2,000 m, about a week after 5,000 m or a half, and 2–3 weeks after a marathon.
 
 ### Watch files and Intervals.icu
+
+Any session can also be followed in the app's big-print view: one step at a time with the target, a timer, and the screen kept on, for any rower or treadmill with no device pairing.
 
 Rows export as .fit workouts with sport set to indoor rowing and split targets as speed ranges. Intervals.icu receives them as Rowing workouts. Garmin support for rowing workouts varies by watch, and the Concept2 PM5 can't read .fit files (build them in ErgData or on the monitor). There's no .zwo export for rowing.
 

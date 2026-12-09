@@ -17,7 +17,7 @@
 <style>
 :root{
   --bg:#E9ECE6; --surface:#F6F7F3; --ink:#1E2422; --muted:#5E6762; --line:#CBD1CA;
-  --run:#2F55A4; --bike:#1F7A68; --swim:#2B86B5; --lift:#B4721A; --rest:#9AA39E;
+  --run:#2F55A4; --bike:#1F7A68; --swim:#2B86B5; --lift:#B4721A; --rest:#9AA39E; --row:#7B4AA0;
   --display:"Avenir Next Condensed","DIN Condensed","Arial Narrow",sans-serif;
   --body:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
   color-scheme:light;
@@ -26,18 +26,31 @@
 }
 /* Color-blind friendly palette (Okabe-Ito); every color also has a text label */
 :root{--race:var(--lift)}
-html[data-palette="cb"]{--run:#0072B2; --bike:#009E73; --swim:#56B4E9; --lift:#E69F00; --rest:#8C8C8C; --race:#D55E00}
+html[data-palette="cb"]{--row:#CC79A7; --run:#0072B2; --bike:#009E73; --swim:#56B4E9; --lift:#E69F00; --rest:#8C8C8C; --race:#D55E00}
 @media (prefers-color-scheme: dark){
-  html[data-palette="cb"]{--run:#4FA3E0; --bike:#2FC29A; --swim:#9DD8F7; --lift:#F2B63C; --rest:#8C8C8C; --race:#F07A3A}
+  html[data-palette="cb"]{--row:#E3A3C8; --run:#4FA3E0; --bike:#2FC29A; --swim:#9DD8F7; --lift:#F2B63C; --rest:#8C8C8C; --race:#F07A3A}
 }
 @media (prefers-color-scheme: dark){
   :root{
     --bg:#151A1D; --surface:#1E2529; --ink:#E4E8E3; --muted:#9AA49F; --line:#313A3F;
-    --run:#86A3E6; --bike:#5CC0A8; --swim:#6CC3E8; --lift:#E0A44E; --rest:#5E6762;
+    --row:#B89AD6; --run:#86A3E6; --bike:#5CC0A8; --swim:#6CC3E8; --lift:#E0A44E; --rest:#5E6762;
     color-scheme:dark;
   }
 }
 *,*::before,*::after{box-sizing:border-box}
+#follow{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);overflow:auto}
+#follow[hidden]{display:none}
+#follow .fhead{display:flex;justify-content:space-between;align-items:center;font-size:16px;color:var(--muted)}
+#follow .fhead button{font-size:16px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+#follow .fmain{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:10px}
+#follow .fname{font-size:clamp(24px,6vw,40px);font-weight:600}
+#follow .fdur{font-family:var(--display);font-size:clamp(56px,18vw,120px);line-height:1;font-variant-numeric:tabular-nums}
+#follow .ftarget{font-size:clamp(26px,7vw,48px);font-weight:700;line-height:1.15}
+#follow .frate{font-size:clamp(20px,5vw,32px)}
+#follow .fnext{font-size:16px;color:var(--muted)}
+#follow .fbtns{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+#follow .fbtns button{font-size:22px;padding:20px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+#follow .fbtns .go{background:var(--ink);color:var(--bg);border:0}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 main{max-width:640px;margin:0 auto;padding:16px 16px 120px}
@@ -126,12 +139,12 @@ label.field input,label.field select{font-size:16px;background:var(--bg);border:
 .bars{display:flex;align-items:flex-end;gap:3px;height:44px}
 .bar-run{width:7px;border-radius:2px;background:var(--run)}
 .bar-run.race{background:var(--race)}
-.bar-run.bike{background:var(--bike)} .bar-run.swim{background:var(--swim)} .bar-run.other{background:var(--rest)}
+.bar-run.row{background:var(--row)} .bar-run.bike{background:var(--bike)} .bar-run.swim{background:var(--swim)} .bar-run.other{background:var(--rest)}
 .bar-lift{width:7px;height:10px;border-radius:2px;background:var(--lift)}
 .bar-rest{background:var(--rest);height:4px;width:4px;border-radius:2px}
 .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin:0 0 14px}
 .legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
-.legend .l-run::before{background:var(--run)} .legend .l-lift::before{background:var(--lift)} .legend .l-bike::before{background:var(--bike)} .legend .l-swim::before{background:var(--swim)} .legend .l-other::before{background:var(--rest)}
+.legend .l-row::before{background:var(--row)} .legend .l-run::before{background:var(--run)} .legend .l-lift::before{background:var(--lift)} .legend .l-bike::before{background:var(--bike)} .legend .l-swim::before{background:var(--swim)} .legend .l-other::before{background:var(--rest)}
 .issues{margin:6px 0 0;padding-left:18px;font-size:14px}
 .issues li{margin:4px 0}
 .filebtn{display:block;text-align:center;border:1px dashed var(--line);border-radius:10px;padding:16px;cursor:pointer;background:var(--bg);font-weight:600}
@@ -145,10 +158,10 @@ details.day summary::-webkit-details-marker{display:none}
 .sumline{font-size:14px;color:var(--muted)}
 .dots{margin-left:auto;display:flex;gap:4px}
 .dot{width:9px;height:9px;border-radius:50%}
-.dot.run{background:var(--run)} .dot.lift{background:var(--lift)} .dot.bike{background:var(--bike)} .dot.swim{background:var(--swim)} .dot.other{background:var(--rest)}
+.dot.row{background:var(--row)} .dot.run{background:var(--run)} .dot.lift{background:var(--lift)} .dot.bike{background:var(--bike)} .dot.swim{background:var(--swim)} .dot.other{background:var(--rest)}
 .daybody{padding:0 14px 14px}
 .item{border-left:3px solid var(--rest);padding:2px 0 2px 12px;margin:12px 0}
-.item.run{border-color:var(--run)} .item.lift{border-color:var(--lift)} .item.bike{border-color:var(--bike)} .item.swim{border-color:var(--swim)}
+.item.row{border-color:var(--row)} .item.run{border-color:var(--run)} .item.lift{border-color:var(--lift)} .item.bike{border-color:var(--bike)} .item.swim{border-color:var(--swim)}
 .item h3{font-size:16px;margin:0 0 2px}
 .item p{margin:0;font-size:15px}
 .notes summary{cursor:pointer;font-weight:600;list-style:none}
@@ -208,7 +221,7 @@ details.day summary::-webkit-details-marker{display:none}
 </div></nav>
 
 <script>
-const APP_VERSION = '0.13.4';   // shown in the plan view; bump with each release
+const APP_VERSION = '0.14.0';   // shown in the plan view; bump with each release
 // ---------- state ----------
 const KEY = 'tbb-answers-v1';
 const DEFAULTS = {
@@ -220,6 +233,7 @@ const DEFAULTS = {
   expert:false, ackTough:false,
   lthr:'', lthrSource:'test', effort:'pace',
   mode:'gen', custom:null,
+  sport:'run', rowExp:null, rowVolume:'', rowBack:null, rowBenchKind:'race', rowBenchDist:'2,000 m', rowBenchTime:{h:'',m:'',s:''},
   heat:'', heatVsTraining:'', canRun:'', rwRepeats:[], glossaryOk:false, tuneStyle:'steady', tuneCap:70, tuneOpen:false, swaps:[], eased:[], checkins:[], raceResult:null, palette:'std'
 };
 let A = load();
@@ -266,11 +280,15 @@ function daySelect(name){
 const SCREENS = [
   {
     title:'What are you training for?',
-    lead:'Pick your goal distance. You can build another plan any time.',
-    render: () => choices('distance', [
+    lead:'Pick a sport and a goal. You can build another plan any time.',
+    render: () => choices('sport', [{v:'run', label:'Running'}, {v:'row', label:'Indoor rowing', sub:'Rowing machine'}], 'two') + '<div style="margin-top:12px"></div>' + (isRow() ? choices('distance', [
+      {v:'R1k', label:'1,000 m', sub:'A sprint, about 3–5 min'}, {v:'R2k', label:'2,000 m', sub:'The classic test'},
+      {v:'R5k', label:'5,000 m', sub:'About 18–25 min'}, {v:'RHalf', label:'Half marathon', sub:'21,097 m, same as running'},
+      {v:'RFull', label:'Marathon', sub:'42,195 m'}, {v:'RFit', label:'Stay in shape', sub:'No race, steady fitness'}
+    ], 'two') : choices('distance', [
       {v:'5K', label:'5K', sub:'3.1 mi'}, {v:'10K', label:'10K', sub:'6.2 mi'},
       {v:'Half', label:'Half marathon', sub:'13.1 mi'}, {v:'Full', label:'Marathon', sub:'26.2 mi'}
-    ], 'two') + `<p class="quiet" style="margin:12px 0 0"><a href="${RULES_URL}" target="_blank" rel="noopener">How plans are built, with sources</a> · <a href="https://github.com/ZBTmaniac/training-block-builder/issues/new?template=feedback.yml" target="_blank" rel="noopener">Send feedback</a></p><div class="card" style="margin-top:16px"><h3>Already have a plan?</h3>
+    ], 'two')) + `<p class="quiet" style="margin:12px 0 0"><a href="${RULES_URL}" target="_blank" rel="noopener">How plans are built, with sources</a> · <a href="https://github.com/ZBTmaniac/training-block-builder/issues/new?template=feedback.yml" target="_blank" rel="noopener">Send feedback</a></p><div class="card" style="margin-top:16px"><h3>Already have a plan?</h3>
       <p class="sub">Upload it from a spreadsheet and use this app to follow it, add strength, and export it.</p>
       <button type="button" class="choice" data-upload="1"><b>Upload my own plan</b><span>Excel or CSV</span></button></div>
       <div class="card"><h3>Moving to a new phone or browser?</h3>
@@ -281,7 +299,7 @@ const SCREENS = [
   {
     title:'Where are you starting?',
     lead:'This sets your starting volume. Plans build from where you are now, not where you want to be.',
-    render: () => `
+    render: () => isRow() ? rowStartHTML() : `
       <div class="card"><h3>Running experience</h3>
       ${choices('experience', [
         {v:'new', label:'New to running', sub:'Little or no regular running yet'},
@@ -301,6 +319,7 @@ const SCREENS = [
           <p class="quiet" style="margin:8px 0 0">Walk briskly for 5 minutes to warm up. Then run at a pace where you could still talk, and stop when you need to walk. The time on your watch is your answer. No need to push: this is about where to start, not a test you can fail.</p></details>
       </div>` : ''}`,
     check: () => {
+      if (isRow()) return rowStartCheck();
       if (!A.experience) return 'Pick your experience level.';
       if (askCanRun() && !A.canRun) return 'Pick how long you can run without stopping.';
       if (A.volume === '' || isNaN(+A.volume) || +A.volume < 0) return 'Enter your recent weekly volume (0 is fine).';
@@ -310,15 +329,15 @@ const SCREENS = [
   },
   {
     title:'When is it?',
-    lead:'Training for a race? Use its date. Otherwise pick a plan length.',
-    render: () => `
-      <div class="card">${choices('timeline', [{v:'race',label:'Race date'},{v:'length',label:'Plan length'}], 'two')}
+    get lead(){ return isRow() && A.distance === 'RFit' ? 'Fitness plans run for a set number of weeks. Build another when this one ends.' : 'Training for a race? Use its date. Otherwise pick a plan length.'; },
+    render: () => { if (isRow() && A.distance === 'RFit') A.timeline = 'length'; return `
+      <div class="card">${isRow() && A.distance === 'RFit' ? '' : choices('timeline', [{v:'race',label:'Race date'},{v:'length',label:'Plan length'}], 'two')}
       <div style="margin-top:8px">
         <label class="field">Start date <input type="date" data-field="startDate" value="${esc(A.startDate)}"></label>
         ${A.timeline==='race'
           ? `<label class="field">Race date <input type="date" data-field="raceDate" value="${esc(A.raceDate)}"></label>`
           : `<label class="field">Weeks <select data-field="weeks">${[6,8,10,12,14,16,18,20].map(w=>`<option ${+A.weeks===w?'selected':''}>${w}</option>`).join('')}</select></label>`}
-      </div>${timelineNote()}</div>${A.timeline === 'race' ? heatCard() : ''}`,
+      </div>${timelineNote()}</div>${A.timeline === 'race' && !isRow() ? heatCard() : ''}`; },
     check: () => {
       if (!A.startDate) return 'Pick a start date.';
       if (A.timeline==='race'){
@@ -333,8 +352,8 @@ const SCREENS = [
   },
   {
     title:'How fast are you now?',
-    lead:'A recent result sets your training paces. No recent race? Use a time you think you could run today. Plans of 10+ weeks include check-ins that update it.',
-    render: () => `
+    get lead(){ return isRow() ? 'A recent result on the rowing machine sets your target splits. Plans of 10+ weeks include check-in tests that update them.' : 'A recent result sets your training paces. No recent race? Use a time you think you could run today. Plans of 10+ weeks include check-ins that update it.'; },
+    render: () => isRow() ? rowBenchHTML() : `
       <div class="card"><h3>Your benchmark</h3>
       ${choices('benchKind', [{v:'race',label:'Recent result',sub:'Race or time trial'},{v:'aspire',label:'Best guess',sub:'Labeled aspirational'},{v:'none',label:'Skip',sub:'Train by feel'}])}
       ${A.benchKind!=='none' ? `<div style="margin-top:8px">
@@ -354,6 +373,7 @@ const SCREENS = [
         <h3 style="margin-top:14px">Show effort as</h3>${choices('effort', [{v:'pace',label:'Pace'},{v:'hr',label:'Heart rate'}], 'two')}` : ''}
       </div>`,
     check: () => {
+      if (isRow()) return rowBenchCheck();
       if (A.lthr !== '' && (isNaN(+A.lthr) || (!A.expert && (+A.lthr < 120 || +A.lthr > 210)))) return 'Threshold HR is usually between 120 and 210 bpm. Check the number, or leave it blank.';
       for (const n of ['benchTime','goalTime']) {
         const t = A[n];
@@ -365,8 +385,15 @@ const SCREENS = [
   },
   {
     title:'How many days a week?',
-    lead:'Count running days only. We recommend 4 to 6.',
-    render: () => `
+    get lead(){ return isRow() ? 'Count rowing days only. Most rowing plans use 3 or 4.' : 'Count running days only. We recommend 4 to 6.'; },
+    render: () => isRow() ? `
+      <div class="card">${choices('days', (A.expert ? [1,2,3,4,5,6,7] : [3,4,5]).map(n => ({v:n, label:String(n)})), 'row')}
+      ${+A.days===3 && ['RHalf','RFull'].includes(A.distance) ? `<p class="flag"><b>Heads up:</b> Concept2's half and full marathon plans use 4 sessions a week. On 3, the long row carries more of the load. You can still go with 3.</p>` : ''}
+      </div>
+      <div class="card"><h3>Your week</h3>
+      <label class="field">Long row day ${daySelect('longDay')}</label>
+      <label class="field">Hard workout day ${daySelect('qualityDay')}</label>
+      <p class="quiet" style="margin:8px 0 0">Keep your hard workout at least a day away from the long row so you're fresh for both.</p></div>` : `
       <div class="card">${choices('days', (A.expert ? [1,2,3,4,5,6,7] : [3,4,5,6]).map(n => ({v:n, label:String(n)})), 'row')}
       ${+A.days===3 ? `<p class="flag"><b>Heads up:</b> on 3 days, the long run carries a big share of the week, which is hard on bones and tendons. A 4th short, easy run helps a lot. You can still go with 3.</p>` : ''}
       </div>
@@ -375,28 +402,28 @@ const SCREENS = [
       <label class="field">Hard workout day ${daySelect('qualityDay')}</label>
       <p class="quiet" style="margin:8px 0 0">Pick a long run day with time and no rush, often the weekend. Keep your hard workout at least a day away from it so you're fresh for both. Your hard workout can be on a track, road, or treadmill.</p></div>`,
     check: () => {
-      if (!A.days) return 'Pick how many days you can run.';
+      if (!A.days) return isRow() ? 'Pick how many days you can row.' : 'Pick how many days you can run.';
       if (A.expert) return '';
-      if (A.longDay === A.qualityDay) return 'Put your long run and hard workout on different days.';
+      if (A.longDay === A.qualityDay) return `Put your long ${isRow() ? 'row' : 'run'} and hard workout on different days.`;
       const gap = Math.abs(DAYS.indexOf(A.longDay) - DAYS.indexOf(A.qualityDay));
-      if (Math.min(gap, 7-gap) < 2) return 'Leave at least one day between your long run and hard workout.';
+      if (Math.min(gap, 7-gap) < 2) return `Leave at least one day between your long ${isRow() ? 'row' : 'run'} and hard workout.`;
       return '';
     }
   },
   {
     title:'Strength training',
-    lead:'Lifting protects joints, tendons, and bones, holds your form late in races, and builds the power that makes you faster. Any amount helps.',
+    get lead(){ return isRow() ? 'Rowing is great for your heart and muscles, but it isn\'t weight-bearing, so it does less for bone than walking or jumping. Lifting fills that gap, protects your back, and adds power to every stroke. Any amount helps.' : 'Lifting protects joints, tendons, and bones, holds your form late in races, and builds the power that makes you faster. Any amount helps.'; },
     render: () => `
       <div class="card"><h3>Days per week</h3>
       ${choices('strength', [{v:0,label:'None'},{v:1,label:'1'},{v:2,label:'2'},{v:3,label:'3'}], 'row')}
-      <p class="quiet" style="margin:10px 0 0">1–2 days is plenty for most runners. Strength goes on your hard run days, so easy days stay easy.</p></div>
+      <p class="quiet" style="margin:10px 0 0">${isRow() ? '2 days is what most rowing coaches use. Strength goes on your hard rowing days, so easy days stay easy.' : '1–2 days is plenty for most runners. Strength goes on your hard run days, so easy days stay easy.'}</p></div>
       ${+A.strength>0 || A.strength===null ? `<div class="card"><h3>What equipment do you have?</h3>
       ${choices('equipment', [
         {v:'bw', label:'Bodyweight', sub:'No equipment, or a backpack you can load'},
         {v:'db', label:'Dumbbells or kettlebells', sub:'At home or at the gym'},
         {v:'bb', label:'Barbell or full gym', sub:'Rack, bar, and plates'}
       ])}
-      <p class="quiet" style="margin:10px 0 0">Pick what you can use most weeks. Heavier lifting does more for bones and running economy, but the lifting you'll actually do beats the one you won't.</p></div>` : ''}
+      <p class="quiet" style="margin:10px 0 0">Pick what you can use most weeks. Heavier lifting does more for bones${isRow() ? '' : ' and running economy'}, but the lifting you'll actually do beats the one you won't.</p></div>` : ''}
       ${strengthNote()}`,
     check: () => {
       if (A.strength === null) return 'Pick how many strength days you want, or None.';
@@ -424,8 +451,8 @@ function expertCard(){
     <p class="sub">This removes volume, distance, and time safety checks. The plan will build whatever you ask for, even if it makes no sense.</p>
     <div class="choices two"><button type="button" class="choice" data-expert="cancel"><b>Cancel</b></button>
     <button type="button" class="choice" data-expert="on"><b>Yes, turn it on</b></button></div></div>`;
-  return `<div class="card"><h3>Experienced runner?</h3>
-    <p class="sub">Turn off the caps on long runs, single runs, and weekly volume. Off by default.</p>
+  return `<div class="card"><h3>Experienced ${isRow() ? 'rower' : 'runner'}?</h3>
+    <p class="sub">Turn off the caps on long ${isRow() ? 'rows, single rows' : 'runs, single runs'}, and weekly volume. Off by default.</p>
     <button type="button" class="choice" data-expert="ask"><b>I know what I'm doing</b></button></div>`;
 }
 // ---------- race-day heat ----------
@@ -433,7 +460,7 @@ const HEAT = {
   cool:{label:'Cool', sub:'Under 55°F / 13°C'}, mild:{label:'Mild', sub:'55–65°F / 13–18°C'},
   warm:{label:'Warm', sub:'65–75°F / 18–24°C'}, hot:{label:'Hot', sub:'Over 75°F / 24°C'}, unsure:{label:'Not sure', sub:'We\'ll keep it neutral'}
 };
-const isHotRace = () => A.timeline === 'race' && (A.heat === 'warm' || A.heat === 'hot');
+const isHotRace = () => !isRow() && A.timeline === 'race' && (A.heat === 'warm' || A.heat === 'hot');
 function heatCard(){
   return `<div class="card"><h3>How warm will race day likely be?</h3>
     <p class="sub">Your best guess for the time of day you'll be racing. Humidity makes any of these feel hotter.</p>
@@ -463,11 +490,25 @@ function timelineNote(){
 }
 function strengthNote(){
   if (A.strength === null) return '';
+  if (+A.strength === 0 && isRow()) return `<p class="flag"><b>Worth reconsidering:</b> rowing loads your bones less than walking, running, or lifting does, and strength work protects your back. Even one session a week helps. Your choice stands.</p>`;
   if (+A.strength === 0) return `<p class="flag"><b>Worth reconsidering:</b> runners who lift get hurt less and hold their form better late in races. Even one session a week helps. Your choice stands.</p>`;
   if (A.equipment === 'bw') return `<p class="flag"><b>Good start.</b> Bodyweight work still needs to get hard to keep helping. The plan uses single-leg moves and a loaded backpack so it can.</p>`;
   return '';
 }
 function reviewRows(){
+  if (isRow()){
+    const when = A.timeline==='race' && A.distance !== 'RFit' ? `Race ${A.raceDate} (${weeksBetween(A.startDate,A.raceDate)} wks)` : `${A.weeks} weeks`;
+    const eq = {bw:'Bodyweight', db:'Dumbbells / kettlebells', bb:'Barbell / gym'}[A.equipment];
+    return [
+      ['Sport', 'Indoor rowing', 0], ['Goal', distLabel(), 0],
+      ['Experience', {new:'New to rowing', some:"I've rowed before", regular:'I row regularly'}[A.rowExp], 1],
+      ['Weekly rowing', `${A.rowVolume} min`, 1], ['Back pain, past year', A.rowBack === 'yes' ? 'Yes' : 'No', 1],
+      ['Timeline', when, 2], ['Start', A.startDate, 2],
+      ['Benchmark', A.rowBenchKind === 'none' ? 'Skipped' : `${A.rowBenchDist} ${fmtTime(A.rowBenchTime)}${A.rowBenchKind === 'aspire' ? ' (aspirational)' : ''}`, 3],
+      ['Rowing days', `${A.days} per week`, 4], ['Long row / hard day', `${A.longDay} / ${A.qualityDay}`, 4],
+      ['Strength', +A.strength ? `${A.strength}× per week, ${eq}` : 'None', 5]
+    ];
+  }
   const exp = {new:'New to running', some:"I've trained before", regular:'I train regularly'}[A.experience];
   const eq = {bw:'Bodyweight', db:'Dumbbells / kettlebells', bb:'Barbell / gym'}[A.equipment];
   const when = A.timeline==='race' ? `Race ${A.raceDate} (${weeksBetween(A.startDate,A.raceDate)} wks)` : `${A.weeks} weeks`;
@@ -522,6 +563,7 @@ $('screen').addEventListener('click', e => {
   if (c){
     const name = c.dataset.name; let v = c.dataset.val;
     if (['days','strength'].includes(name)) v = +v;
+    if (name === 'sport' && v !== A.sport){ A.distance = null; if (v === 'row' && !A.expert && +A.days > 5) A.days = null; }
     A[name] = v;
     if (name==='strength' && v===0) A.equipment = null;
     A.ackTough = false; save(); rerender(); return;
@@ -535,7 +577,7 @@ $('screen').addEventListener('input', e => {
   if (t.dataset.field){ A[t.dataset.field] = t.value; A.ackTough = false; save(); }
   if (t.id === 'ackbox'){ $('next').disabled = !t.checked; return; }
   if (t.dataset.time){ t.value = t.value.replace(/\D/g,''); A[t.dataset.time] = Object.assign({}, A[t.dataset.time], {[t.dataset.part]: t.value}); save(); }
-  if ($('goallive') && (t.dataset.time || t.dataset.field === 'benchDist')) $('goallive').innerHTML = goalLive();
+  if ($('goallive') && (t.dataset.time || t.dataset.field === 'benchDist' || t.dataset.field === 'rowBenchDist')) $('goallive').innerHTML = isRow() ? rowBenchLive() : goalLive();
   $('err').textContent = '';
 });
 $('screen').addEventListener('change', e => {
@@ -685,8 +727,7 @@ function planWeeks(){
 }
 
 // Base -> build -> peak -> taper. Base grows with the gap between start and target volume.
-function phaseList(N, gap){
-  const D = A.distance;
+function phaseList(N, gap, D = A.distance){
   const taper = Math.min(N, D === 'Full' ? (N >= 16 ? 3 : 2) : D === 'Half' ? (N >= 10 ? 2 : 1) : 1);
   let peak = (D === 'Full' || D === 'Half') ? 3 : 2;
   if (N < 8) peak = Math.max(1, peak - 1);
@@ -771,6 +812,7 @@ function lastCheck(test = () => true){
   return c[0] || null;
 }
 function benchT5k(){
+  if (isRow()) return null;
   const ck = lastCheck(c => c.t5k);
   if (ck) return ck.t5k;
   if (A.benchKind === 'none' || !secs(A.benchTime)) return null;
@@ -967,6 +1009,7 @@ function workoutStruct(d, phase, f, k, pace){
 // Target for a zone: pace range (sec/mi, slow..fast) or HR range, matching what the text shows
 function zoneTarget(zone){
   if (!zone) return null;
+  if (isRow()) return RZ && RZ[zone] ? {pace: RZ[zone].map(x => x * MI_M / 500)} : null;   // splits as s/mi for the FIT speed math
   const l = lthrVal();
   const useHR = l && (A.effort === 'hr' || !Z);
   if (useHR){
@@ -1066,7 +1109,7 @@ function liftSteps(t, phase, f, cut){
     return out;
   }
   if (t.includes('heavy')){
-    if (A.experience === 'new' && phase === 'base') out.push('New to lifting? Keep effort around 6 out of 10 for the first few weeks and focus on clean reps before adding weight.');
+    if ((isRow() ? A.rowExp : A.experience) === 'new' && phase === 'base') out.push('New to lifting? Keep effort around 6 out of 10 for the first few weeks and focus on clean reps before adding weight.');
     out.push(line(L.main), ...L.heavy.map(line));
     if (!cut) out.push(`Progress: when every set of the main lift feels easier than its target RPE, ${L.load}.`);
     return out;
@@ -1077,6 +1120,7 @@ function liftSteps(t, phase, f, cut){
 
 // ---------- goal check ----------
 function goalCheck(N){
+  if (isRow()) return null;
   const t5 = benchT5k(), g = secs(A.goalTime);
   if (!t5 || !g) return null;
   const ck = lastCheck(c => c.t5k);
@@ -1138,7 +1182,7 @@ const HINT = {
 // no long run more than ~10% past the longest of the past month, and no weekday run as long as the long run.
 // =====================================================================
 function tuneLevel(){
-  if (A.expert || A.mode === 'upload' || needsRunWalk()) return '';
+  if (isRow() || A.expert || A.mode === 'upload' || needsRunWalk()) return '';
   return A.experience === 'regular' ? 'full' : A.experience === 'some' ? 'limit' : '';
 }
 const tStyle = () => tuneLevel() === 'full' && ['daniels', 'aggressive'].includes(A.tuneStyle) ? A.tuneStyle : 'steady';
@@ -1387,6 +1431,7 @@ function noteList(){
     return out;
   }
   if (A.expert) return ['Expert mode is on: volume, distance, and time safety checks are off.'];
+  if (P.row) return rowNotes();
   if (N.checkins && N.checkins.length) out.push(`Check-in time trials in week${N.checkins.length > 1 ? 's' : ''} ${N.checkins.join(' and ')} keep your paces honest. Enter the result on that day and the plan updates your paces${lthrVal() || A.effort === 'hr' ? ', heart-rate zones,' : ''} and goal check. A result reflects your fitness and the conditions on test day. If the season changes, or workouts start to feel too hard or too easy, retest.`);
   if (N.rwOnly) out.push(`This plan gets you running: run-walk sessions three times a week that build ${N.rwDone ? 'to 30 minutes of running without stopping' : 'as far as your timeline allows, faster than ideal'}. ${A.timeline === 'race' ? 'You can absolutely race with walk breaks, and lots of people do.' : ''}`);
   if (N.rwThen) out.push(`Weeks 1–${N.rwThen.rwWeeks} get you running 30 minutes without stopping. From week ${N.rwThen.regWeek} it becomes a regular ${A.distance} plan, so read Running words before then.`);
@@ -1459,36 +1504,37 @@ function drawPlan(){
       <div class="daybody">
         ${items.length ? items.map(it => `<div class="item ${it.cls}"><h3>${esc(it.title)}${it.sub && it.sport !== 'Strength' ? ' · ' + esc(it.sub) : ''}</h3>${it.hint ? `<p>${esc(it.hint)}</p>` : ''}${stepList(it.steps)}</div>`).join('')
           : `<div class="item"><p>${esc(d.hint || HINT.off)}</p></div>`}
+        ${d.struct && d.struct.length && !P.custom ? `<div class="planbtns" style="margin-top:8px"><button data-follow="${i}">Follow along: big-print view</button></div>` : ''}
         ${d.kind === 'CHK' ? checkinHTML(d) : ''}
-        ${d.role === 'RACE' && !P.custom ? afterRaceHTML(d) : ''}
+        ${d.role === 'RACE' && !P.custom ? (P.row ? rowAfterRaceHTML(d) : afterRaceHTML(d)) : ''}
         ${dayEditHTML(d, i)}
       </div></details>`;
   }).join('');
   const overview = P.weeks.map((w, i) => `<tr class="${i === wk ? 'cur' : ''}"><td><button data-week="${i}">Week ${i+1}</button></td><td>${PHASE_NAME[w.phase] || ''}</td><td>${w.sumText || fmtDist(w.total) + (P.custom ? ' run' : '')}</td></tr>`).join('');
-  const sportsUsed = P.custom ? [...new Set(A.custom.sessions.map(x => SPORT_CLS[x.sport]).filter(c => ['run','bike','swim','lift','other'].includes(c)))] : null;
+  const sportsUsed = P.custom ? [...new Set(A.custom.sessions.map(x => SPORT_CLS[x.sport]).filter(c => ['run','row','bike','swim','lift','other'].includes(c)))] : null;
   $('plan').innerHTML = `
-    <h1 class="sr">Your ${P.custom ? '' : esc(A.distance) + ' '}training plan</h1>
+    <h1 class="sr">Your ${P.custom ? '' : esc(distLabel()) + ' '}training plan</h1>
     <div data-pane="week" id="pane-week" role="tabpanel" aria-labelledby="tab-week" ${ptab === 'week' ? '' : 'hidden'}>
-    <p class="phase">${P.custom ? esc(planName()) : `${PHASE_NAME[W.phase]} phase · ${esc(A.distance)} plan`}</p>
+    <p class="phase">${P.custom ? esc(planName()) : `${PHASE_NAME[W.phase]} phase · ${esc(distLabel())} plan`}</p>
     <div class="weekrow"><div>
       <p class="weekno">Week ${wk + 1}<small> / ${P.N}</small></p>
       <p class="dates">${fmt(first)} – ${fmt(last)}${W.sumText ? ' · ' + W.sumText : W.total ? ' · ' + fmtDist(W.total) + (P.custom ? ' run' : '') : ''}</p></div>
       <div class="nav"><button id="pprev" aria-label="Previous week" ${wk === 0 ? 'disabled' : ''}>‹</button>
       <button id="pnext" aria-label="Next week" ${wk === P.N - 1 ? 'disabled' : ''}>›</button></div></div>
-    ${PHASE_NOTE[W.phase] ? `<p class="weeknote">${PHASE_NOTE[W.phase]}</p>` : ''}
+    ${PHASE_NOTE[W.phase] ? `<p class="weeknote">${P.row && W.phase === 'base' ? 'Building the engine. Mostly easy rowing, with one or two sessions that pick up the pace.' : PHASE_NOTE[W.phase]}</p>` : ''}
     ${W.phase === 'runwalk' && W.rwLevel !== undefined ? `<div class="planbtns" style="margin-top:8px"><button id="rwrepeat">This week felt hard: repeat it</button></div>` : ''}
     ${P.notes && P.notes.rwThen && wk >= P.notes.rwThen.rwWeeks - 1 && wk <= P.notes.rwThen.rwWeeks ? `<p class="flag"><b>${wk < P.notes.rwThen.rwWeeks ? 'Next week' : 'This week'} you start regular running workouts.</b> Read <a href="#gloss">Running words</a> (in Whole plan) first so the workouts make sense.</p>` : ''}
     <div class="strip">${strip}</div>
-    <div class="legend">${sportsUsed ? sportsUsed.map(c => `<span class="l-${c}">${({run:'Run', bike:'Bike', swim:'Swim', lift:'Strength', other:'Cross-train'})[c]}</span>`).join('') : `<span class="l-run">Run</span>${+A.strength ? '<span class="l-lift">Strength</span>' : ''}`}</div>
+    <div class="legend">${sportsUsed ? sportsUsed.map(c => `<span class="l-${c}">${({run:'Run', row:'Row', bike:'Bike', swim:'Swim', lift:'Strength', other:'Cross-train'})[c]}</span>`).join('') : `${P.row ? '<span class="l-row">Row</span>' : '<span class="l-run">Run</span>'}${+A.strength ? '<span class="l-lift">Strength</span>' : ''}`}</div>
     <h2 class="sr">Days this week</h2>
     ${cards}
-    ${W.days.some(d => d.role === 'RACE') && !P.custom ? raceGuideHTML() : ''}
+    ${W.days.some(d => d.role === 'RACE') && !P.custom ? (P.row ? rowRaceGuideHTML() : raceGuideHTML()) : ''}
     ${goalCard()}
     <div class="nexttabs"><button data-tab="plan"><b>Whole plan</b><span>All weeks, notes, adjust the build</span></button>
       <button data-tab="take"><b>Export &amp; sync</b><span>Calendar, PDF, Excel, watch</span></button></div>
     </div>
     <div data-pane="plan" id="pane-plan" role="tabpanel" aria-labelledby="tab-plan" ${ptab === 'plan' ? '' : 'hidden'}>
-    <p class="phase">${P.custom ? esc(planName()) : `${esc(A.distance)} plan · ${P.N} weeks`}</p>
+    <p class="phase">${P.custom ? esc(planName()) : `${esc(distLabel())} plan · ${P.N} weeks`}</p>
     <h2 class="tabhead">Whole plan</h2>
     ${notes.length ? `<details class="card notes" style="margin-top:16px"><summary>Notes on your plan (${notes.length})</summary>
       <ul>${notes.map(t => `<li style="margin:6px 0">${esc(t)}</li>`).join('')}</ul>
@@ -1496,11 +1542,11 @@ function drawPlan(){
       ${spreadButton()}</details>` : ''}
     ${tuneCard()}
     <details class="card notes" open style="margin-top:16px"><summary>All weeks</summary><table class="overview">${overview}</table></details>
-    ${A.timeline !== 'race' && !P.custom && !P.rw ? `<div class="card" style="margin-top:16px"><h3>Racing at the end of this plan?</h3>
+    ${A.timeline !== 'race' && !P.custom && !P.rw && !(P.row && A.distance === 'RFit') ? `<div class="card" style="margin-top:16px"><h3>Racing at the end of this plan?</h3>
       <p class="sub">Add your race date and the plan puts race day on your calendar, tapers to it, and adds a race-week guide with fueling, pacing, and what to wear.</p>
       <div class="planbtns" style="margin-top:8px"><button id="addrace">Add a race date</button></div></div>` : ''}
-    ${!P.custom && !P.weeks[wk].days.some(d => d.role === 'RACE') ? raceGuideHTML().replace('id="raceguide" open', 'id="raceguide"').replace('<summary>Race week guide</summary>', '<summary>Race week guide (preview)</summary>') : ''}
-    <details class="card notes" id="gloss" style="margin-top:16px"><summary>Running words: what the workouts mean</summary>${glossaryHTML()}</details>
+    ${!P.custom && !P.weeks[wk].days.some(d => d.role === 'RACE') && !(P.row && A.distance === 'RFit') ? (P.row ? rowRaceGuideHTML() : raceGuideHTML()).replace('id="raceguide" open', 'id="raceguide"').replace('<summary>Race week guide</summary>', '<summary>Race week guide (preview)</summary>') : ''}
+    <details class="card notes" id="gloss" style="margin-top:16px"><summary>${P.row ? 'Rowing' : 'Running'} words: what the workouts mean</summary>${glossaryHTML()}</details>
     <div class="card" id="missed" aria-live="polite" style="margin-top:16px">${missedPanel()}</div>
     ${P.custom ? `<div class="planbtns"><button id="reupload">Upload a different plan</button><button id="makegen">Build a plan for me</button></div>`
                : `<div class="planbtns"><button id="editans">Edit answers</button><button id="toupload">Upload my own</button></div>`}
@@ -1512,17 +1558,23 @@ function drawPlan(){
     <p class="quiet" style="margin:12px 0"><a href="${RULES_URL}" target="_blank" rel="noopener">How plans are built, with sources</a> · <a href="https://github.com/ZBTmaniac/training-block-builder/issues/new?template=feedback.yml" target="_blank" rel="noopener">Send feedback</a> · Version ${APP_VERSION} · Not medical advice: listen to your body and adjust.</p>
     </div>
     <div data-pane="take" id="pane-take" role="tabpanel" aria-labelledby="tab-take" ${ptab === 'take' ? '' : 'hidden'}>
-    <p class="phase">${P.custom ? esc(planName()) : `${esc(A.distance)} plan · ${P.N} weeks`}</p>
+    <p class="phase">${P.custom ? esc(planName()) : `${esc(distLabel())} plan · ${P.N} weeks`}</p>
     <h2 class="tabhead">Export &amp; sync</h2>
     <div class="card" style="margin-top:12px"><h3>Take your plan with you</h3>
       <div class="planbtns" style="margin-top:8px"><button id="xics">Calendar</button><button id="xpdf">PDF</button><button id="xxlsx">Excel</button></div>
-      ${P.custom ? '' : `<div class="planbtns" style="margin-top:8px"><button id="xfit">Watch files (.fit)</button><button id="xzwo">TrainingPeaks/Zwift (.zwo)</button></div>`}
+      ${P.custom ? '' : `<div class="planbtns" style="margin-top:8px"><button id="xfit">Watch files (.fit)</button>${P.row ? '' : '<button id="xzwo">TrainingPeaks/Zwift (.zwo)</button>'}</div>`}
       <p id="watchmsg" class="flag" role="status" hidden></p>
       <details style="margin-top:10px"><summary class="quiet" style="cursor:pointer">How do I save these on a phone?</summary>
         <ul class="quiet" style="margin:8px 0 0;padding-left:18px">
           <li><b>Excel and watch files</b> open your share sheet: choose Save to Files, or an app like Numbers or Google Sheets.</li>
           <li><b>Calendar</b> adds sessions from today on as all-day events. On iPhone, use Safari: tap the downloads arrow, tap the file, then Add All.</li>
-          <li><b>PDF</b> opens the print view: choose Save as PDF, or on iPhone tap Share → Print, then Share again.</li></ul></details></div>
+          <li><b>PDF</b> opens the print view: choose Save as PDF, or on iPhone tap Share → Print, then Share again.</li></ul></details>
+      <details style="margin-top:10px"><summary class="quiet" style="cursor:pointer">Apple Watch, Amazfit, Fitbit, or another watch?</summary>
+        <ul class="quiet" style="margin:8px 0 0;padding-left:18px">
+          <li><b>Any watch, or none:</b> open a day and tap <b>Follow along: big-print view</b>. It shows one step at a time with the target, a timer, and the screen kept on. Prop your phone on the treadmill or rower.</li>
+          <li><b>Garmin, Coros, Suunto, Wahoo, Amazfit:</b> send the plan to Intervals.icu (below) and connect your watch there. Intervals.icu passes planned workouts on to the watches it supports. On Amazfit, that's newer models through the Zepp app.</li>
+          <li><b>Apple Watch:</b> only an iPhone app can put workouts in the Watch's Workout app. Send the plan to Intervals.icu, then use an app that syncs Intervals.icu workouts to the watch, like Watchletic.</li>
+          <li><b>Fitbit and Pixel Watch:</b> they don't accept workouts from other apps yet. Use the big-print view, or rebuild a key session in the Fitbit app.</li></ul></details></div>
     ${icuCard()}
     ${keepCard()}
     </div>`;
@@ -1540,7 +1592,7 @@ function drawPlan(){
   $('xics').onclick = exportICS; $('xpdf').onclick = exportPDF; $('xxlsx').onclick = exportXLSX;
   $('missed').onclick = missedClick;
   if ($('addday')) $('addday').onclick = () => { A.days = +A.days + 1; save(); showPlan(); };
-  if (!$('plan').dataset.tuneBound){ $('plan').addEventListener('click', tuneClick); $('plan').addEventListener('click', editClick); $('plan').addEventListener('click', checkinClick); $('plan').addEventListener('click', afterRaceClick); $('plan').addEventListener('change', editChange); $('plan').dataset.tuneBound = '1'; }
+  if (!$('plan').dataset.tuneBound){ $('plan').addEventListener('click', tuneClick); $('plan').addEventListener('click', editClick); $('plan').addEventListener('click', checkinClick); $('plan').addEventListener('click', afterRaceClick); $('plan').addEventListener('click', e => { const b = e.target.closest('[data-follow]'); if (b) openFollow(P.weeks[wk].days[+b.dataset.follow]); }); $('plan').addEventListener('change', editChange); $('plan').dataset.tuneBound = '1'; }
   $('plan').querySelectorAll('[data-week]').forEach(b => b.onclick = () => { wk = +b.dataset.week; ptab = 'week'; drawPlan(); window.scrollTo(0, 0); });
   $('plan').querySelectorAll('a[href="#gloss"]').forEach(a => a.onclick = e => { e.preventDefault(); setTab('plan'); const g = $('gloss'); g.open = true; g.scrollIntoView({block:'start'}); });
   syncTabs();
@@ -1584,6 +1636,11 @@ function applyEdits(plan){
     const was = d.items ? d.items.find(it => it.sport === 'Run').title : d.title;
     if (d.items){
       d.items = d.items.map(it => it.sport === 'Run' ? Object.assign({}, it, {title: 'Easy run', steps: ['Easy the whole way, same time or distance as planned', `Eased from: ${was}. No need to make it up.`], x: it.x ? Object.assign({}, it.x, {type: 'Easy', intensity: 'Easy'}) : it.x}) : it);
+    } else if (d.sport === 'Row'){
+      const s = rowEasy(Math.max(20, Math.min(45, rnd5((d.mins || 30) * 0.8))), 1, 'E');
+      d.origTitle = was; d.title = 'Easy row'; d.kind = 'E'; d.role = 'E';
+      d.hint = 'Swapped to an easy row. Hard sessions are not made up later; the plan carries on as written.';
+      d.steps = s.parts.map(p => p.t).concat([`Eased from: ${was}`]); d.struct = s.parts.map(p => p.s); d.mins = sessMins(s); d.sub = `${d.mins} min`;
     } else {
       const e = Object.assign({}, d, {kind: 'E', role: 'E', strides: false});
       d.origTitle = was; d.title = 'Easy run'; d.kind = 'E'; d.role = 'E'; d.strides = false;
@@ -1599,7 +1656,7 @@ function applyEdits(plan){
     d.warn = '';
     if (!(d.movedFrom || (prev && prev.movedFrom))) return;
     if (prev && dayHard(d) && dayHard(prev) && d.role !== 'RACE') d.warn = `Hard days back to back (${DAYS[(prev.date.getDay() + 6) % 7]} and ${DAYS[(d.date.getDay() + 6) % 7]}). If you keep it, make one of them easy.`;
-    else if (prev && d.role === 'L' && prev.lift) d.warn = 'Strength the day before your long run can leave your legs flat. Move the lift or the long run if you can.';
+    else if (prev && d.role === 'L' && prev.lift) d.warn = isRow() ? 'Strength the day before your long row can leave your legs and back tired. Move the lift or the long row if you can.' : 'Strength the day before your long run can leave your legs flat. Move the lift or the long run if you can.';
   }));
   return plan;
 }
@@ -1713,10 +1770,24 @@ function afterRaceClick(e){
   const sv = e.target.closest('[data-racesave]'), nx = e.target.closest('[data-nextplan]'), un = e.target.closest('[data-raceundo]');
   if (sv){
     const f = sv.closest('[data-raceform]'), t = parseHMS(f.querySelector('[data-race="time"]').value);
-    if (!t || t < 600) { f.querySelector('[data-raceerr]').textContent = 'Enter your finish time, like 27:45 or 3:58:20.'; return; }
+    if (!t || t < (isRow() ? 60 : 600)) { f.querySelector('[data-raceerr]').textContent = isRow() ? 'Enter your finish time, like 7:58 or 1:32:10.' : 'Enter your finish time, like 27:45 or 3:58:20.'; return; }
     A.raceResult = {secs: t, date: A.raceDate}; reEdit(sv.closest('details.day')); return;
   }
   if (un){ A.raceResult = null; reEdit(un.closest('details.day')); return; }
+  if (nx && isRow()){
+    autoBackup();
+    const D = A.distance, r = A.raceResult, peak = Math.max(...P.weeks.filter(w => w.phase !== 'taper').map(w => w.total));
+    const st = addDays(parseDate(A.raceDate), ROW_RECOVERY[D][0] * 7), mon = addDays(st, (8 - st.getDay()) % 7);
+    const h = Math.floor(r.secs / 3600), m = Math.floor(r.secs % 3600 / 60), sec = Math.round(r.secs % 60);
+    const to = nx.dataset.nextplan;
+    Object.assign(A, {distance: to, startDate: iso(mon), timeline: 'weeks', weeks: to === 'RFull' ? 16 : to === 'RHalf' ? 12 : 10, raceDate: '',
+      rowBenchKind: 'race', rowBenchDist: {R1k:'1,000 m', R2k:'2,000 m', R5k:'5,000 m', RHalf:'Half marathon', RFull:'Marathon'}[D],
+      rowBenchTime: {h: h ? String(h) : '', m: String(m), s: String(sec).padStart(2, '0')}, rowVolume: String(Math.round(peak * 0.7)),
+      rowExp: A.rowExp === 'new' ? 'some' : A.rowExp, checkins: [], swaps: [], eased: [], raceResult: null, built: false, ackTough: false});
+    save(); showQuiz();
+    $('err').textContent = `Your ${ROW_D[D].name} result is your new benchmark, and the plan starts ${fmtDayShort(iso(mon))}, after your recovery. Check the answers, then build it. Your finished plan is backed up on this device.`;
+    return;
+  }
   if (nx){
     autoBackup();   // the finished plan stays recoverable on this device
     const D = A.distance, r = A.raceResult, peak = Math.max(...P.weeks.filter(w => w.phase !== 'taper').map(w => w.total));
@@ -1742,6 +1813,11 @@ function checkinHTML(d){
       ? `<p class="flag" style="margin:0 0 8px"><b>Remove this result?</b> Your paces${got.lthr ? ', threshold HR,' : ''} and goal check go back to ${(A.checkins || []).filter(c => c.date !== k && c.t5k).length ? 'your previous check-in' : 'your original answers'}. This can't be undone, but you can enter the result again.</p>
          <div class="planbtns"><button data-ckdelok="${k}">Yes, remove it</button><button data-ckdelno>Keep it</button></div>`
       : `<div class="planbtns"><button data-ckdel="${k}">Remove this result</button></div>`}</div>`;
+  if (isRow()) return `<div class="dayedit" data-ckform="${k}"><p style="margin:0 0 8px"><b>Enter your result</b></p>
+    <label class="field">Distance <select data-ck="rdist">${Object.keys(ROW_BENCH).map(x => `<option ${ROW_BENCH[x] === ROW_D[A.distance].test ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+    <label class="field">Time (h:mm:ss) <input data-ck="time" inputmode="numeric" placeholder="e.g. 8:05 or 21:30"></label>
+    <p class="err" data-ckerr style="margin:4px 0"></p>
+    <div class="planbtns"><button data-cksave="${k}">Save and update my plan</button></div></div>`;
   const u = A.units, D = A.distance;
   const races = ['5K', '10K'].concat(D === 'Half' || D === 'Full' ? ['Half'] : []);
   return `<div class="dayedit" data-ckform="${k}"><p style="margin:0 0 8px"><b>Enter your result</b></p>
@@ -1766,6 +1842,16 @@ function checkinClick(e){
   if (ok){ A.checkins = (A.checkins || []).filter(c => c.date !== ok.dataset.ckdelok); CKDEL = null; reEdit(ok.closest('details.day')); return; }
   const sv = e.target.closest('[data-cksave]'); if (!sv) return;
   const f = sv.closest('[data-ckform]'), q = n => f.querySelector(`[data-ck="${n}"]`), err = t => { f.querySelector('[data-ckerr]').textContent = t; };
+  if (isRow()){
+    const dist = q('rdist').value, m = ROW_BENCH[dist], t = parseHMS(q('time').value);
+    if (!t || splitOf(m, t) < 75 || splitOf(m, t) > 300) return err('Enter your time, like 8:05 or 21:30.');
+    const before = rowZones();
+    const ck = {date: f.dataset.ckform, p2: splitOf(m, t) - paul(m), label: `${dist} in ${fmtSecs(t)}`};
+    A.checkins = (A.checkins || []).filter(c => c.date !== ck.date).concat([ck]);
+    const after = rowZones();
+    ck.effect = (before ? `2,000 m pace ${fmtSplit(before.p2)} → ${fmtSplit(after.p2)}/500 m; easy rows now ${fmtSplit(after.UT2[1])}–${fmtSplit(after.UT2[0])}.` : `Target splits are set from this result: 2,000 m pace ${fmtSplit(after.p2)}/500 m, easy rows ${fmtSplit(after.UT2[1])}–${fmtSplit(after.UT2[0])}.`) + ' If workouts start to feel too hard or too easy, test again.';
+    reEdit(sv.closest('details.day')); return;
+  }
   let t5k = 0, label = '', long = false;
   if (CKMODE === 'race'){
     const dist = q('dist').value, t = parseHMS(q('time').value);
@@ -1890,7 +1976,7 @@ const GLOSSARY = [
 ];
 const RPE_SCALE = [['1–2', 'Very easy. Walking, or the gentlest jog.'], ['3–4', 'Easy. You can talk in full sentences.'], ['5–6', 'Steady. You can talk, in shorter sentences.'], ['7', 'Comfortably hard. A few words at a time.'], ['8', 'Hard. You can hold it, but you want it to end.'], ['9', 'Very hard. Only a minute or two.'], ['10', 'All-out.']];
 function glossaryHTML(){
-  return `<dl style="margin:10px 0 0;font-size:15px">${GLOSSARY.map(([t, d]) => `<dt style="font-weight:600;margin-top:10px">${esc(t)}</dt><dd style="margin:2px 0 0">${esc(d)}</dd>`).join('')}</dl>
+  return `<dl style="margin:10px 0 0;font-size:15px">${(isRow() ? ROW_GLOSSARY : GLOSSARY).map(([t, d]) => `<dt style="font-weight:600;margin-top:10px">${esc(t)}</dt><dd style="margin:2px 0 0">${esc(d)}</dd>`).join('')}</dl>
     <h3 style="margin:16px 0 6px;font-size:16px">The effort scale</h3>
     <table class="overview">${RPE_SCALE.map(([n, d]) => `<tr><td style="width:56px"><b>${n}</b></td><td style="text-align:left">${esc(d)}</td></tr>`).join('')}</table>`;
 }
@@ -1957,9 +2043,10 @@ function tuneClick(e){
 function keepTune(){ const t = $('tune'); if (t && A.tuneOpen){ t.open = true; } }
 function liftHint(t){
   const eq = {bw:'Bodyweight', db:'Dumbbells/kettlebells', bb:'Barbell'}[A.equipment] || '';
-  if (t.includes('heavy')) return `${eq}. After your run, ideally 6+ hours later. The first lift is the heavy one; the rest support it.`;
+  const w = isRow() ? 'row' : 'run';
+  if (t.includes('heavy')) return `${eq}. After your ${w}, ideally 6+ hours later. The first lift is the heavy one; the rest support it.${isRow() && A.rowBack === 'yes' ? ' With past back pain, use the swap for the main lift until it feels solid.' : ''}`;
   if (t.includes('beginner')) return `${eq}. A light session after your run to learn the movements. One a week is plenty to start.`;
-  if (t.includes('power')) return `${eq}. Fast, springy work for running power. Fresh legs matter more than fatigue here.`;
+  if (t.includes('power')) return `${eq}. Fast, springy work for ${isRow() ? 'power and bone strength' : 'running power'}. Fresh legs matter more than fatigue here.`;
   if (t.includes('maintenance')) return `${eq}. One short session to hold your strength without adding fatigue.`;
   return `${eq}. Moderate effort, finish feeling like you had more in the tank.`;
 }
@@ -1974,13 +2061,14 @@ let uploadMode = false;
 let UP = null;                       // parsed upload awaiting import
 let UPF = {start: nextMonday(), units: 'mi', range: 'mid', busy: false, error: '', paste: ''};
 
-const SPORTS = ['Run', 'Bike', 'Swim', 'Brick', 'Strength', 'Other', 'Rest'];
+const SPORTS = ['Run', 'Bike', 'Swim', 'Row', 'Brick', 'Strength', 'Other', 'Rest'];
 const TYPES = ['Easy', 'Quality', 'Tempo', 'Long', 'Recovery', 'Race', 'Rest'];
 const INTENSITIES = ['Easy', 'Moderate', 'Hard'];
 const SYN = {
   day: {mon:0, monday:0, mo:0, m:0, tue:1, tues:1, tuesday:1, tu:1, wed:2, weds:2, wednesday:2, we:2, w:2, thu:3, thur:3, thurs:3, thursday:3, th:3,
         fri:4, friday:4, fr:4, f:4, sat:5, saturday:5, sa:5, sun:6, sunday:6, su:6},
   sport: {run:'Run', running:'Run', jog:'Run', bike:'Bike', ride:'Bike', cycling:'Bike', cycle:'Bike', trainer:'Bike', turbo:'Bike', zwift:'Bike', spin:'Bike',
+          row:'Row', rowing:'Row', erg:'Row', rower:'Row', 'indoor row':'Row', 'indoor rowing':'Row', concept2:'Row',
           swim:'Swim', swimming:'Swim', pool:'Swim', ows:'Swim', brick:'Brick', strength:'Strength', lift:'Strength', lifting:'Strength', gym:'Strength',
           weights:'Strength', 'strength training':'Strength', rest:'Rest', off:'Rest', 'day off':'Rest', other:'Other', xt:'Other', 'cross-training':'Other',
           'cross training':'Other', walk:'Other', hike:'Other', yoga:'Other', mobility:'Other'},
@@ -2500,7 +2588,7 @@ const AI_PROMPT = `Convert the training plan I'll paste below into a spreadsheet
 Plan tab: one row per session, with these columns in this order:
 - Week: 1, 2, 3...
 - Day: Mon, Tue, Wed, Thu, Fri, Sat, or Sun
-- Sport: Run, Bike, Swim, Brick, Strength, Other, or Rest
+- Sport: Run, Bike, Swim, Row, Brick, Strength, Other, or Rest
 - Type: Easy, Long, Tempo, Quality, Recovery, Race, or Rest. Start the Type or Title with "Optional" for optional sessions.
 - Title: a short name, like "Tempo run" or "Long ride"
 - Details: the full instructions, with steps separated by " | "
@@ -2553,7 +2641,7 @@ function downloadTemplate(){
   const help = [['How to fill this in'],
     ['One row per session. Two sessions on one day = two rows with the same Week and Day.'],
     ['Required: Week (1, 2, 3…) and Day (Mon–Sun). Everything else is optional.'],
-    ['Sport: Run, Bike, Swim, Brick, Strength, Other, or Rest. Type: Easy, Quality, Tempo, Long, Recovery, Race, or Rest.'],
+    ['Sport: Run, Bike, Swim, Row, Brick, Strength, Other, or Rest. Type: Easy, Quality, Tempo, Long, Recovery, Race, or Rest.'],
     ['Details: separate steps with a | (vertical bar), and each becomes its own line in the app.'],
     ['Distance: a number. The app asks for miles or km when you upload. Swims are yards or meters (you can write "1500 m").'],
     ['Duration: minutes (45), or h:mm (1:30).'],
@@ -2572,7 +2660,7 @@ function downloadTemplate(){
 // CUSTOM (UPLOADED) PLAN -> the same week/day shape the plan view uses
 // =====================================================================
 const ROLE_OF = {Quality:'Q', Tempo:'T', Long:'L', Easy:'E', Recovery:'R', Race:'RACE', Rest:'off'};
-const SPORT_CLS = {Run:'run', Bike:'bike', Brick:'bike', Swim:'swim', Strength:'lift', Other:'other', Rest:''};
+const SPORT_CLS = {Row:'row', Run:'run', Bike:'bike', Brick:'bike', Swim:'swim', Strength:'lift', Other:'other', Rest:''};
 function sessionLabel(x){
   if (x.sport === 'Swim' && x.swimDist) return x.swimDist;
   return [x.miles ? fmtDist(x.miles) : '', x.mins ? `${x.mins} min` : ''].filter(Boolean).join(' · ');
@@ -2624,12 +2712,13 @@ function dayItems(d){
   const out = [];
   const mins = d.miles && P && P.pace ? Math.round(d.miles * P.pace / 5) * 5 : 0;
   const sub = d.sub !== undefined ? d.sub : d.miles ? (isNew() && mins ? `about ${mins} min · ${fmtDist(d.miles)}` : fmtDist(d.miles)) : '';
-  if (d.role !== 'off' || d.miles) out.push({cls:'run', sport:'Run', title: d.title, sub, hint: d.hint, steps: d.steps});
+  if (d.sport === 'Row') out.push({cls:'row', sport:'Row', title: d.title, sub, hint: d.hint, steps: d.steps});
+  else if (d.role !== 'off' || d.miles) out.push({cls:'run', sport:'Run', title: d.title, sub, hint: d.hint, steps: d.steps});
   else if (d.title === 'Optional walk') out.push({cls:'other', sport:'Other', title: d.title, sub, hint: d.hint, steps: d.steps, optional: true});
   if (d.lift) out.push({cls:'lift', sport:'Strength', title: d.lift, sub:'', hint: liftHint(d.lift), steps: d.liftSteps});
   return out;
 }
-function planName(){ return A.mode === 'upload' ? (A.custom && A.custom.fileName ? A.custom.fileName.replace(/\.[^.]+$/, '') : 'My plan') : `${A.distance} training plan`; }
+function planName(){ return A.mode === 'upload' ? (A.custom && A.custom.fileName ? A.custom.fileName.replace(/\.[^.]+$/, '') : 'My plan') : `${distLabel()} training plan`; }
 
 
 // =====================================================================
@@ -2667,8 +2756,8 @@ function fitWorkout(name, struct){
   u8(0); u8(5); u16(255); u16(0); u32(Math.floor(Math.random() * 0xFFFFFFF) + 1); u32(Math.floor(Date.now() / 1000) - 631065600);
   const steps = flatSteps(struct);
   // workout
-  define(1, 26, [[4, 1, ENUM], [6, 2, U16], [8, 32, STR]]);
-  u8(1); u8(1); u16(steps.length); str(name, 32);
+  define(1, 26, [[4, 1, ENUM], [6, 2, U16], [8, 32, STR], [11, 1, ENUM]]);
+  u8(1); u8(isRow() ? 15 : 1); u16(steps.length); str(name, 32); u8(isRow() ? 14 : 0);   // sport: running, or rowing + indoor_rowing
   // workout_step
   define(2, 27, [[254, 2, U16], [0, 24, STR], [1, 1, ENUM], [2, 4, U32], [3, 1, ENUM], [4, 4, U32], [5, 4, U32], [6, 4, U32], [7, 1, ENUM]]);
   const INTENSITY = {active:0, rest:1, warmup:2, cooldown:3, recovery:4};
@@ -2732,7 +2821,7 @@ function watchSessions(fromToday){
 }
 function exportWatch(kind){
   const list = watchSessions(true);
-  if (!list.length){ alertWatch(P.custom ? 'Uploaded plans don\'t have step-by-step targets, so there are no watch files to make. Calendar and Intervals.icu still work.' : 'No upcoming run workouts to export.'); return; }
+  if (!list.length){ alertWatch(P.custom ? 'Uploaded plans don\'t have step-by-step targets, so there are no watch files to make. Calendar and Intervals.icu still work.' : 'No upcoming workouts to export.'); return; }
   const files = [];
   list.forEach(({d, name, file}) => {
     if (kind === 'fit') files.push({name: file + '.fit', data: fitWorkout(name, d.struct)});
@@ -2740,7 +2829,7 @@ function exportWatch(kind){
   });
   if (!files.length){ alertWatch('.zwo files need training paces. Add a recent race or time trial on the benchmark screen.'); return; }
   files.push({name: 'README.txt', data: kind === 'fit'
-    ? 'Structured run workouts from Training Block Builder.\n\nGarmin: copy the .fit files to the watch\'s GARMIN/NewFiles folder over USB, or import them in Garmin Connect on the web where import is offered.\nIntervals.icu: drag them onto your calendar or into a workout library folder; Intervals.icu can send them to Garmin.\nCoros and others: use the app\'s workout import.\n'
+    ? (isRow() ? 'Structured indoor rowing workouts from Training Block Builder. Targets are 500 m splits.\n\nIntervals.icu: drag them onto your calendar or into a workout library folder.\nGarmin: rowing workouts load on watches that support them; copy to GARMIN/NewFiles or import in Garmin Connect.\nConcept2 PM5: build the workouts in ErgData or on the monitor; it can\'t read .fit files.\n' : 'Structured run workouts from Training Block Builder.\n\nGarmin: copy the .fit files to the watch\'s GARMIN/NewFiles folder over USB, or import them in Garmin Connect on the web where import is offered.\nIntervals.icu: drag them onto your calendar or into a workout library folder; Intervals.icu can send them to Garmin.\nCoros and others: use the app\'s workout import.\n')
     : 'Structured run workouts from Training Block Builder (Zwift .zwo format).\n\nTrainingPeaks: Workout Library > folder menu > Import Workout (bulk import works).\nZwift: copy the files into Documents/Zwift/Workouts/<your Zwift ID>.\nPaces are relative to your 5K pace in Zwift.\n'});
   download(zipStore(files, 'application/zip'), `${planName()}-${kind === 'fit' ? 'watch' : 'zwo'}-workouts.zip`.replace(/\s+/g, '-'));
 }
@@ -2754,7 +2843,7 @@ function icuLoad(){ try { return JSON.parse(localStorage.getItem(ICU_KEY)) || {}
 function icuSave(v){ try { localStorage.setItem(ICU_KEY, JSON.stringify(v)); } catch(e){} }
 let ICU = icuLoad();
 function b64(bytes){ let s = ''; bytes.forEach(b => s += String.fromCharCode(b)); return btoa(s); }
-const ICU_TYPE = {Run:'Run', Bike:'Ride', Brick:'Ride', Swim:'Swim', Strength:'WeightTraining', Other:'Workout'};
+const ICU_TYPE = {Row:'Rowing', Run:'Run', Bike:'Ride', Brick:'Ride', Swim:'Swim', Strength:'WeightTraining', Other:'Workout'};
 function icuEvents(weeks){
   // Window starts today, or on the plan's first day if that's later
   const today = new Date(); today.setHours(0,0,0,0);
@@ -2770,7 +2859,7 @@ function icuEvents(weeks){
       const ev = {category: 'WORKOUT', start_date_local: date, type: ICU_TYPE[it.sport] || 'Run', name: it.title.slice(0, 80),
         description: (it.steps || []).join('\n'), external_id: `tbb-${iso(d.date)}-${i}`};
       if (it.x && it.x.workout) ev.description = [(it.steps || []).join('\n'), it.x.workout].filter(Boolean).join('\n\n');
-      if (it.sport === 'Run' && !it.x && d.struct){ ev.filename = 'workout.fit'; ev.file_contents_base64 = b64(fitWorkout(it.title.slice(0, 31), d.struct)); }
+      if ((it.sport === 'Run' || it.sport === 'Row') && !it.x && d.struct){ ev.filename = 'workout.fit'; ev.file_contents_base64 = b64(fitWorkout(it.title.slice(0, 31), d.struct)); }
       else if (it.x && it.x.mins) ev.moving_time = it.x.mins * 60;
       evs.push(ev);
     });
@@ -2841,7 +2930,7 @@ function icuCard(){
 // GETTING STARTED: run-walk phase for new runners below the plan's base
 // =====================================================================
 function askCanRun(){
-  if (A.expert || !A.distance || !A.experience) return false;
+  if (isRow() || A.expert || !A.distance || !A.experience) return false;
   return A.experience === 'new' || (A.volume !== '' && volMi() < FLOOR[A.distance]);
 }
 function needsRunWalk(){ return askCanRun() && ['none', 'lt5', '5to15', '15to25'].includes(A.canRun); }
@@ -2898,6 +2987,7 @@ function buildRunWalk(N, raceDate, pad){
 }
 // Full plan: run-walk first if needed, then the regular plan for the weeks left
 function buildPlanAll(){
+  if (isRow()) return buildRowPlan();
   if (!needsRunWalk()) return buildPlan();
   Z = paceZones();
   const N = planWeeks();
@@ -2940,6 +3030,524 @@ function buildPlanAll(){
 }
 
 // =====================================================================
+// INDOOR ROWING: the same flow, with rows instead of runs. Splits are per 500 m,
+// set from a 2,000 m equivalent of your benchmark (Paul's Law: about +5 s/500 m
+// each time the distance doubles). See RULES.md, "What about indoor rowing?"
+// =====================================================================
+const isRow = () => A.sport === 'row';
+const ROW_D = {
+  R1k:{label:'1,000 m', m:1000, name:'1,000 m', test:2000, grp:'5K', sprint:true},
+  R2k:{label:'2,000 m', m:2000, name:'2,000 m', test:2000, grp:'5K', sprint:true},
+  R5k:{label:'5,000 m', m:5000, name:'5,000 m', test:5000, grp:'5K'},
+  RHalf:{label:'Half marathon row', m:21097, name:'half marathon row', test:5000, grp:'Half', long:true},
+  RFull:{label:'Marathon row', m:42195, name:'marathon row', test:5000, grp:'Full', long:true},
+  RFit:{label:'Rowing fitness', m:0, name:'rowing fitness', test:5000, grp:'5K'}
+};
+const ROW_BENCH = {'500 m':500, '1,000 m':1000, '2,000 m':2000, '5,000 m':5000, '6,000 m':6000, '10,000 m':10000, 'Half marathon':21097, 'Marathon':42195};
+const RACE_RATE = {R1k:'30–34', R2k:'28–32', R5k:'24–28', RHalf:'22–26', RFull:'20–24'};
+// Weekly minutes a plan builds toward, and the longest row, by goal and experience
+const ROW_PEAK = {R1k:{new:120, some:160, regular:210}, R2k:{new:130, some:180, regular:240}, R5k:{new:140, some:190, regular:250},
+  RFit:{new:120, some:160, regular:210}, RHalf:{new:180, some:230, regular:300}, RFull:{new:220, some:280, regular:360}};
+const ROW_LR = {R1k:{new:35, some:45, regular:50}, R2k:{new:40, some:50, regular:60}, R5k:{new:45, some:55, regular:65},
+  RFit:{new:40, some:50, regular:60}, RHalf:{new:70, some:80, regular:90}, RFull:{new:100, some:130, regular:150}};
+const ROW_FLOOR = {new:60, some:90, regular:120};
+const ROW_CAP = 60;   // minutes for any row other than the long row
+const ROW_SHARE = {1:1, 2:0.6, 3:0.4, 4:0.33, 5:0.28, 6:0.25, 7:0.22};
+const DEF_P2 = {new:150, some:135, regular:120};   // only for estimating minutes when there's no benchmark
+function distLabel(){ return isRow() ? (ROW_D[A.distance] || {label:'Rowing'}).label : A.distance; }
+const paul = m => 5 * Math.log2(m / 2000);
+function splitOf(m, t){ return t / (m / 500); }
+function rowP2(){
+  const ck = lastCheck(c => c.p2); if (ck) return ck.p2;
+  if (A.rowBenchKind === 'none' || !secs(A.rowBenchTime)) return null;
+  const m = ROW_BENCH[A.rowBenchDist]; if (!m) return null;
+  return splitOf(m, secs(A.rowBenchTime)) - paul(m);
+}
+function fmtSplit(s){ s = Math.round(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+// Seconds per 500 m slower than your 2k split, for a 2:00 split; scaled for other speeds so each zone stays
+// the same share of 2k speed (GB Rowing Team training matrix: UT2 81–85%, UT1 86–90%, AT 91–95%, TR 96–100%).
+const ROW_Z = {
+  UT2:{off:[22, 30], rate:'18–20', rpe:'2–3', name:'Easy UT2'},
+  UT1:{off:[14, 20], rate:'20–22', rpe:'4', name:'Steady UT1'},
+  AT:{off:[7, 12], rate:'24–26', rpe:'5–6', name:'Threshold AT'},
+  TR:{off:[0, 4], rate:'28–30', rpe:'7–8', name:'2k pace TR'},
+  AN:{off:[-6, -2], rate:'30–34', rpe:'9', name:'Fast AN'}
+};
+let RZ = null;
+function rowZones(){
+  const p2 = rowP2(); if (!p2) return null;
+  const sc = p2 / 120, z = {p2};
+  Object.entries(ROW_Z).forEach(([k, v]) => z[k] = [p2 + v.off[1] * sc, p2 + v.off[0] * sc]);
+  const D = ROW_D[A.distance];
+  if (D && D.m){ const r = p2 + paul(D.m); z.race = [r + 1, r - 1]; z.raceSplit = r; }
+  return z;
+}
+function rowRate(zone){ return zone === 'race' ? RACE_RATE[A.distance] || '24–28' : ROW_Z[zone].rate; }
+// Concept2's conversion: watts = 2.80 / (seconds per meter)³. Same number as the split, in different units.
+const watts = split => Math.round(2.8 / Math.pow(split / 500, 3) / 5) * 5;
+function rz(zone){
+  const rate = rowRate(zone);
+  if (RZ && RZ[zone]) return zone === 'race' ? `${fmtSplit(RZ.raceSplit)}/500 m (${watts(RZ.raceSplit)} W), ${rate} spm`
+    : `${fmtSplit(RZ[zone][1])}–${fmtSplit(RZ[zone][0])}/500 m (${watts(RZ[zone][0])}–${watts(RZ[zone][1])} W), ${rate} spm`;
+  return zone === 'race' ? `race effort, ${rate} spm` : `effort ${ROW_Z[zone].rpe} out of 10, ${rate} spm`;
+}
+function splitMid(zone){
+  if (RZ && RZ[zone]) return (RZ[zone][0] + RZ[zone][1]) / 2;
+  const p2 = DEF_P2[A.rowExp] || 135, sc = p2 / 120;
+  if (zone === 'race') return p2 + paul((ROW_D[A.distance] || {}).m || 2000);
+  const o = (ROW_Z[zone] || ROW_Z.UT2).off; return p2 + (o[0] + o[1]) / 2 * sc;
+}
+function fmtDur(s){ return s < 60 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s / 60} min`; }
+const fmtM = m => m.toLocaleString('en-US') + ' m';
+// Session parts: text for the plan, a watch step, and seconds for the time estimate
+const easyM = s => s * 500 / (splitMid('UT2') * 1.05);
+function pWU(min, extra){ return {t: `Warm up: ${min} min easy at ${rz('UT2')}${extra ? '; ' + extra : ''}`, s: {kind:'warmup', dur:{s:min * 60}, zone:'UT2', name:'Easy row'}, sec: min * 60, m: easyM(min * 60)}; }
+function pCD(min){ return {t: `Cool down: ${min} min easy paddling`, s: {kind:'cooldown', dur:{s:min * 60}, zone:'UT2', name:'Easy row'}, sec: min * 60, m: easyM(min * 60)}; }
+function pReps(n, work, rest, zone){
+  const w = work.m ? fmtM(work.m) : fmtDur(work.s), ws = work.s || work.m / 500 * splitMid(zone);
+  return {t: `${n} × ${w} at ${rz(zone)}. ${fmtDur(rest)} of easy paddling between`,
+    s: {repeat: n, steps: [{kind:'active', dur: work, zone, name: zone === 'race' ? 'Race pace' : ROW_Z[zone].name}, {kind:'recovery', dur:{s:rest}, zone:null, name:'Easy paddle'}]}, sec: n * (ws + rest), m: n * ((work.m || ws * 500 / splitMid(zone)) + easyM(rest) * 0.8)};
+}
+function pSteady(min, zone, label){
+  return {t: `${label || 'Row'} ${min} min at ${rz(zone)}`, s: {kind:'active', dur:{s:min * 60}, zone, name: zone === 'race' ? 'Race pace' : ROW_Z[zone].name}, sec: min * 60, m: min * 60 * 500 / splitMid(zone)};
+}
+const rnd5 = x => Math.max(5, Math.round(x / 5) * 5);
+// Hard sessions. Q = the week's main interval session; T = the second one (UT1 or short speed).
+// Sources: Concept2 2k, 5k, half, and marathon plans; the Pete Plan; GB Rowing Team matrix example sessions.
+function rowQ(phase, f, k){
+  const D = A.distance, d = ROW_D[D], nw = A.rowExp === 'new', odd = k % 2 === 1, tp = phase === 'taper';
+  const n = (a, b) => Math.max(2, Math.round((a + (b - a) * f) * (tp ? 0.6 : 1)));
+  if (phase === 'base' || (nw && phase !== 'peak' && !tp)){
+    if (nw) return phase === 'base' ? {title:'Intervals: 1 min on, 1 min easy', parts:[pReps(n(6, 10), {s:60}, 60, 'AT')]}
+      : odd ? {title:'Intervals: 2 min on', parts:[pReps(n(4, 6), {s:120}, 120, 'AT')]} : {title:'500 m intervals', parts:[pReps(n(4, 6), {m:500}, 120, 'AT')]};
+    return {title:'Threshold intervals', parts:[pReps(n(3, 5), {s:300}, 120, 'AT')]};
+  }
+  if (phase === 'build' || D === 'RFit'){
+    if (d.sprint) return odd ? {title:'500 m repeats', parts:[pReps(n(4, 6), {m:500}, 120, 'TR')]} : {title:'1,000 m repeats', parts:[pReps(n(3, 4), {m:1000}, 180, 'AT')]};
+    if (d.long) return odd ? {title:'2,000 m threshold repeats', parts:[pReps(n(3, 4), {m:2000}, 180, 'AT')]} : {title:'Threshold intervals', parts:[pReps(4, {s:n(6, 8) * 60}, 120, 'AT')]};
+    return odd ? {title:'1,000 m repeats', parts:[pReps(n(4, 5), {m:1000}, 120, 'AT')]} : {title:'1,500 m repeats', parts:[pReps(n(3, 4), {m:1500}, 180, 'AT')]};
+  }
+  if (nw) return odd ? {title:'Race-pace 500s', parts:[pReps(n(4, 6), {m:500}, 120, 'race')]} : {title:'Race-pace intervals', parts:[pReps(n(3, 5), {s:180}, 120, 'race')]};
+  const R = {
+    R1k: odd ? ['Race-pace 250s', pReps(n(6, 8), {m:250}, 60, 'race')] : ['Race-pace 500s', pReps(n(3, 3), {m:500}, 180, 'race')],
+    R2k: odd ? ['2k-pace 500s', pReps(n(6, 8), {m:500}, 120, 'race')] : ['2k-pace 1,000s', pReps(n(3, 3), {m:1000}, 240, 'race')],
+    R5k: odd ? ['5k-pace 1,000s', pReps(n(4, 5), {m:1000}, 120, 'race')] : ['5k-pace pieces', pReps(2, {m:tp ? 1500 : 2500}, 240, 'race')],
+    RHalf: odd ? ['Half-pace 3,000s', pReps(n(3, 3), {m:3000}, 180, 'race')] : ['Half-pace pieces', pReps(2, {s:(tp ? 12 : 20) * 60}, 180, 'race')],
+    RFull: odd ? ['Marathon-pace pieces', pReps(n(3, 3), {s:15 * 60}, 180, 'race')] : ['Marathon-pace pieces', pReps(2, {s:(tp ? 15 : 25) * 60}, 180, 'race')]
+  }[D];
+  return {title: R[0], parts: [R[1]]};
+}
+function rowT(phase, f, k){
+  const D = A.distance, d = ROW_D[D], tp = phase === 'taper', s = tp ? 0.6 : 1;
+  if (d.sprint && phase !== 'base') return phase === 'peak' || tp ? {title:'Short speed', parts:[pReps(Math.round((6 + 2 * f) * s), {s:30}, 90, 'AN')]}
+    : {title:'1-minute intervals', parts:[pReps(Math.round(6 + 4 * f), {s:60}, 60, 'TR')]};
+  if (d.long && (phase === 'peak' || tp)) return {title: D === 'RFull' ? 'Marathon-pace steady' : 'Half-pace steady', parts:[pReps(D === 'RFull' ? 2 : 3, {s: rnd5((D === 'RFull' ? 20 : 12) * s) * 60}, 120, 'race')]};
+  if (phase === 'peak' || tp) return {title:'Steady row (UT1)', parts:[pSteady(rnd5(25 * s), 'UT1', 'Row')]};
+  const reps = phase === 'base' ? 2 : 3, mins = d.long ? 12 : 10;
+  return {title:'Steady pieces (UT1)', parts:[pReps(reps, {s:mins * 60}, 120, 'UT1')]};
+}
+const ROW_HINT = {
+  L:'Your longest row of the week, easy the whole way. Steady time on the machine builds the engine; keep your form tidy as you tire.',
+  Q:'The week\'s main hard session. The rest between reps is easy paddling, not stopping. Hold the same split on every rep rather than going out fast.',
+  T:'A second, shorter quality session. Comfortably hard, controlled, and smooth.',
+  E:'Easy, steady rowing (UT2). Most of your rowing should feel like this: you could hold a conversation.',
+  R:'Very easy. It loosens you up after the long row. Skip it if you\'re tired.',
+  off:'Rest. Recovery is when the training sinks in.',
+  TT:'Finish test: see how far you\'ve come. Start controlled, settle into a pace you can hold, and finish strong.',
+  CHK:'A test to see where your fitness is. Enter your result afterward and the plan updates your splits.',
+  RACE:'Race day. Trust your training and enjoy it.',
+  SH:'A short, easy row with a few race-pace bursts to stay sharp.'
+};
+function rowEasy(min, k, role){
+  if (role === 'R') return {title:'Recovery row', parts:[pSteady(min, 'UT2', 'Very easy row:')], note:'Slower than your easy split is fine. Rate 18–20 spm.'};
+  const play = k % 2 === 0 && min >= 30;
+  return {title: play ? 'Easy row + rate play' : 'Easy row', parts:[pSteady(min, 'UT2', 'Easy row:')],
+    note: play ? 'Rate play: every 5 minutes, row 1 minute at 24 spm at the same easy effort, then back down. It teaches power per stroke without extra strain.' : ''};
+}
+function rowLong(min, phase){
+  const D = A.distance, back = A.rowBack === 'yes', race = ROW_D[D].long && phase === 'peak' && A.rowExp !== 'new' && min >= 50;
+  const parts = [];
+  if (back && min > 40){
+    const pcs = Math.ceil(min / 30), each = Math.floor((min - 2 * (pcs - 1)) / pcs);
+    parts.push(Object.assign(pReps(pcs, {s:each * 60}, 120, 'UT2'), {t: `${pcs} × ${each} min easy at ${rz('UT2')}. Stand up and stretch for 2 min between pieces`}));
+  } else if (race){
+    const rp = 15;
+    parts.push(pSteady(min - rp, 'UT2', 'Easy row:'), pSteady(rp, 'race', 'Finish with'));
+  } else parts.push(pSteady(min, 'UT2', 'Easy row:'));
+  const tips = [];
+  if (min >= 75 && !back) tips.push('Optional: stand up and stretch for a minute every 30–40 minutes. It eases your back and costs almost nothing.');
+  if (min >= 90) tips.push('Bring a bottle and some carbs (30–60 g an hour), the same way you plan to fuel on race day. A seat pad helps on long rows.');
+  return {title: race ? 'Long row with race-pace finish' : 'Long row', parts, note: tips.join(' ')};
+}
+function rowTest(m){
+  const p = RZ ? RZ.p2 + paul(m) : 0;
+  return {title: `Test: ${fmtM(m)}`, parts:[pWU(10, 'then 3 × 10 hard strokes'),
+    {t: `${fmtM(m)} as fast as you can hold it${p ? `. Your current fitness suggests about ${fmtSplit(p)}/500 m` : ''}. Start controlled for the first 250 m, settle, and lift the rate for the last 250–500 m`, s:{kind:'active', dur:{m}, zone:null, name:'Test'}, sec: m / 500 * splitMid('TR'), m}, pCD(10)]};
+}
+function rowRace(){
+  const d = ROW_D[A.distance], wu = d.long ? 5 : 12;
+  return {title: `Race day: ${d.name}`, parts:[pWU(wu, d.long ? '' : 'with 3 × 10 hard strokes and 30 s at race pace'),
+    {t: `${fmtM(d.m)} at ${rz('race')}`, s:{kind:'active', dur:{m:d.m}, zone:'race', name:'Race'}, sec: d.m / 500 * splitMid('race'), m: d.m}]};
+}
+function sessMins(s){ return Math.round(s.parts.reduce((t, p) => t + p.sec, 0) / 60); }
+function wrapHard(s){
+  const wu = A.rowExp === 'new' ? 8 : 10;
+  const out = {title: s.title, parts: [pWU(wu, 'build the last few minutes toward workout pace'), ...s.parts, pCD(8)]};
+  const r = s.parts[0];
+  if (!A.expert && r.s.repeat > 2 && sessMins(out) > 75){   // slower splits stretch distance reps; trim reps so it stays about an hour
+    const per = r.sec / r.s.repeat, keep = Math.max(2, r.s.repeat - Math.ceil((sessMins(out) - 75) * 60 / per));
+    const st = r.s.steps[0], z = st.zone, rest = r.s.steps[1].dur.s;
+    out.parts[1] = pReps(keep, st.dur, rest, z);
+  }
+  return out;
+}
+function buildRowPlan(){
+  const notes = {}, N = planWeeks(), D = A.distance, lvl = A.rowExp || 'new', n = +A.days, d = ROW_D[D];
+  RZ = rowZones();
+  const recent = +A.rowVolume || 0;
+  const start = A.expert ? Math.max(recent, 20) : Math.max(recent, ROW_FLOOR[lvl]);
+  if (start > recent + 5) notes.floor = start;
+  const peakT = ROW_PEAK[D][lvl];
+  const target = start >= peakT ? start * 1.05 : peakT;
+  const phases = phaseList(N, Math.max(0, Math.min(1, (target - start) / target)), d.grp);
+  const rampWeeks = phases.filter(p => p === 'base' || p === 'build').length;
+  const ramp = rampVolumes(start, target, rampWeeks, notes);
+  const peakVol = rampWeeks ? ramp.peak : Math.max(start, Math.min(target, start * 1.1));
+  const taperMult = {3:[0.8, 0.65, 0.45], 2:[0.75, 0.5], 1:[0.6]}[phases.filter(p => p === 'taper').length];
+  let layout = weekLayout();
+  if (lvl === 'new') layout = layout.map(r => r === 'T' ? 'E' : r);   // new rowers: one hard session a week
+  const startDate = parseDate(A.startDate);
+  const raceDate = A.timeline === 'race' && D !== 'RFit' ? parseDate(A.raceDate) : null;
+  const share = ROW_SHARE[n] || 0.3;
+  const lrCap = A.expert ? Infinity : ROW_LR[D][lvl], eCap = A.expert ? Infinity : ROW_CAP;
+  const startLR = Math.max(20, start * share);
+  const pCount = {}, pSeen = {};
+  phases.forEach(p => pCount[p] = (pCount[p] || 0) + 1);
+  const strengthN = +A.strength || 0;
+  let ti = 0, bestLR = 0;
+  const lrHist = [];
+  const weeks = phases.map((phase, w) => {
+    const k = pSeen[phase] = (pSeen[phase] || 0) + 1;
+    const f = pCount[phase] > 1 ? (k - 1) / (pCount[phase] - 1) : 1;
+    const cut = !!(ramp.cut && ramp.cut[w]);
+    let vol = phase === 'taper' ? peakVol * taperMult[ti++] : phase === 'peak' ? peakVol : ramp.levels[w];
+    const isLast = w === N - 1;
+    const sess = {};
+    if (layout.includes('Q')) sess.Q = wrapHard(rowQ(phase, cut ? f * 0.5 : f, w + 1));
+    if (layout.includes('T')) sess.T = wrapHard(rowT(phase, f, w + 1));
+    const hardMins = (sess.Q ? sessMins(sess.Q) : 0) + (sess.T ? sessMins(sess.T) : 0);
+    let lr;
+    if (phase === 'taper') lr = bestLR * taperMult[ti - 1];
+    else {
+      const f2 = phase === 'peak' ? 1 : (rampWeeks ? (w + 1) / (rampWeeks + 1) : 1);
+      lr = Math.max(vol * share, startLR + (Math.min(lrCap, ROW_LR[D][lvl]) - startLR) * f2);
+      if (cut) lr *= 0.8;
+      lr = Math.min(lr, vol * (A.expert ? 1 : 0.5));
+      if (!A.expert){ const rm = Math.max(startLR, ...lrHist.slice(-4)); if (lr > rm * 1.1){ lr = rm * 1.1; notes.lrStep = true; } }
+      if (lr > lrCap){ lr = lrCap; notes.capped = true; }
+      lr = Math.max(lr, 25);
+      bestLR = Math.max(bestLR, lr); lrHist.push(lr);
+    }
+    lr = rnd5(lr);
+    const eIdx = [0, 1, 2, 3, 4, 5, 6].filter(i => ['E', 'R'].includes(layout[i]));
+    let rest = Math.max(0, vol - lr - hardMins), over = 0;
+    const eMin = {};
+    const wsum = eIdx.reduce((t, i) => t + (layout[i] === 'R' ? 0.7 : 1), 0) || 1;
+    eIdx.forEach(i => {
+      const cap = Math.min(layout[i] === 'R' ? 30 : eCap, Math.max(20, lr - 5));
+      let m = Math.max(20, rest * (layout[i] === 'R' ? 0.7 : 1) / wsum);
+      if (m > cap){ over += m - cap; m = cap; }
+      eMin[i] = rnd5(m);
+    });
+    if (phase !== 'taper' && over > Math.max(10, 0.1 * vol)) notes.addDay = Math.max(notes.addDay || 0, over);
+    const days = [];
+    for (let j = 0; j < 7; j++){
+      const date = addDays(startDate, w * 7 + j), wd = (date.getDay() + 6) % 7;
+      let role = layout[wd], s = null, kind = role;
+      if (role === 'L') s = rowLong(lr, phase);
+      else if (role === 'Q' || role === 'T') s = sess[role];
+      else if (role === 'E' || role === 'R') s = rowEasy(eMin[wd], w + 1, role);
+      if (raceDate && isLast){
+        const toRace = Math.round((raceDate - date) / 864e5);
+        if (toRace === 0){ role = kind = 'RACE'; s = rowRace(); }
+        else if (toRace < 0 || toRace === 1){ role = kind = 'off'; s = null; }
+        else if (toRace === 2 && role !== 'off'){ role = 'E'; kind = 'SH'; s = {title:'Easy row + race-pace bursts', parts:[pSteady(20, 'UT2', 'Easy row:'), pReps(3, {s:30}, 90, 'race'), pCD(5)]}; }
+        else if (role === 'L'){ role = 'E'; kind = 'E'; s = rowEasy(30, 1, 'E'); }
+      } else if (!raceDate && isLast && role === 'L'){
+        kind = 'TT'; s = rowTest(d.sprint ? 2000 : 5000);
+      }
+      const day = {date, role, kind, sport: s ? 'Row' : '', title: s ? s.title : 'Rest', miles: 0, lift: null};
+      if (s){
+        day.mins = sessMins(s); day.load = day.mins / 9;
+        day.steps = s.parts.map(p => p.t).concat(s.note ? [s.note] : []);
+        day.struct = s.parts.map(p => p.s);
+        const meters = Math.round(s.parts.reduce((t, p) => t + p.m, 0) / 500) * 500;
+        day.meters = meters;
+        day.sub = `${rnd5(day.mins)} min${RZ ? ` · about ${fmtM(meters)}` : ''}`;
+        if (kind === 'RACE') day.sub = fmtM(d.m);
+        day.hint = ROW_HINT[kind] || ROW_HINT[role] || '';
+      } else { day.hint = ROW_HINT.off; day.steps = []; }
+      days.push(day);
+    }
+    // Strength: hard days first, never the long-row day or the day before it, 48 h apart
+    let sCount = phase === 'peak' ? Math.min(1, strengthN) : phase === 'taper' ? (isLast ? 0 : Math.min(1, strengthN)) : strengthN;
+    const dayBeforeLong = days.findIndex((x, i) => days[i + 1] && days[i + 1].role === 'L');
+    const order = [...days.keys()].sort((a, b) => { const r = x => ({Q:0, T:1, E:2, off:3, R:4}[x] ?? 9); return r(days[a].role) - r(days[b].role); });
+    const used = [];
+    for (const i of order){
+      if (sCount <= 0) break;
+      const x = days[i];
+      if (['L', 'RACE'].includes(x.role) || i === dayBeforeLong || used.some(u => Math.abs(u - i) < 2)) continue;
+      x.lift = used.length === 0 ? (phase === 'peak' || phase === 'taper' ? 'Strength: maintenance' : 'Strength: heavy day') : used.length === 1 ? 'Strength: moderate day' : 'Strength: power day';
+      x.liftSteps = liftSteps(x.lift, phase, f, cut);
+      used.push(i); sCount--;
+    }
+    const total = days.reduce((t, x) => t + (x.role === 'RACE' ? 0 : x.mins || 0), 0);
+    return {phase, days, total, sumText: `${rnd5(total)} min of rowing`, cut};
+  });
+  // Check-ins: a test every ~8 weeks in plans of 10+ weeks, never in the last 3 weeks
+  if (weeks.length >= 10){
+    const chk = [];
+    let w = 5;
+    while (w < weeks.length - 3){
+      let pick = -1;
+      for (let j = w; j <= Math.min(w + 2, weeks.length - 4); j++) if (weeks[j].cut){ pick = j; break; }
+      if (pick < 0) pick = w;
+      chk.push(pick); w = pick + 8;
+    }
+    chk.forEach(wi => {
+      const x = weeks[wi].days.find(y => y.role === 'Q') || weeks[wi].days.find(y => y.role === 'E');
+      if (!x) return;
+      const s = rowTest(d.test);
+      Object.assign(x, {kind:'CHK', title:'Check-in: ' + s.title.toLowerCase(), steps: s.parts.map(p => p.t), struct: s.parts.map(p => p.s), mins: sessMins(s), hint: ROW_HINT.CHK});
+      x.load = x.mins / 9; x.sub = `${rnd5(x.mins)} min`;
+    });
+    notes.checkins = chk.map(x => x + 1);
+  }
+  return {weeks, notes, N, row: true, pace: 0, start, target, peakVol};
+}
+function rowNotes(){
+  const N = P.notes, out = [], D = A.distance, d = ROW_D[D];
+  out.push('Most of your rowing is easy (UT2), with one or two harder sessions a week. That mix, roughly 80% easy, is how rowers at every level build fitness.');
+  if (!RZ) out.push('No benchmark yet, so workouts use effort and stroke rate. Enter a test result at a check-in, or add a recent result in Edit answers, to get target splits.');
+  if (A.rowExp === 'new') out.push('New rowers get one hard session a week. Technique comes first: legs, then body, then arms on the drive; arms, body, then legs on the way back. Concept2\'s technique videos are a great 10-minute start.');
+  out.push('Set the damper around 3–5 (a drag factor of about 110–130 on a Concept2). A higher setting doesn\'t make the training better, just each stroke heavier and harder on your back. ' +
+    (A.rowBack === 'yes' ? 'Because of past back pain, long rows are split into pieces of 30 minutes or less with a 2-minute stand-and-stretch between. If pain comes back, cut the session short and get it checked.'
+      : 'Form fades with fatigue, and that\'s when backs get sore. If your back starts rounding or you\'re yanking with your arms, finish with easy paddling or stop for the day.'));
+  if (!+A.strength) out.push('Rowing is great for your heart and muscles, but it isn\'t weight-bearing, so it does less for bone than walking or lifting. Adding 1–2 strength days, ideally with some jumping, and regular walking fills that gap.');
+  else out.push('Strength days include loaded leg work and some jumps. They protect your back and add the bone loading that rowing alone doesn\'t.');
+  if (N.checkins && N.checkins.length) out.push(`Check-in tests in week${N.checkins.length > 1 ? 's' : ''} ${N.checkins.join(' and ')} keep your splits honest. Enter the result on that day and the plan updates your target splits.`);
+  if (N.floor) out.push(`Week 1 starts at about ${Math.round(N.floor)} minutes, a bit above your recent rowing, because this plan needs a minimum base. Short sessions are fine.`);
+  if (N.outkick) out.push(`Your timeline can't safely reach this plan's usual peak of about ${Math.round(N.outkick.target)} minutes a week. It tops out near ${Math.round(N.outkick.peak)}.`);
+  else if (N.compressed) out.push('Short timeline: volume steps up every 2 weeks with no cutback weeks. Back off if you feel run down.');
+  if (N.capped && d.long) out.push(`Long rows top out at about ${ROW_LR[D][A.rowExp || 'new']} minutes. Past 90–100 minutes, back strain climbs faster than fitness. Race day is longer, and that's normal: steady pacing and fueling carry you through.`);
+  if (N.addDay) out.push(+A.days < 5 ? 'Some weeks come in a little short of this plan\'s target because single rows are capped at an hour. Adding a rowing day would cover it.' : 'Some weeks come in a little short of the target because rows are capped. That\'s fine; the caps protect your back.');
+  if (+A.days === 3 && d.long) out.push('Concept2\'s half and full marathon plans use 4 sessions a week. On 3, the long row carries more of the load.');
+  if (A.rowBenchKind === 'aspire') out.push('Your splits come from a best-guess time. Do a 2,000 m or 5,000 m test in week 3 or 4 to check them.');
+  return out;
+}
+function rowStartHTML(){
+  return `<div class="card"><h3>Rowing experience</h3>
+    ${choices('rowExp', [
+      {v:'new', label:'New to rowing', sub:'Little or no regular rowing yet'},
+      {v:'some', label:"I've rowed before", sub:'Some regular rowing, or a past plan'},
+      {v:'regular', label:'I row regularly', sub:'Structured rowing most weeks'}
+    ])}
+    <p class="quiet" style="margin:10px 0 0"><b>Why we ask:</b> experience sets how fast the plan builds and how many hard sessions you get. Fit from other sports? That helps your engine, but your back and technique still need time to adapt to rowing, so count rowing only.</p></div>
+    <div class="card"><h3>Recent rowing per week</h3>
+    <p class="sub">Your average over the last 4 weeks, in minutes. 0 is fine.</p>
+    <label class="field">Minutes per week <input type="number" inputmode="numeric" min="0" data-field="rowVolume" value="${esc(A.rowVolume)}" placeholder="e.g. 90"></label></div>
+    <div class="card"><h3>Any low back pain in the past year?</h3>
+    ${choices('rowBack', [{v:'no', label:'No'}, {v:'yes', label:'Yes'}], 'two')}
+    <p class="quiet" style="margin:10px 0 0"><b>Why we ask:</b> back pain is the most common rowing injury, and past back pain is its strongest predictor. If yes, long rows come in shorter pieces with stand-up breaks. Nothing else changes.</p></div>`;
+}
+function rowStartCheck(){
+  if (!A.rowExp) return 'Pick your rowing experience.';
+  if (A.rowVolume === '' || isNaN(+A.rowVolume) || +A.rowVolume < 0) return 'Enter your recent rowing minutes per week (0 is fine).';
+  if (!A.expert && +A.rowVolume > 900) return 'That looks like more than 15 hours a week. Check the number; it\'s in minutes.';
+  if (!A.rowBack) return 'Answer the back pain question.';
+  return '';
+}
+function rowBenchLive(){
+  const p2 = rowP2(); if (!p2 || A.rowBenchKind === 'none') return '';
+  const sc = p2 / 120;
+  return `<p class="flag"><b>That's about ${fmtSplit(p2)}/500 m (${watts(p2)} W) for 2,000 m</b> (${fmtSecs(p2 * 4)}). Easy rows will be around ${fmtSplit(p2 + 22 * sc)}–${fmtSplit(p2 + 30 * sc)}/500 m (${watts(p2 + 30 * sc)}–${watts(p2 + 22 * sc)} W).</p>`;
+}
+function rowBenchHTML(){
+  return `<div class="card"><h3>Your benchmark</h3>
+    ${choices('rowBenchKind', [{v:'race', label:'Recent result', sub:'Test, race, or logged piece'}, {v:'aspire', label:'Best guess', sub:'Labeled aspirational'}, {v:'none', label:'Skip', sub:'Train by feel'}])}
+    ${A.rowBenchKind !== 'none' ? `<div style="margin-top:8px">
+      <label class="field">Distance <select data-field="rowBenchDist">${Object.keys(ROW_BENCH).map(x => `<option ${A.rowBenchDist === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+      <label class="field">Time ${timeInputs('rowBenchTime')}</label></div>` : ''}
+    <div id="goallive">${rowBenchLive()}</div>
+    <p class="quiet" style="margin:10px 0 0"><b>Why it matters:</b> target splits keep easy rows easy and hard ones on target. Any full-effort piece from 500 m to a marathon works; the plan converts it to a 2,000 m equivalent.</p>
+    ${A.rowExp === 'new' ? `<p class="flag"><b>New to the machine?</b> Skip the all-out test for now. The plan trains by effort and stroke rate, and a check-in test comes once your technique has settled.</p>` : ''}
+    </div>`;
+}
+function rowBenchCheck(){
+  const t = A.rowBenchTime;
+  if ([t.m, t.s].some(v => v !== '' && (isNaN(+v) || +v > 59)) || (t.h !== '' && isNaN(+t.h))) return 'Times use hours, minutes (0–59) and seconds (0–59).';
+  if (A.rowBenchKind !== 'none' && !secs(t)) return 'Enter your benchmark time, or choose Skip.';
+  if (A.rowBenchKind !== 'none' && !A.expert){ const sp = splitOf(ROW_BENCH[A.rowBenchDist], secs(t)); if (sp < 75 || sp > 300) return `That works out to ${fmtSplit(sp)}/500 m. Check the distance and time.`; }
+  return '';
+}
+const ROW_RECOVERY = {R1k:[1, 'A few easy days before anything hard.'], R2k:[1, 'A few easy days before anything hard.'], R5k:[1, 'About a week of easy rowing before anything hard.'],
+  RHalf:[1, 'A week or so of easy, shorter rowing before hard sessions.'], RFull:[2, '2–3 weeks of easy, shorter rowing before hard sessions. Rowing is easier on the body than running a marathon, but your back and hands still need the time.']};
+const ROW_NEXT = {
+  R1k:[['R2k', 'A 2,000 m plan', 'The classic test, with a bigger aerobic base.'], ['R5k', 'A 5,000 m plan', 'Build endurance.'], ['R1k', 'Another 1,000 m', '']],
+  R2k:[['R5k', 'A 5,000 m plan', 'Build endurance after a speed block.'], ['RFit', 'A fitness block', 'No race, just steady fitness.'], ['R2k', 'Another 2,000 m', '']],
+  R5k:[['R2k', 'A 2,000 m plan', 'Turn your endurance into speed.'], ['RHalf', 'A half marathon row', 'A bigger challenge.'], ['R5k', 'Another 5,000 m', '']],
+  RHalf:[['R5k', 'A 5,000 m plan', 'Sharpen up with some speed.'], ['RFull', 'A marathon row', 'The next big challenge.'], ['RHalf', 'Another half marathon row', '']],
+  RFull:[['R2k', 'A 2,000 m plan', 'Shorter, faster racing is a great change.'], ['RFit', 'A fitness block', 'No race, just steady fitness.'], ['RFull', 'Another marathon row', '']]
+};
+function rowRaceGuideHTML(){
+  const D = A.distance, d = ROW_D[D]; if (!d || !d.m) return '';
+  const p = RZ ? RZ.raceSplit : 0, T = p ? p * d.m / 500 : 0;
+  const step = d.m <= 2000 ? 500 : d.m <= 5000 ? 1000 : 5000;
+  const marks = []; for (let m = step; m < d.m; m += step) marks.push(m); marks.push(d.m);
+  const pacing = T ? `<p>Your target: <b>${fmtSecs(T)}</b>, an average of <b>${fmtSplit(p)}/500 m</b>, projected from your ${lastCheck(c => c.p2) ? 'latest check-in' : 'benchmark'}.</p>
+      <table class="overview">${marks.map(m => `<tr><td style="text-align:left">${m === d.m ? 'Finish' : fmtM(m)}</td><td>${fmtSecs(p * m / 500)}</td></tr>`).join('')}</table>`
+    : '<p>Add a benchmark or a check-in result and this shows your target split and times.</p>';
+  const plan = d.sprint
+    ? `<li><b>Start:</b> 10–15 quick, firm strokes to get the flywheel up to speed, then settle to your target split by about 250 m. Going out 3+ seconds faster than target costs more at the end than it saves.</li>
+       <li><b>Middle:</b> hold the split at ${RACE_RATE[D]} spm. The third 500 m is the hardest mentally; count strokes in tens.</li>
+       <li><b>Finish:</b> lift the rate over the last 250–500 m and empty the tank.</li>`
+    : `<li><b>Start:</b> a few firm strokes, then settle into your target split within the first minute. Don't chase a fast opening; even pacing wins.</li>
+       <li><b>Middle:</b> hold ${RACE_RATE[D]} spm and keep your strokes long. Check your split every few minutes rather than every stroke.</li>
+       <li><b>Finish:</b> ${d.long ? 'pick it up in the last 2,000 m if you have it.' : 'lift the rate over the last 1,000 m.'}</li>`;
+  const fuel = D === 'RFull'
+    ? `<li><b>Carb load for 2 days.</b> For 36–48 hours before, make carbs the main part of every meal (rice, pasta, potatoes, bread, oatmeal), with less fat and fiber.</li>
+       <li><b>During the row:</b> start fueling in the first 30–45 minutes and keep going every 20–30 minutes, 30–60 g of carbs an hour, using what you practiced on long rows. Keep a bottle and gels within reach of the seat.</li>`
+    : D === 'RHalf'
+    ? `<li><b>Carb-focused day before</b> if you'll be rowing more than about 90 minutes. Otherwise a normal carb-rich dinner is enough.</li>
+       <li><b>During the row:</b> past about 75 minutes, take 30–60 g of carbs an hour. Keep a bottle within reach.</li>`
+    : `<li><b>No carb loading needed.</b> A normal, carb-based meal 2–3 hours before is plenty. Water nearby.</li>`;
+  return `<details class="card notes" id="raceguide" open style="margin-top:16px"><summary>Race week guide</summary>
+    <h3 style="margin:12px 0 6px;font-size:16px">This week</h3>
+    <ul><li>Trust the taper. Feeling restless or a little flat is normal; the fitness is already there.</li>
+      <li><b>Nothing new on race day:</b> same shoes, clothes, breakfast, and damper setting you trained with.</li>
+      <li>Racing online or in a virtual event? Know how to set up the monitor (or ErgData) and submit your result before the day.</li></ul>
+    <h3 style="margin:16px 0 6px;font-size:16px">Setup</h3>
+    <ul><li>Damper at your usual 3–5. Check the drag factor if your machine shows it, since dusty flywheels drift.</li>
+      <li>Foot straps across the widest part of your feet. Set the monitor to show average split.</li>
+      <li>Fitted clothes (baggy shirts catch the handle), a towel, and a fan if you have one.${d.long ? ' A seat pad and tape on any blister spots.' : ''}</li></ul>
+    <h3 style="margin:16px 0 6px;font-size:16px">Fueling</h3><ul>${fuel}</ul>
+    <h3 style="margin:16px 0 6px;font-size:16px">Pacing</h3>${pacing}<ul>${plan}</ul>
+    <p class="flag" style="margin-top:12px"><b>You can do hard things.</b> You showed up week after week to get here, and race day is the fun part. Whatever the monitor says, we're proud of you.</p></details>`;
+}
+function rowAfterRaceHTML(d){
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  if (d.date > today) return '';
+  const r = A.raceResult, D = A.distance, rec = ROW_RECOVERY[D];
+  if (!r) return `<div class="dayedit" data-raceform><p style="margin:0 0 8px"><b>How did it go?</b> Enter your time. It becomes your new benchmark for whatever comes next.</p>
+    <label class="field">Finish time (h:mm:ss) <input data-race="time" inputmode="numeric" placeholder="${ROW_D[D].long ? 'e.g. 1:32:10' : 'e.g. 8:05'}"></label>
+    <p class="err" data-raceerr style="margin:4px 0"></p><div class="planbtns"><button data-racesave>Save my result</button></div></div>`;
+  const next = ROW_NEXT[D].map(([x, label, why]) => `<button type="button" class="choice" data-nextplan="${x}"><b>${label}</b><span>${esc(why || 'Fine to do again. A different distance now and then keeps training fresh.')}</span></button>`).join('');
+  return `<div class="dayedit"><p style="margin:0 0 6px"><b>${ROW_D[D].label} finished in ${fmtSecs(r.secs)} (${fmtSplit(splitOf(ROW_D[D].m, r.secs))}/500 m).</b> Congratulations!</p>
+    <p style="margin:0 0 6px"><b>Recover first:</b> ${rec[1]}</p>
+    <p style="margin:0 0 6px"><b>What's next?</b> Pick one and you'll review the answers before anything changes.</p>
+    <div class="choices">${next}</div><div class="planbtns" style="margin-top:8px"><button data-raceundo>Change my result</button></div></div>`;
+}
+const ROW_GLOSSARY = [
+  ['Split', 'Your pace: the time it takes to row 500 m, shown on the monitor as something like 2:10/500m. Lower is faster.'],
+  ['Watts', 'Power. On air rowers like the Concept2, watts are calculated from your split, so they\'re the same target in different units: 2:00/500 m is about 200 W. Show whichever you like on the monitor. Other machines may calculate watts differently, so go by the split or effort if the numbers don\'t match.'],
+  ['Stroke rate (spm)', 'Strokes per minute. Easy rowing is about 18–22; race pace is higher. Many workouts give a rate so you build power per stroke instead of just rowing faster.'],
+  ['2k + 20', 'A target 20 seconds per 500 m slower than your 2,000 m split. Rowers describe most paces this way.'],
+  ['UT2', 'Easy, steady rowing you could hold a conversation in. Most of your rowing is UT2.'],
+  ['UT1', 'Steady and a little harder: a few words at a time.'],
+  ['AT (threshold)', 'Comfortably hard, about what you could hold for 30–40 minutes flat out.'],
+  ['TR and AN', 'Hard intervals near your 2,000 m pace (TR) and short, faster efforts (AN).'],
+  ['Easy paddling', 'The "rest" between reps: keep rowing very lightly instead of stopping.'],
+  ['Damper and drag factor', 'The lever on the fan housing sets how heavy each stroke feels, not how hard the workout is. Concept2 recommends 3–5 (drag factor about 110–130).'],
+  ['The stroke', 'Drive: legs, then lean back slightly, then arms. Recovery: arms, body, then legs. Most back trouble starts when that order breaks down.'],
+  ['Cutback week', 'A lighter week every few weeks so your body can absorb the training.'],
+  ['Taper', 'The last week or few before a race, with less rowing so you start fresh.']
+];
+
+// =====================================================================
+// FOLLOW ALONG: one step at a time in big print, for any machine or treadmill.
+// No Bluetooth: you read the target here and match it on the machine's own display.
+// =====================================================================
+let FW = null;
+function followSteps(d){
+  const out = [];
+  const walk = (list, rep) => list.forEach(st => {
+    if (st.repeat){ for (let r = 1; r <= st.repeat; r++) walk(st.steps, `${r} of ${st.repeat}`); }
+    else out.push(Object.assign({}, st, {rep}));
+  });
+  walk(d.struct, '');
+  return out;
+}
+function followTarget(st){
+  if (!st.zone) return {main: st.kind === 'recovery' ? 'Easy' : st.name === 'Test' ? 'All you can hold' : 'By feel', sub: ''};
+  if (isRow()){
+    const rate = rowRate(st.zone) + ' spm';
+    if (RZ && RZ[st.zone]){
+      const [slow, fast] = st.zone === 'race' ? [RZ.raceSplit, RZ.raceSplit] : RZ[st.zone];
+      return {main: (slow === fast ? fmtSplit(fast) : `${fmtSplit(fast)}–${fmtSplit(slow)}`) + ' /500 m', sub: `${slow === fast ? watts(fast) : watts(slow) + '–' + watts(fast)} W · ${rate}`};
+    }
+    return {main: `Effort ${st.zone === 'race' ? 'race' : ROW_Z[st.zone].rpe}`, sub: rate};
+  }
+  const t = zoneTarget(st.zone);
+  const lab = ZONE_LABEL[st.zone] || '';
+  if (t && t.pace) return {main: `${fmtPace(t.pace[1]).replace(/\/.*/, '')}–${fmtPace(t.pace[0])}`, sub: lab};
+  if (t && t.hr) return {main: `${t.hr[0]}–${t.hr[1]} bpm`, sub: lab};
+  return {main: lab ? lab[0].toUpperCase() + lab.slice(1) : 'By feel', sub: ZONE_RPE[st.zone] ? `Effort ${ZONE_RPE[st.zone]} out of 10` : ''};
+}
+function followDur(st){ return st.dur.s ? fmtSecs(st.dur.s) : st.dur.m ? (isRow() ? fmtM(st.dur.m) : (st.dur.m >= 1000 ? (st.dur.m / 1000) + ' km' : st.dur.m + ' m')) : 'Lap to finish'; }
+async function wakeOn(){ try { if (navigator.wakeLock) FW.lock = await navigator.wakeLock.request('screen'); } catch(e){} }
+function openFollow(d){
+  if (!d || !d.struct) return;
+  FW = {d, steps: followSteps(d), i: 0, left: null, timer: null, lock: null};
+  let el = $('follow'); if (!el){ el = document.createElement('div'); el.id = 'follow'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Workout, one step at a time'); document.body.appendChild(el); el.addEventListener('click', followClick); }
+  el.hidden = false; wakeOn(); drawFollow();
+  document.addEventListener('visibilitychange', followVis);
+}
+function followVis(){ if (FW && document.visibilityState === 'visible') wakeOn(); }
+function closeFollow(){
+  if (!FW) return; clearInterval(FW.timer); try { FW.lock && FW.lock.release(); } catch(e){}
+  FW = null; $('follow').hidden = true; document.removeEventListener('visibilitychange', followVis);
+}
+function drawFollow(){
+  const {steps, i} = FW, st = steps[i], t = followTarget(st), nx = steps[i + 1];
+  const running = !!FW.timer, timed = !!st.dur.s;
+  const clock = timed ? fmtSecs(FW.left !== null ? FW.left : st.dur.s) : followDur(st);
+  $('follow').innerHTML = `<div class="fhead"><span>Step ${i + 1} of ${steps.length}${st.rep ? ` · rep ${st.rep}` : ''}</span><button data-f="close">Close</button></div>
+    <div class="fmain" aria-live="polite">
+      <div class="fname">${esc(st.name || 'Step')}</div>
+      <div class="fdur">${esc(clock)}</div>
+      <div class="ftarget">${esc(t.main)}</div>
+      ${t.sub ? `<div class="frate">${esc(t.sub)}</div>` : ''}
+      ${FW.left === 0 ? '<div class="frate"><b>Done. Tap Next.</b></div>' : ''}
+      <div class="fnext">${nx ? `Next: ${esc(nx.name || 'Step')}, ${esc(followDur(nx))}` : 'Last step'}</div>
+    </div>
+    <div class="fbtns" style="margin-bottom:10px">${timed ? `<button data-f="timer">${running ? 'Pause' : FW.left !== null && FW.left < st.dur.s ? 'Resume' : 'Start timer'}</button>` : '<span></span>'}<button class="go" data-f="next">${nx ? 'Next' : 'Finish'}</button></div>
+    <div class="fbtns"><button data-f="prev" ${i === 0 ? 'disabled' : ''}>Back</button><span class="quiet" style="align-self:center;font-size:14px">${timed ? 'The timer is a helper; your machine\'s clock is the real one.' : 'Watch your machine\'s display and tap Next when you\'re done.'}</span></div>`;
+}
+function followGo(n){
+  clearInterval(FW.timer); FW.timer = null; FW.left = null;
+  FW.i = Math.max(0, Math.min(FW.steps.length - 1, FW.i + n)); drawFollow();
+}
+function followClick(e){
+  const b = e.target.closest('[data-f]'); if (!b || !FW) return;
+  const f = b.dataset.f;
+  if (f === 'close') return closeFollow();
+  if (f === 'prev') return followGo(-1);
+  if (f === 'next'){ if (FW.i === FW.steps.length - 1) return closeFollow(); return followGo(1); }
+  if (f === 'timer'){
+    if (FW.timer){ clearInterval(FW.timer); FW.timer = null; return drawFollow(); }
+    const st = FW.steps[FW.i]; if (FW.left === null || FW.left === 0) FW.left = st.dur.s;
+    FW.timer = setInterval(() => {
+      FW.left = Math.max(0, FW.left - 1);
+      if (FW.left === 0){ clearInterval(FW.timer); FW.timer = null; try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch(e){} }
+      drawFollow();
+    }, 1000);
+    drawFollow();
+  }
+}
+document.addEventListener('keydown', e => { if (FW && e.key === 'Escape') closeFollow(); });
+
+// =====================================================================
 // MISSED TRAINING
 // =====================================================================
 let MS = {amount:null, why:null};
@@ -2956,24 +3564,25 @@ function missedNote(){
   const big = MS.amount === 'more' || MS.why === 'sick';
   const p = [];
   if (big){
-    p.push(MS.why === 'sick' ? '<b>Get healthy first.</b> Come back with a couple of easy runs before anything hard. If you were sick, wait until you\'ve been symptom-free for a day or two.' : '<b>Step back before stepping up.</b> After two or more weeks off, your body needs a short re-entry.');
+    p.push(MS.why === 'sick' ? `<b>Get healthy first.</b> Come back with a couple of easy ${isRow() ? 'rows' : 'runs'} before anything hard. If you were sick, wait until you've been symptom-free for a day or two.` : '<b>Step back before stepping up.</b> After two or more weeks off, your body needs a short re-entry.');
     p.push('The best move is to rebuild the plan from next week, starting a bit below where you left off. That way you don\'t jump straight back into your old volume.');
     p.push('<b>Don\'t</b> try to make up the missed sessions. They\'re gone, and that\'s fine.');
     return p;
   }
   if (MS.amount === 'days'){
     p.push('<b>A few missed days won\'t dent your fitness.</b> Pick up wherever the plan is today.');
-    if (mQ) p.push(`If you missed this week's <b>${esc(mQ.title.toLowerCase())}</b>, move it to your next easy day, as long as that isn't the day before your long run.`);
-    p.push('<b>Don\'t</b> add the missed miles on top.');
+    if (mQ) p.push(`If you missed this week's <b>${esc(mQ.title.toLowerCase())}</b>, move it to your next easy day, as long as that isn't the day before your long ${isRow() ? 'row' : 'run'}.`);
+    p.push(`<b>Don't</b> add the missed ${isRow() ? 'minutes' : 'miles'} on top.`);
     return p;
   }
-  const building = [mL ? `a long run of ${fmtDist(mL.miles)}` : '', mQ && mQ.title !== mL?.title ? esc(mQ.title.toLowerCase()) : ''].filter(Boolean).join(' and ');
+  const sz = x => isRow() ? `${x.mins} min` : fmtDist(x.miles), LR = isRow() ? 'long row' : 'long run';
+  const building = [mL ? `a ${LR} of ${sz(mL)}` : '', mQ && mQ.title !== mL?.title ? esc(mQ.title.toLowerCase()) : ''].filter(Boolean).join(' and ');
   p.push(`<b>You missed week ${mi + 1} (${PHASE_NAME[M.phase]}).</b>${building ? ` It was building toward ${building}.` : ''}`);
   if (mQ && cT && cur !== mi && mQ.title !== keyOf(C, 'Q')?.title) p.push(`<b>This week:</b> carry on as planned, but swap ${DAYS[(cT.date.getDay() + 6) % 7]}'s ${esc(cT.title.toLowerCase())} for the ${esc(mQ.title.toLowerCase())} you missed.`);
   else p.push('<b>This week:</b> carry on as planned.');
-  if (mL && cL && cL.miles >= mL.miles) p.push(`Skip the missed long run. This week's (${fmtDist(cL.miles)}) covers it.`);
-  else if (mL) p.push('Skip the missed long run. Run this week\'s as written.');
-  p.push('<b>Don\'t</b> add the missed miles on top. One good week beats one crammed week.');
+  if (mL && cL && (isRow() ? cL.mins >= mL.mins : cL.miles >= mL.miles)) p.push(`Skip the missed ${LR}. This week's (${sz(cL)}) covers it.`);
+  else if (mL) p.push(`Skip the missed ${LR}. Do this week's as written.`);
+  p.push(`<b>Don't</b> add the missed ${isRow() ? 'minutes' : 'miles'} on top. One good week beats one crammed week.`);
   return p;
 }
 function missedPanel(){
@@ -3010,9 +3619,9 @@ function pushBack(){
     const last = P.weeks[Math.max(0, cur - (MS.amount === 'days' ? 0 : 1) - 1)] || P.weeks[0];
     const newStart = nextMonday();
     const weeksLeft = Math.floor((parseDate(A.raceDate) - parseDate(newStart)) / (7 * 864e5)) + 1;
-    if (weeksLeft < 2){ alertMsg('There isn\'t enough time before your race to rebuild. Run easy, keep your long run short, and race for fun.'); return; }
+    if (weeksLeft < 2){ alertMsg('There isn\'t enough time before your race to rebuild. Keep it easy, keep your long sessions short, and race for fun.'); return; }
     const vol = last.total * (big ? (MS.amount === 'more' ? 0.7 : 0.8) : 0.95);
-    A.volume = String(Math.round((A.units === 'km' ? vol * KM : vol) * 2) / 2);
+    if (isRow()) A.rowVolume = String(Math.round(vol)); else A.volume = String(Math.round((A.units === 'km' ? vol * KM : vol) * 2) / 2);
     A.startDate = newStart;
   }
   MS = {amount:null, why:null}; A.ackTough = true; save(); showPlan();
@@ -3087,10 +3696,10 @@ function exportPDF(){
   const fmt = d => d.toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'});
   $('print').innerHTML = `<h1>${esc(planName())}</h1>
     <p class="muted">${P.N} weeks · starts ${esc(A.startDate)}${A.mode !== 'upload' && A.timeline === 'race' ? ' · race ' + esc(A.raceDate) : ''} · Not medical advice.</p>` +
-    P.weeks.map((W, wi) => `<h2>Week ${wi + 1}${PHASE_NAME[W.phase] ? ': ' + PHASE_NAME[W.phase] : ''}${W.total ? ' · ' + fmtDist(W.total) + (P.custom ? ' run' : '') : ''}</h2><table>
+    P.weeks.map((W, wi) => `<h2>Week ${wi + 1}${PHASE_NAME[W.phase] ? ': ' + PHASE_NAME[W.phase] : ''}${W.sumText ? ' · ' + W.sumText : W.total ? ' · ' + fmtDist(W.total) + (P.custom ? ' run' : '') : ''}</h2><table>
       ${W.days.map(d => { const items = dayItems(d);
         return `<tr><td style="width:16%">${fmt(d.date)}</td><td style="width:28%">${items.length ? items.map(it => `<b>${esc(it.title)}</b>${it.sub && it.sport !== 'Strength' ? ' · ' + esc(it.sub) : ''}`).join('<br>') : '<b>Rest</b>'}</td>
-        <td>${items.filter(it => (it.steps || []).length).map(it => `<div class="blk">${items.length > 1 ? `<div class="lbl">${esc(it.sport === 'Strength' ? it.title : it.sport === 'Run' ? 'Run' : it.title)}</div>` : ''}<ul>${it.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</td></tr>`; }).join('')}</table>`).join('');
+        <td>${items.filter(it => (it.steps || []).length).map(it => `<div class="blk">${items.length > 1 ? `<div class="lbl">${esc(it.sport === 'Strength' ? it.title : it.sport === 'Run' || it.sport === 'Row' ? it.sport : it.title)}</div>` : ''}<ul>${it.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</td></tr>`; }).join('')}</table>`).join('');
   window.print();
 }
 // ---------- Excel (.xlsx, written by hand: a zip of a few XML files) ----------
@@ -3173,8 +3782,8 @@ function exportXLSX(){
       }
       const dist = x ? (x.sport === 'Swim' ? x.swimDist : x.miles ? Math.round((unit === 'km' ? x.miles * KM : x.miles) * 10) / 10 : '')
                      : d.miles ? Math.round((unit === 'km' ? d.miles * KM : d.miles) * 2) / 2 : '';
-      const mins = x && x.mins ? x.mins : d.rwLevel !== undefined && !it.optional ? rwMinutes(RW_LEVELS[d.rwLevel]) : '';
-      rows.push([wi + 1, day, x ? x.sport : it.sport === 'Other' ? 'Other' : 'Run', x ? x.type : it.optional ? 'Optional' : d.kind === 'RW' ? 'Run-walk' : (TYPE[d.role] || 'Easy'), it.title, (it.steps || []).join(' | '), dist, mins, x ? x.intensity : (INT[d.role] || 'Easy'), iso(d.date), phase, x && x.workout ? x.workout : '']);
+      const mins = x && x.mins ? x.mins : d.sport === 'Row' ? d.mins : d.rwLevel !== undefined && !it.optional ? rwMinutes(RW_LEVELS[d.rwLevel]) : '';
+      rows.push([wi + 1, day, x ? x.sport : it.sport === 'Other' ? 'Other' : it.sport === 'Row' ? 'Row' : 'Run', x ? x.type : it.optional ? 'Optional' : d.kind === 'RW' ? 'Run-walk' : (TYPE[d.role] || 'Easy'), it.title, (it.steps || []).join(' | '), dist, mins, x ? x.intensity : (INT[d.role] || 'Easy'), iso(d.date), phase, x && x.workout ? x.workout : '']);
     });
   }));
   const dv = [['B2:B2500', DAYS], ['C2:C2500', SPORTS], ['D2:D2500', TYPES], ['I2:I2500', INTENSITIES]];
@@ -3221,7 +3830,7 @@ function keepMsg(t){
   const el = $('keepmsg') || $('err'); if (el){ el.hidden = false; el.textContent = t; }
 }
 // Share link: the plan setup only (race, dates, days, strength). Fitness, goal time, heart rate, check-ins and day changes stay private.
-const SHARE_FIELDS = ['distance', 'experience', 'units', 'timeline', 'raceDate', 'weeks', 'startDate', 'days', 'longDay', 'qualityDay', 'strength', 'equipment', 'heat'];
+const SHARE_FIELDS = ['sport', 'rowExp', 'rowBack', 'distance', 'experience', 'units', 'timeline', 'raceDate', 'weeks', 'startDate', 'days', 'longDay', 'qualityDay', 'strength', 'equipment', 'heat'];
 function shareLink(){
   const o = {}; SHARE_FIELDS.forEach(k => { if (A[k] !== undefined && A[k] !== '') o[k] = A[k]; });
   const enc = btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

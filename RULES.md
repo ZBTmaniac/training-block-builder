@@ -13,8 +13,9 @@ The rules follow the order a plan is built in:
 5. [What fills each week?](#5-what-fills-each-week)
 6. [What happens when life gets in the way?](#6-what-happens-when-life-gets-in-the-way)
 7. [What about uploaded and multisport plans?](#7-what-about-uploaded-and-multisport-plans)
-8. [Glossary](#glossary)
-9. [References](#references)
+8. [What about indoor rowing?](#8-what-about-indoor-rowing)
+9. [Glossary](#glossary)
+10. [References](#references)
 
 ---
 
@@ -197,6 +198,75 @@ New runners get easier versions of the quality days. When marathon long runs car
 
 ---
 
+## 8. What about indoor rowing?
+
+Rowing plans use the same flow, phases, check-ins, strength, edits, and exports as running plans, with rows in place of runs. They're built for the rowing machine (ergometer) only. Anything not covered here works the same as for running.
+
+### What does it ask you?
+
+- **Goal:** 1,000 m, 2,000 m, 5,000 m, half marathon (21,097 m), marathon (42,195 m), or "stay in shape" with no race. Rowing half and full marathons are the same distances as running ones.
+- **Experience** (new, rowed before, rows regularly) and **recent rowing per week, in minutes.** Count rowing only: fitness from other sports helps your engine, but your back and technique still need time to adapt.
+- **Low back pain in the past year.** Back pain is the most common rowing injury, and past back pain is its strongest predictor, roughly doubling the odds of new pain. A yes changes one thing: long rows come in pieces (below).
+- **A benchmark:** any full-effort piece from 500 m to a marathon, or skip to train by effort and stroke rate. New rowers are told to skip the all-out test until their technique settles.
+- **Rowing days:** 3, 4, or 5 (Concept2's plans use 3–4). Half and full marathon plans on 3 days get a note, since Concept2's plans for those use 4.
+
+### How are paces set?
+
+- Your result is converted to a 2,000 m split (time per 500 m) with **Paul's Law**: the split slows about 5 seconds each time the distance doubles. Relative to 2,000 m, that's about −10 s for 500 m, −5 s for 1,000 m, +6.6 s for 5,000 m, +17 s for a half marathon, and +22 s for a marathon. It assumes a balance of speed and endurance, so it's a starting point; check-in tests correct it.
+- Training zones follow the GB Rowing Team training matrix, which sets each zone as a share of 2,000 m speed, cross-checked against Concept2's plans. For a 2:00 split, targets are (seconds per 500 m slower than 2k pace):
+
+| Zone | What it is | Offset at a 2:00 split | Stroke rate | Effort |
+|---|---|---|---|---|
+| UT2 | Easy, conversational; most of your rowing | +22 to +30 | 18–20 | 2–3 of 10 |
+| UT1 | Steady, a few words at a time | +14 to +20 | 20–22 | 4 |
+| AT | Threshold, comfortably hard | +7 to +12 | 24–26 | 5–6 |
+| TR | Near 2,000 m pace | 0 to +4 | 28–30 | 7–8 |
+| AN | Short and fast | −6 to −2 | 30–34 | 9 |
+
+- Offsets scale with your split (a 2:30 split gets offsets 25% larger), so each zone stays the same share of your speed.
+- Race pace for your goal distance comes from Paul's Law, with a stroke-rate range for each: 30–34 spm (1,000 m), 28–32 (2,000 m), 24–28 (5,000 m), 22–26 (half), and 20–24 (marathon).
+- Every target shows watts next to the split. On air rowers like the Concept2, watts come straight from the split (watts = 2.80 ÷ (seconds per meter)³), so they're the same target in different units. Other machines may calculate watts differently.
+- Every target shows a stroke rate. Heart rate lags on short pieces, and stroke rate is how rowers keep easy rows easy. Without a benchmark, targets are effort plus stroke rate.
+
+### What fills each week?
+
+- **Volume is in minutes.** Plans start at your recent minutes, with a floor of 60 (new), 90 (rowed before), or 120 (regular). They build toward a peak by goal and experience, using the same step-up ramp, cutback weeks, and 20% cap as running plans:
+
+| Goal | New | Rowed before | Regular |
+|---|---|---|---|
+| 1,000 m | 120 | 160 | 210 |
+| 2,000 m | 130 | 180 | 240 |
+| 5,000 m | 140 | 190 | 250 |
+| Stay in shape | 120 | 160 | 210 |
+| Half marathon | 180 | 230 | 300 |
+| Marathon | 220 | 280 | 360 |
+
+- **Most rowing is easy (UT2).** About 80% of rowing volume at low intensity is the norm in rowing training. New rowers get one hard session a week; everyone else gets two (one is a steadier UT1 or short-speed day).
+- **Hard sessions** follow Concept2's 2k, 5k, half, and marathon plans, the Pete Plan, and the GB matrix example sessions: threshold intervals (like 3–5 × 5 min), then repeats (500 m, 1,000 m, 1,500 m, 2,000 m), then race-pace work (like 8 × 500 m at 2k pace, 2 × 2,500 m at 5k pace, or 2 × 25 min at marathon pace). The rest between reps is easy paddling. If a slow split would stretch a session past about 75 minutes, reps are trimmed.
+- **Long rows** take a share of the week (40% on 3 days, down to about 25% on 6), grow no more than about 10% past your longest row of the past month, and top out at 35–60 minutes for 1,000 m to 5,000 m, 70–90 for the half, and 100–150 for the marathon, by experience. Elite programs cap low-intensity sessions around 90–100 minutes, and longer ergometer sessions are a back-pain risk, so marathon plans rely on steady weeks and fueling practice rather than full-length rows.
+- **Back-pain history:** long rows over 40 minutes are split into pieces of 30 minutes or less, with a 2-minute stand-and-stretch between. Everyone gets the note that form fades with fatigue (that's when lumbar flexion increases), and to finish with easy paddling if form slips.
+- **Other rows** are capped at 60 minutes and are never as long as the long row. Every other week, easy rows add rate play (1 minute at 24 spm every 5 minutes, same easy effort), adapted from the stroke-rate changes in Concept2's beginner plan.
+- **Damper:** 3–5, or a drag factor of about 110–130. Damper sets how heavy each stroke feels, not how hard the workout is.
+
+### What about strength?
+
+Rowing isn't weight-bearing or high-impact, so it loads bones less than walking, running, jumping, or lifting. Strength days (the same templates as running, with jumps and loaded single-leg work) fill that gap and protect the back. British Rowing and rowing strength coaches recommend about 2 sessions a week for club and masters rowers. The rules from section 5 apply, plus: never on the long-row day or the day before it. With past back pain, the heavy day suggests the swap for the main lift until it feels solid.
+
+### Check-ins, race week, and after
+
+- Plans of 10+ weeks get a test every ~8 weeks: 2,000 m for 1,000 m and 2,000 m goals, 5,000 m for the rest (less all-out, and better for newer and older rowers). Enter any distance; it's converted with Paul's Law.
+- Plans with no race end with a test (2,000 m or 5,000 m).
+- Race week: rest the day before, a short easy row with 3 × 30 s at race pace two days out. The race guide covers setup (damper, straps, monitor), fueling (carbs from about 75–90 minutes, as for running), and even pacing with a target split and checkpoints.
+- After the race, your time becomes the new benchmark. Recovery is shorter than after a run of the same length (rowing has little impact): a few days after 1,000–2,000 m, about a week after 5,000 m or a half, and 2–3 weeks after a marathon.
+
+### Watch files and Intervals.icu
+
+Any session can also be followed in the app's big-print view: one step at a time with the target, a timer, and the screen kept on, for any rower or treadmill with no device pairing.
+
+Rows export as .fit workouts with sport set to indoor rowing and split targets as speed ranges. Intervals.icu receives them as Rowing workouts. Garmin support for rowing workouts varies by watch, and the Concept2 PM5 can't read .fit files (build them in ErgData or on the monitor). There's no .zwo export for rowing.
+
+---
+
 ## Glossary
 
 The app explains workout terms in plain words inside every plan (Whole plan → Running words). These are the terms used in this document.
@@ -237,6 +307,12 @@ The app explains workout terms in plain words inside every plan (Whole plan → 
 - **Threshold heart rate (LTHR):** the heart rate you can hold for about an hour of hard running. Heart-rate zones are percentages of it.
 - **Goal check:** compares your goal time to your projected race-day range and rates it on track, ambitious, or big stretch.
 - **Heat adaptation:** training in warmth so your body copes better with a hot race.
+- **Split (rowing):** time to row 500 m at your current speed, like 2:10/500m. Lower is faster.
+- **Stroke rate (spm):** rowing strokes per minute.
+- **2k + 20:** a rowing target 20 seconds per 500 m slower than your 2,000 m split.
+- **UT2, UT1, AT, TR, AN:** rowing training zones, from easy (UT2) to short and fast (AN). See section 8.
+- **Damper and drag factor:** the rowing machine lever that sets how heavy each stroke feels, and the monitor's measurement of it. Neither sets how hard the workout is.
+- **Paul's Law:** a rowing rule of thumb that your 500 m split slows about 5 seconds each time the distance doubles.
 
 ---
 
@@ -263,3 +339,14 @@ The app explains workout terms in plain words inside every plan (Whole plan → 
 - Single-run spikes and injury: [Frandsen et al., "How much running is too much?", British Journal of Sports Medicine (2025)](https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110/)
 - Carbohydrate loading and race fueling: ["Nutrition strategies for the marathon: fuel for training and racing," Sports Medicine (2007)](https://pubmed.ncbi.nlm.nih.gov/17465604/); [review of carbohydrate guidelines for endurance athletes, Sports Medicine (2022)](https://link.springer.com/10.1007/s40279-022-01757-1)
 - Race-time equivalents: Peter Riegel, "Athletic Records and Human Endurance," *American Scientist* (1981)
+
+### Indoor rowing
+
+- Concept2 training plans: [plan list](https://www.concept2.com/training/plans), [2,000 m 12-week](https://concept2.com/training/plans/2k-erg-test-12-week), [500 m](https://www.concept2.com/training/plans/500m-erg-test), [half marathon](https://www.concept2.com/training/plans/half-marathon-row-training-plan), [marathon](https://www.concept2.com/training/plans/marathon-row-training-plan); 5,000 m plan as published by the [US Marine Corps](https://www.fitness.marines.mil/Portals/211/Docs/PFT_CFT/PFT_CFT%20Standards/Training%20for%205K%20Rowing%20Ergometer%20Test.pdf)
+- Pete Plan (beginner 24-week): 3 core sessions a week plus optional ones, steady pieces and intervals like 8 × 500 m and 4 × 1,500 m ([plan file](https://gist.github.com/Nickstr/634a04fe0b4af7050751bb8145cb91d0))
+- Training zones: [GB Rowing Team training matrix](https://plus.britishrowing.org/wp-content/uploads/2023/01/GBRowingTeam_TrainingMatrix.pdf)
+- Paul's Law: [Concept2 forum explanation and offsets](https://c2forum.com/viewtopic.php?p=80673); [calculator and caveats](https://danwork.blogspot.com/p/pauls-law.html)
+- Damper and drag factor: [Concept2, Damper Setting 101](https://concept2.com/training/articles/damper-setting); [Concept2, What damper setting should I use?](https://concept2.com/blog/what-damper-setting-should-i-use)
+- Low back pain: [Wilson et al., "Ergometer training volume and previous injury predict back pain in rowing," BJSM (2014)](https://bjsm.bmj.com/content/48/21/1534); [Ng et al., prevalence and incidence in international rowers, BJSM (2015)](https://pubmed.ncbi.nlm.nih.gov/25645115/); [Athy et al., scoping review, IJSPT (2023)](https://pmc.ncbi.nlm.nih.gov/articles/PMC9897042/); [Ze et al., systematic review and meta-analysis, BMC Sports Science, Medicine and Rehabilitation (2025)](https://doaj.org/article/7ee9ecf9850d4490ba8f49c2112eccd7); [rowing biomechanics and back pain, systematic review](https://spiral.imperial.ac.uk/entities/publication/931bb764-59d6-4c80-aad7-684dd8486972)
+- Strength for rowers: [British Rowing, strength training for masters rowers](https://plus.britishrowing.org/2025/01/27/strength-training-for-masters-rowers/); [British Rowing, sessions per week for club rowers](https://plus.britishrowing.org/?p=10644); [Rowing Stronger, how often rowers should lift](https://rowingstronger.substack.com/p/faq-how-often-should-rowers-strength)
+- Rowing and bone: [Concept2, indoor rowing and bone health](https://www.concept2.com.au/files/pdf/us/training/training_indoor_rowing_and_osteoporosis.pdf); [non-weightbearing exercise and lumbar spine density in postmenopausal women](https://pure.psu.edu/en/publications/non-weightbearing-exercise-may-increase-lumbar-spine-bone-mineral/)

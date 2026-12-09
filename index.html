@@ -1528,6 +1528,7 @@ function drawPlan(){
     <div class="legend">${sportsUsed ? sportsUsed.map(c => `<span class="l-${c}">${({run:'Run', row:'Row', bike:'Bike', swim:'Swim', lift:'Strength', other:'Cross-train'})[c]}</span>`).join('') : `${P.row ? '<span class="l-row">Row</span>' : '<span class="l-run">Run</span>'}${+A.strength ? '<span class="l-lift">Strength</span>' : ''}`}</div>
     <h2 class="sr">Days this week</h2>
     ${cards}
+    ${P.row && wk < 2 ? rowFormCard(wk === 0) : ''}
     ${W.days.some(d => d.role === 'RACE') && !P.custom ? (P.row ? rowRaceGuideHTML() : raceGuideHTML()) : ''}
     ${goalCard()}
     <div class="nexttabs"><button data-tab="plan"><b>Whole plan</b><span>All weeks, notes, adjust the build</span></button>
@@ -1546,6 +1547,7 @@ function drawPlan(){
       <p class="sub">Add your race date and the plan puts race day on your calendar, tapers to it, and adds a race-week guide with fueling, pacing, and what to wear.</p>
       <div class="planbtns" style="margin-top:8px"><button id="addrace">Add a race date</button></div></div>` : ''}
     ${!P.custom && !P.weeks[wk].days.some(d => d.role === 'RACE') && !(P.row && A.distance === 'RFit') ? (P.row ? rowRaceGuideHTML() : raceGuideHTML()).replace('id="raceguide" open', 'id="raceguide"').replace('<summary>Race week guide</summary>', '<summary>Race week guide (preview)</summary>') : ''}
+    ${P.row ? rowFormCard(false).replace('id="rowform"', 'id="rowform2"') : ''}
     <details class="card notes" id="gloss" style="margin-top:16px"><summary>${P.row ? 'Rowing' : 'Running'} words: what the workouts mean</summary>${glossaryHTML()}</details>
     <div class="card" id="missed" aria-live="polite" style="margin-top:16px">${missedPanel()}</div>
     ${P.custom ? `<div class="planbtns"><button id="reupload">Upload a different plan</button><button id="makegen">Build a plan for me</button></div>`
@@ -3146,6 +3148,34 @@ function rowT(phase, f, k){
   const reps = phase === 'base' ? 2 : 3, mins = d.long ? 12 : 10;
   return {title:'Steady pieces (UT1)', parts:[pReps(reps, {s:mins * 60}, 120, 'UT1')]};
 }
+// Form cues, one per week on easy rows. From Concept2's common-error guide and British Rowing technique.
+const ROW_CUES = [
+  'Sequence: legs, then body, then arms on the drive; arms, body, then legs on the way back.',
+  'Rhythm: count two on the drive and three on the recovery. The slow return is where you rest.',
+  'Push with your legs first. Arms stay straight until your legs are nearly flat.',
+  'At the catch, lean forward from the hips with a tall back. Don\'t lunge or reach with your shoulders.',
+  'Handle and seat move together off the catch. If the seat shoots back first, you\'re pushing without connecting.',
+  'Finish leaning back slightly (about 11 o\'clock), not lying back. Core braced.',
+  'On the way back, let your arms clear your knees before your knees bend.',
+  'Light grip, flat wrists, relaxed shoulders. Hang on the handle with your fingers.'
+];
+function rowFormCard(open){
+  return `<details class="card notes" id="rowform" style="margin-top:16px"${open ? ' open' : ''}><summary>How to row well (and keep your back happy)</summary>
+    <ul style="margin-top:10px">
+      <li><b>Learn it before you push it.</b> Concept2 says not to pull hard until the fundamentals feel comfortable. Rowing is mostly legs: roughly 60% legs, 30% trunk, 10% arms.</li>
+      <li><b>Film yourself</b> from the side for 30 seconds, or have someone watch, and compare with the videos below. Check again whenever you're tired, since that's when form slips.</li>
+      <li><b>The pick drill</b> warms up the sequence: 10 strokes each of arms only, arms and body, half slide, then full slide.</li>
+      <li><b>Stop or ease off</b> if your back rounds at the catch, you yank with your arms, or your back hurts. Easy paddling with good form beats hard rowing with bad form.</li>
+      <li>Damper at 3–5. A higher setting makes each stroke heavier on your back without making the workout better.</li>
+    </ul>
+    <p style="margin:10px 0 4px"><b>Learn the stroke:</b></p>
+    <ul>
+      <li><a href="https://www.concept2.com/training/rowing-technique" target="_blank" rel="noopener">Concept2: indoor rowing technique (video)</a></li>
+      <li><a href="https://www.concept2.com/training/improve-your-rowing-technique" target="_blank" rel="noopener">Concept2: common errors and drills</a></li>
+      <li><a href="https://www.britishrowing.org/indoor-rowing/go-row-indoor/how-to-indoor-row/british-rowing-technique/" target="_blank" rel="noopener">British Rowing: technique guide and video</a></li>
+      <li><a href="https://insideindoor.com/how-to/how-to-indoor-row/" target="_blank" rel="noopener">Inside Indoor: how to indoor row</a></li>
+    </ul></details>`;
+}
 const ROW_HINT = {
   L:'Your longest row of the week, easy the whole way. Steady time on the machine builds the engine; keep your form tidy as you tire.',
   Q:'The week\'s main hard session. The rest between reps is easy paddling, not stopping. Hold the same split on every rep rather than going out fast.',
@@ -3162,7 +3192,7 @@ function rowEasy(min, k, role){
   if (role === 'R') return {title:'Recovery row', parts:[pSteady(min, 'UT2', 'Very easy row:')], note:'Slower than your easy split is fine. Rate 18–20 spm.'};
   const play = k % 2 === 0 && min >= 30;
   return {title: play ? 'Easy row + rate play' : 'Easy row', parts:[pSteady(min, 'UT2', 'Easy row:')],
-    note: play ? 'Rate play: every 5 minutes, row 1 minute at 24 spm at the same easy effort, then back down. It teaches power per stroke without extra strain.' : ''};
+    note: [play ? 'Rate play: every 5 minutes, row 1 minute at 24 spm at the same easy effort, then back down. It teaches power per stroke without extra strain.' : '', `Form cue: ${ROW_CUES[(k - 1) % ROW_CUES.length]}`].filter(Boolean).join(' ')};
 }
 function rowLong(min, phase){
   const D = A.distance, back = A.rowBack === 'yes', race = ROW_D[D].long && phase === 'peak' && A.rowExp !== 'new' && min >= 50;
@@ -3192,13 +3222,15 @@ function rowRace(){
 function sessMins(s){ return Math.round(s.parts.reduce((t, p) => t + p.sec, 0) / 60); }
 function wrapHard(s){
   const wu = A.rowExp === 'new' ? 8 : 10;
-  const out = {title: s.title, parts: [pWU(wu, 'build the last few minutes toward workout pace'), ...s.parts, pCD(8)]};
+  const out = {title: s.title, parts: [pWU(wu, 'include the pick drill (10 strokes each: arms only, arms and body, half slide, full slide), then build toward workout pace'), ...s.parts, pCD(8)],
+    note: 'If your form breaks down in the last reps (back rounding, arms pulling early), end the set there. The reps you skip cost far less than a sore back.'};
   const r = s.parts[0];
   if (!A.expert && r.s.repeat > 2 && sessMins(out) > 75){   // slower splits stretch distance reps; trim reps so it stays about an hour
     const per = r.sec / r.s.repeat, keep = Math.max(2, r.s.repeat - Math.ceil((sessMins(out) - 75) * 60 / per));
     const st = r.s.steps[0], z = st.zone, rest = r.s.steps[1].dur.s;
     out.parts[1] = pReps(keep, st.dur, rest, z);
   }
+  if (s.note) out.note = s.note + ' ' + out.note;
   return out;
 }
 function buildRowPlan(){

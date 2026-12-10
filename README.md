@@ -30,6 +30,7 @@ Once it's opened once, it works without a connection.
 **Builds your plan**
 
 - Answer seven quick questions and get a week-by-week plan for a 5K, 10K, half, or marathon, with real workouts and training paces or heart-rate targets.
+- Rides too: pick Cycling to raise your FTP or train for a century, gravel event, time trial, or crit. Indoor-first, with every target in watts, heart rate, effort, and cadence so it works on a smart trainer, a spin bike, or with nothing at all.
 - Rows too: pick Indoor rowing for a 1,000 m, 2,000 m, 5,000 m, half marathon, or marathon row, or a no-race fitness block. Target splits per 500 m and stroke rates come from any recent result, with back-friendly long rows and strength for bone health.
 - New to running? If you can't run 30 minutes yet, it starts with a run-walk phase and explains running terms in plain words.
 - Adds strength training matched to your equipment (bodyweight, dumbbells/kettlebells, or barbell), placed around your hard runs and long run.
@@ -62,6 +63,7 @@ The short version, in the order a plan comes together. The full rules, a glossar
 5. **What fills each week?** Hard days are hard and easy days are truly easy. Long runs top out around 2.5 hours (3 hours for a couple of marathon dress rehearsals). At every level, no long run jumps more than about 10% past your longest of the past month, and no weekday run is as long as the long run. Strength goes on hard days, never the day before the long run.
 6. **What happens when life gets in the way?** Moves, easier days, and missed training are handled without making up lost work.
 7. **What about indoor rowing?** The same flow with rows instead of runs. Volume is in minutes, paces are 500 m splits from your benchmark (converted with Paul's Law), zones follow the GB Rowing Team matrix with a stroke rate for each, most rowing is easy, long rows are capped and split into pieces for anyone with past back pain, and strength fills the bone-loading gap rowing leaves.
+8. **What about cycling?** Volume is in hours, targets follow Coggan's power zones with heart rate, effort, and cadence alongside, every goal builds FTP first and gets specific in the last weeks, hard sessions go indoors, and a bike fit card and strength cover the injury and bone-health gaps.
 
 Expert mode turns off the safety caps for people who know what they're doing.
 

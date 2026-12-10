@@ -221,7 +221,7 @@ details.day summary::-webkit-details-marker{display:none}
 </div></nav>
 
 <script>
-const APP_VERSION = '0.14.0';   // shown in the plan view; bump with each release
+const APP_VERSION = '0.15.0';   // shown in the plan view; bump with each release
 // ---------- state ----------
 const KEY = 'tbb-answers-v1';
 const DEFAULTS = {
@@ -233,7 +233,7 @@ const DEFAULTS = {
   expert:false, ackTough:false,
   lthr:'', lthrSource:'test', effort:'pace',
   mode:'gen', custom:null,
-  sport:'run', rowExp:null, rowVolume:'', rowBack:null, rowBenchKind:'race', rowBenchDist:'2,000 m', rowBenchTime:{h:'',m:'',s:''},
+  sport:'run', bikeExp:null, bikeVolume:'', bikeLong:'', bikeGear:null, bikeFtpSrc:'known', bikeFtpVal:'', bikeLthr:'', bikeEventHrs:null, rowExp:null, rowVolume:'', rowBack:null, rowBenchKind:'race', rowBenchDist:'2,000 m', rowBenchTime:{h:'',m:'',s:''},
   heat:'', heatVsTraining:'', canRun:'', rwRepeats:[], glossaryOk:false, tuneStyle:'steady', tuneCap:70, tuneOpen:false, swaps:[], eased:[], checkins:[], raceResult:null, palette:'std'
 };
 let A = load();
@@ -281,7 +281,11 @@ const SCREENS = [
   {
     title:'What are you training for?',
     lead:'Pick a sport and a goal. You can build another plan any time.',
-    render: () => choices('sport', [{v:'run', label:'Running'}, {v:'row', label:'Indoor rowing', sub:'Rowing machine'}], 'two') + '<div style="margin-top:12px"></div>' + (isRow() ? choices('distance', [
+    render: () => choices('sport', [{v:'run', label:'Running'}, {v:'bike', label:'Cycling', sub:'Indoors first'}, {v:'row', label:'Indoor rowing', sub:'Rowing machine'}], 'two') + '<div style="margin-top:12px"></div>' + (isBike() ? choices('distance', [
+      {v:'BFit', label:'Raise my FTP', sub:'No event, a bigger engine'}, {v:'BLong', label:'Century or gran fondo', sub:'Long and steady'},
+      {v:'BGravel', label:'Gravel event', sub:'Long, with sustained efforts'}, {v:'BTT', label:'Time trial', sub:'Up to about an hour'},
+      {v:'BCrit', label:'Crit or road race', sub:'Repeated surges'}
+    ], 'two') + (BIKE_D[A.distance] && BIKE_D[A.distance].event ? `<div class="card" style="margin-top:12px"><h3>About how long will it take?</h3>${choices('bikeEventHrs', [2,3,4,5,6,7,8].map(h => ({v:h, label:h + (h === 8 ? '+ h' : ' h')})), 'row')}<p class="quiet" style="margin:8px 0 0">Your best guess at riding time. It sets how long your long rides get.</p></div>` : '') : isRow() ? choices('distance', [
       {v:'R1k', label:'1,000 m', sub:'A sprint, about 3–5 min'}, {v:'R2k', label:'2,000 m', sub:'The classic test'},
       {v:'R5k', label:'5,000 m', sub:'About 18–25 min'}, {v:'RHalf', label:'Half marathon', sub:'21,097 m, same as running'},
       {v:'RFull', label:'Marathon', sub:'42,195 m'}, {v:'RFit', label:'Stay in shape', sub:'No race, steady fitness'}
@@ -294,12 +298,12 @@ const SCREENS = [
       <div class="card"><h3>Moving to a new phone or browser?</h3>
       <p class="sub">Restore the backup file you saved from this app and pick up where you left off.</p>
       <button type="button" class="choice" data-restore="1"><b>Restore from a backup</b><span>A .json file saved from Training Block Builder</span></button></div>`,
-    check: () => A.distance ? '' : 'Pick a distance to continue.'
+    check: () => !A.distance ? (isBike() ? 'Pick a goal to continue.' : 'Pick a distance to continue.') : isBike() && BIKE_D[A.distance].event && !A.bikeEventHrs ? 'Pick about how long your event will take.' : ''
   },
   {
     title:'Where are you starting?',
     lead:'This sets your starting volume. Plans build from where you are now, not where you want to be.',
-    render: () => isRow() ? rowStartHTML() : `
+    render: () => isBike() ? bikeStartHTML() : isRow() ? rowStartHTML() : `
       <div class="card"><h3>Running experience</h3>
       ${choices('experience', [
         {v:'new', label:'New to running', sub:'Little or no regular running yet'},
@@ -319,6 +323,7 @@ const SCREENS = [
           <p class="quiet" style="margin:8px 0 0">Walk briskly for 5 minutes to warm up. Then run at a pace where you could still talk, and stop when you need to walk. The time on your watch is your answer. No need to push: this is about where to start, not a test you can fail.</p></details>
       </div>` : ''}`,
     check: () => {
+      if (isBike()) return bikeStartCheck();
       if (isRow()) return rowStartCheck();
       if (!A.experience) return 'Pick your experience level.';
       if (askCanRun() && !A.canRun) return 'Pick how long you can run without stopping.';
@@ -329,15 +334,15 @@ const SCREENS = [
   },
   {
     title:'When is it?',
-    get lead(){ return isRow() && A.distance === 'RFit' ? 'Fitness plans run for a set number of weeks. Build another when this one ends.' : 'Training for a race? Use its date. Otherwise pick a plan length.'; },
-    render: () => { if (isRow() && A.distance === 'RFit') A.timeline = 'length'; return `
-      <div class="card">${isRow() && A.distance === 'RFit' ? '' : choices('timeline', [{v:'race',label:'Race date'},{v:'length',label:'Plan length'}], 'two')}
+    get lead(){ return ['RFit','BFit'].includes(A.distance) ? 'Fitness plans run for a set number of weeks. Build another when this one ends.' : 'Training for a race? Use its date. Otherwise pick a plan length.'; },
+    render: () => { if (['RFit','BFit'].includes(A.distance)) A.timeline = 'length'; return `
+      <div class="card">${['RFit','BFit'].includes(A.distance) ? '' : choices('timeline', [{v:'race',label:'Race date'},{v:'length',label:'Plan length'}], 'two')}
       <div style="margin-top:8px">
         <label class="field">Start date <input type="date" data-field="startDate" value="${esc(A.startDate)}"></label>
         ${A.timeline==='race'
           ? `<label class="field">Race date <input type="date" data-field="raceDate" value="${esc(A.raceDate)}"></label>`
           : `<label class="field">Weeks <select data-field="weeks">${[6,8,10,12,14,16,18,20].map(w=>`<option ${+A.weeks===w?'selected':''}>${w}</option>`).join('')}</select></label>`}
-      </div>${timelineNote()}</div>${A.timeline === 'race' && !isRow() ? heatCard() : ''}`; },
+      </div>${timelineNote()}</div>${A.timeline === 'race' && !isMins() ? heatCard() : ''}`; },
     check: () => {
       if (!A.startDate) return 'Pick a start date.';
       if (A.timeline==='race'){
@@ -352,8 +357,8 @@ const SCREENS = [
   },
   {
     title:'How fast are you now?',
-    get lead(){ return isRow() ? 'A recent result on the rowing machine sets your target splits. Plans of 10+ weeks include check-in tests that update them.' : 'A recent result sets your training paces. No recent race? Use a time you think you could run today. Plans of 10+ weeks include check-ins that update it.'; },
-    render: () => isRow() ? rowBenchHTML() : `
+    get lead(){ return isBike() ? 'Your setup and a recent test set your targets. No test yet? Skip it; the plan starts with one. Plans of 10+ weeks include check-ins that update them.' : isRow() ? 'A recent result on the rowing machine sets your target splits. Plans of 10+ weeks include check-in tests that update them.' : 'A recent result sets your training paces. No recent race? Use a time you think you could run today. Plans of 10+ weeks include check-ins that update it.'; },
+    render: () => isBike() ? bikeBenchHTML() : isRow() ? rowBenchHTML() : `
       <div class="card"><h3>Your benchmark</h3>
       ${choices('benchKind', [{v:'race',label:'Recent result',sub:'Race or time trial'},{v:'aspire',label:'Best guess',sub:'Labeled aspirational'},{v:'none',label:'Skip',sub:'Train by feel'}])}
       ${A.benchKind!=='none' ? `<div style="margin-top:8px">
@@ -373,6 +378,7 @@ const SCREENS = [
         <h3 style="margin-top:14px">Show effort as</h3>${choices('effort', [{v:'pace',label:'Pace'},{v:'hr',label:'Heart rate'}], 'two')}` : ''}
       </div>`,
     check: () => {
+      if (isBike()) return bikeBenchCheck();
       if (isRow()) return rowBenchCheck();
       if (A.lthr !== '' && (isNaN(+A.lthr) || (!A.expert && (+A.lthr < 120 || +A.lthr > 210)))) return 'Threshold HR is usually between 120 and 210 bpm. Check the number, or leave it blank.';
       for (const n of ['benchTime','goalTime']) {
@@ -385,15 +391,15 @@ const SCREENS = [
   },
   {
     title:'How many days a week?',
-    get lead(){ return isRow() ? 'Count rowing days only. Most rowing plans use 3 or 4.' : 'Count running days only. We recommend 4 to 6.'; },
-    render: () => isRow() ? `
-      <div class="card">${choices('days', (A.expert ? [1,2,3,4,5,6,7] : [3,4,5]).map(n => ({v:n, label:String(n)})), 'row')}
+    get lead(){ return isBike() ? 'Count riding days only. 4 or 5 works well for most goals.' : isRow() ? 'Count rowing days only. Most rowing plans use 3 or 4.' : 'Count running days only. We recommend 4 to 6.'; },
+    render: () => isMins() ? `
+      <div class="card">${choices('days', (A.expert ? [1,2,3,4,5,6,7] : isBike() ? [3,4,5,6] : [3,4,5]).map(n => ({v:n, label:String(n)})), 'row')}
       ${+A.days===3 && ['RHalf','RFull'].includes(A.distance) ? `<p class="flag"><b>Heads up:</b> Concept2's half and full marathon plans use 4 sessions a week. On 3, the long row carries more of the load. You can still go with 3.</p>` : ''}
       </div>
       <div class="card"><h3>Your week</h3>
-      <label class="field">Long row day ${daySelect('longDay')}</label>
+      <label class="field">Long ${SW()} day ${daySelect('longDay')}</label>
       <label class="field">Hard workout day ${daySelect('qualityDay')}</label>
-      <p class="quiet" style="margin:8px 0 0">Keep your hard workout at least a day away from the long row so you're fresh for both.</p></div>` : `
+      <p class="quiet" style="margin:8px 0 0">Keep your hard workout at least a day away from the long ${SW()} so you're fresh for both.${isBike() ? ' Long rides often fit the weekend best.' : ''}</p></div>` : `
       <div class="card">${choices('days', (A.expert ? [1,2,3,4,5,6,7] : [3,4,5,6]).map(n => ({v:n, label:String(n)})), 'row')}
       ${+A.days===3 ? `<p class="flag"><b>Heads up:</b> on 3 days, the long run carries a big share of the week, which is hard on bones and tendons. A 4th short, easy run helps a lot. You can still go with 3.</p>` : ''}
       </div>
@@ -402,28 +408,28 @@ const SCREENS = [
       <label class="field">Hard workout day ${daySelect('qualityDay')}</label>
       <p class="quiet" style="margin:8px 0 0">Pick a long run day with time and no rush, often the weekend. Keep your hard workout at least a day away from it so you're fresh for both. Your hard workout can be on a track, road, or treadmill.</p></div>`,
     check: () => {
-      if (!A.days) return isRow() ? 'Pick how many days you can row.' : 'Pick how many days you can run.';
+      if (!A.days) return `Pick how many days you can ${SW()}.`;
       if (A.expert) return '';
-      if (A.longDay === A.qualityDay) return `Put your long ${isRow() ? 'row' : 'run'} and hard workout on different days.`;
+      if (A.longDay === A.qualityDay) return `Put your long ${SW()} and hard workout on different days.`;
       const gap = Math.abs(DAYS.indexOf(A.longDay) - DAYS.indexOf(A.qualityDay));
-      if (Math.min(gap, 7-gap) < 2) return `Leave at least one day between your long ${isRow() ? 'row' : 'run'} and hard workout.`;
+      if (Math.min(gap, 7-gap) < 2) return `Leave at least one day between your long ${SW()} and hard workout.`;
       return '';
     }
   },
   {
     title:'Strength training',
-    get lead(){ return isRow() ? 'Rowing is great for your heart and muscles, but it isn\'t weight-bearing, so it does less for bone than walking or jumping. Lifting fills that gap, protects your back, and adds power to every stroke. Any amount helps.' : 'Lifting protects joints, tendons, and bones, holds your form late in races, and builds the power that makes you faster. Any amount helps.'; },
+    get lead(){ return isBike() ? 'Cycling builds your heart and legs, but it doesn\'t load your bones, and many long-time riders have low bone density. Lifting and a little jumping fill that gap and make you more durable on the bike. Any amount helps.' : isRow() ? 'Rowing is great for your heart and muscles, but it isn\'t weight-bearing, so it does less for bone than walking or jumping. Lifting fills that gap, protects your back, and adds power to every stroke. Any amount helps.' : 'Lifting protects joints, tendons, and bones, holds your form late in races, and builds the power that makes you faster. Any amount helps.'; },
     render: () => `
       <div class="card"><h3>Days per week</h3>
       ${choices('strength', [{v:0,label:'None'},{v:1,label:'1'},{v:2,label:'2'},{v:3,label:'3'}], 'row')}
-      <p class="quiet" style="margin:10px 0 0">${isRow() ? '2 days is what most rowing coaches use. Strength goes on your hard rowing days, so easy days stay easy.' : '1–2 days is plenty for most runners. Strength goes on your hard run days, so easy days stay easy.'}</p></div>
+      <p class="quiet" style="margin:10px 0 0">${isBike() ? '1–2 days suits most riders. Strength goes on your hard riding days, so easy days stay easy.' : isRow() ? '2 days is what most rowing coaches use. Strength goes on your hard rowing days, so easy days stay easy.' : '1–2 days is plenty for most runners. Strength goes on your hard run days, so easy days stay easy.'}</p></div>
       ${+A.strength>0 || A.strength===null ? `<div class="card"><h3>What equipment do you have?</h3>
       ${choices('equipment', [
         {v:'bw', label:'Bodyweight', sub:'No equipment, or a backpack you can load'},
         {v:'db', label:'Dumbbells or kettlebells', sub:'At home or at the gym'},
         {v:'bb', label:'Barbell or full gym', sub:'Rack, bar, and plates'}
       ])}
-      <p class="quiet" style="margin:10px 0 0">Pick what you can use most weeks. Heavier lifting does more for bones${isRow() ? '' : ' and running economy'}, but the lifting you'll actually do beats the one you won't.</p></div>` : ''}
+      <p class="quiet" style="margin:10px 0 0">Pick what you can use most weeks. Heavier lifting does more for bones${isMins() ? '' : ' and running economy'}, but the lifting you'll actually do beats the one you won't.</p></div>` : ''}
       ${strengthNote()}`,
     check: () => {
       if (A.strength === null) return 'Pick how many strength days you want, or None.';
@@ -451,8 +457,8 @@ function expertCard(){
     <p class="sub">This removes volume, distance, and time safety checks. The plan will build whatever you ask for, even if it makes no sense.</p>
     <div class="choices two"><button type="button" class="choice" data-expert="cancel"><b>Cancel</b></button>
     <button type="button" class="choice" data-expert="on"><b>Yes, turn it on</b></button></div></div>`;
-  return `<div class="card"><h3>Experienced ${isRow() ? 'rower' : 'runner'}?</h3>
-    <p class="sub">Turn off the caps on long ${isRow() ? 'rows, single rows' : 'runs, single runs'}, and weekly volume. Off by default.</p>
+  return `<div class="card"><h3>Experienced ${isRow() ? 'rower' : isBike() ? 'rider' : 'runner'}?</h3>
+    <p class="sub">Turn off the caps on long ${SW()}s, single ${SW()}s, and weekly volume. Off by default.</p>
     <button type="button" class="choice" data-expert="ask"><b>I know what I'm doing</b></button></div>`;
 }
 // ---------- race-day heat ----------
@@ -460,7 +466,7 @@ const HEAT = {
   cool:{label:'Cool', sub:'Under 55°F / 13°C'}, mild:{label:'Mild', sub:'55–65°F / 13–18°C'},
   warm:{label:'Warm', sub:'65–75°F / 18–24°C'}, hot:{label:'Hot', sub:'Over 75°F / 24°C'}, unsure:{label:'Not sure', sub:'We\'ll keep it neutral'}
 };
-const isHotRace = () => !isRow() && A.timeline === 'race' && (A.heat === 'warm' || A.heat === 'hot');
+const isHotRace = () => !isMins() && A.timeline === 'race' && (A.heat === 'warm' || A.heat === 'hot');
 function heatCard(){
   return `<div class="card"><h3>How warm will race day likely be?</h3>
     <p class="sub">Your best guess for the time of day you'll be racing. Humidity makes any of these feel hotter.</p>
@@ -490,12 +496,27 @@ function timelineNote(){
 }
 function strengthNote(){
   if (A.strength === null) return '';
+  if (+A.strength === 0 && isBike()) return `<p class="flag"><b>Worth reconsidering:</b> cycling doesn't load your bones, and low bone density is common in long-time riders. Even one session a week, with some jumps, helps. Your choice stands.</p>`;
   if (+A.strength === 0 && isRow()) return `<p class="flag"><b>Worth reconsidering:</b> rowing loads your bones less than walking, running, or lifting does, and strength work protects your back. Even one session a week helps. Your choice stands.</p>`;
   if (+A.strength === 0) return `<p class="flag"><b>Worth reconsidering:</b> runners who lift get hurt less and hold their form better late in races. Even one session a week helps. Your choice stands.</p>`;
   if (A.equipment === 'bw') return `<p class="flag"><b>Good start.</b> Bodyweight work still needs to get hard to keep helping. The plan uses single-leg moves and a loaded backpack so it can.</p>`;
   return '';
 }
 function reviewRows(){
+  if (isBike()){
+    const when = A.timeline==='race' && A.distance !== 'BFit' ? `Race ${A.raceDate} (${weeksBetween(A.startDate,A.raceDate)} wks)` : `${A.weeks} weeks`;
+    const eq = {bw:'Bodyweight', db:'Dumbbells / kettlebells', bb:'Barbell / gym'}[A.equipment];
+    const f = bikeFTP();
+    return [
+      ['Sport', 'Cycling', 0], ['Goal', distLabel() + (BIKE_D[A.distance] && BIKE_D[A.distance].event ? `, about ${A.bikeEventHrs} h` : ''), 0],
+      ['Experience', {new:'New to training', some:'Some structure', regular:'I train regularly'}[A.bikeExp], 1],
+      ['Weekly riding', `${A.bikeVolume} h`, 1], ['Longest recent ride', A.bikeLong ? `${A.bikeLong} h` : 'Not given', 1],
+      ['Timeline', when, 2], ['Start', A.startDate, 2],
+      ['Setup', BIKE_GEAR[A.bikeGear], 3], ['FTP', f ? `${f} W` : hasPower() ? 'Test in week 1' : 'Not used', 3], ['Threshold HR', A.bikeLthr ? `${A.bikeLthr} bpm` : 'Not given', 3],
+      ['Riding days', `${A.days} per week`, 4], ['Long ride / hard day', `${A.longDay} / ${A.qualityDay}`, 4],
+      ['Strength', +A.strength ? `${A.strength}× per week, ${eq}` : 'None', 5]
+    ];
+  }
   if (isRow()){
     const when = A.timeline==='race' && A.distance !== 'RFit' ? `Race ${A.raceDate} (${weeksBetween(A.startDate,A.raceDate)} wks)` : `${A.weeks} weeks`;
     const eq = {bw:'Bodyweight', db:'Dumbbells / kettlebells', bb:'Barbell / gym'}[A.equipment];
@@ -562,7 +583,7 @@ $('screen').addEventListener('click', e => {
   const c = e.target.closest('.choice');
   if (c){
     const name = c.dataset.name; let v = c.dataset.val;
-    if (['days','strength'].includes(name)) v = +v;
+    if (['days','strength','bikeEventHrs'].includes(name)) v = +v;
     if (name === 'sport' && v !== A.sport){ A.distance = null; if (v === 'row' && !A.expert && +A.days > 5) A.days = null; }
     A[name] = v;
     if (name==='strength' && v===0) A.equipment = null;
@@ -577,7 +598,7 @@ $('screen').addEventListener('input', e => {
   if (t.dataset.field){ A[t.dataset.field] = t.value; A.ackTough = false; save(); }
   if (t.id === 'ackbox'){ $('next').disabled = !t.checked; return; }
   if (t.dataset.time){ t.value = t.value.replace(/\D/g,''); A[t.dataset.time] = Object.assign({}, A[t.dataset.time], {[t.dataset.part]: t.value}); save(); }
-  if ($('goallive') && (t.dataset.time || t.dataset.field === 'benchDist' || t.dataset.field === 'rowBenchDist')) $('goallive').innerHTML = isRow() ? rowBenchLive() : goalLive();
+  if ($('goallive') && (t.dataset.time || t.dataset.field === 'benchDist' || t.dataset.field === 'rowBenchDist' || t.dataset.field === 'bikeFtpVal' || t.dataset.field === 'bikeFtpSrc')) $('goallive').innerHTML = isBike() ? bikeBenchLive() : isRow() ? rowBenchLive() : goalLive();
   $('err').textContent = '';
 });
 $('screen').addEventListener('change', e => {
@@ -812,7 +833,7 @@ function lastCheck(test = () => true){
   return c[0] || null;
 }
 function benchT5k(){
-  if (isRow()) return null;
+  if (isMins()) return null;
   const ck = lastCheck(c => c.t5k);
   if (ck) return ck.t5k;
   if (A.benchKind === 'none' || !secs(A.benchTime)) return null;
@@ -1009,7 +1030,8 @@ function workoutStruct(d, phase, f, k, pace){
 // Target for a zone: pace range (sec/mi, slow..fast) or HR range, matching what the text shows
 function zoneTarget(zone){
   if (!zone) return null;
-  if (isRow()) return RZ && RZ[zone] ? {pace: RZ[zone].map(x => x * MI_M / 500)} : null;   // splits as s/mi for the FIT speed math
+  if (isRow()) return RZ && RZ[zone] ? {pace: RZ[zone].map(x => x * MI_M / 500)} : null;
+  if (isBike()){ const b = BZ[zone]; if (!b) return null; if (BFTP && b.pct) return {power: b.pct.map(p => Math.round(BFTP * p / 100))}; if (BLT && b.hr) return {hr: b.hr.map(p => Math.round(BLT * p / 100))}; return null; }   // splits as s/mi for the FIT speed math
   const l = lthrVal();
   const useHR = l && (A.effort === 'hr' || !Z);
   if (useHR){
@@ -1109,7 +1131,7 @@ function liftSteps(t, phase, f, cut){
     return out;
   }
   if (t.includes('heavy')){
-    if ((isRow() ? A.rowExp : A.experience) === 'new' && phase === 'base') out.push('New to lifting? Keep effort around 6 out of 10 for the first few weeks and focus on clean reps before adding weight.');
+    if ((isRow() ? A.rowExp : isBike() ? A.bikeExp : A.experience) === 'new' && phase === 'base') out.push('New to lifting? Keep effort around 6 out of 10 for the first few weeks and focus on clean reps before adding weight.');
     out.push(line(L.main), ...L.heavy.map(line));
     if (!cut) out.push(`Progress: when every set of the main lift feels easier than its target RPE, ${L.load}.`);
     return out;
@@ -1120,7 +1142,7 @@ function liftSteps(t, phase, f, cut){
 
 // ---------- goal check ----------
 function goalCheck(N){
-  if (isRow()) return null;
+  if (isMins()) return null;
   const t5 = benchT5k(), g = secs(A.goalTime);
   if (!t5 || !g) return null;
   const ck = lastCheck(c => c.t5k);
@@ -1182,7 +1204,7 @@ const HINT = {
 // no long run more than ~10% past the longest of the past month, and no weekday run as long as the long run.
 // =====================================================================
 function tuneLevel(){
-  if (isRow() || A.expert || A.mode === 'upload' || needsRunWalk()) return '';
+  if (isMins() || A.expert || A.mode === 'upload' || needsRunWalk()) return '';
   return A.experience === 'regular' ? 'full' : A.experience === 'some' ? 'limit' : '';
 }
 const tStyle = () => tuneLevel() === 'full' && ['daniels', 'aggressive'].includes(A.tuneStyle) ? A.tuneStyle : 'steady';
@@ -1432,6 +1454,7 @@ function noteList(){
   }
   if (A.expert) return ['Expert mode is on: volume, distance, and time safety checks are off.'];
   if (P.row) return rowNotes();
+  if (P.bike) return bikeNotes();
   if (N.checkins && N.checkins.length) out.push(`Check-in time trials in week${N.checkins.length > 1 ? 's' : ''} ${N.checkins.join(' and ')} keep your paces honest. Enter the result on that day and the plan updates your paces${lthrVal() || A.effort === 'hr' ? ', heart-rate zones,' : ''} and goal check. A result reflects your fitness and the conditions on test day. If the season changes, or workouts start to feel too hard or too easy, retest.`);
   if (N.rwOnly) out.push(`This plan gets you running: run-walk sessions three times a week that build ${N.rwDone ? 'to 30 minutes of running without stopping' : 'as far as your timeline allows, faster than ideal'}. ${A.timeline === 'race' ? 'You can absolutely race with walk breaks, and lots of people do.' : ''}`);
   if (N.rwThen) out.push(`Weeks 1–${N.rwThen.rwWeeks} get you running 30 minutes without stopping. From week ${N.rwThen.regWeek} it becomes a regular ${A.distance} plan, so read Running words before then.`);
@@ -1506,7 +1529,7 @@ function drawPlan(){
           : `<div class="item"><p>${esc(d.hint || HINT.off)}</p></div>`}
         ${d.struct && d.struct.length && !P.custom ? `<div class="planbtns" style="margin-top:8px"><button data-follow="${i}">Follow along: big-print view</button></div>` : ''}
         ${d.kind === 'CHK' ? checkinHTML(d) : ''}
-        ${d.role === 'RACE' && !P.custom ? (P.row ? rowAfterRaceHTML(d) : afterRaceHTML(d)) : ''}
+        ${d.role === 'RACE' && !P.custom ? (P.row ? rowAfterRaceHTML(d) : P.bike ? bikeAfterRaceHTML(d) : afterRaceHTML(d)) : ''}
         ${dayEditHTML(d, i)}
       </div></details>`;
   }).join('');
@@ -1521,14 +1544,15 @@ function drawPlan(){
       <p class="dates">${fmt(first)} – ${fmt(last)}${W.sumText ? ' · ' + W.sumText : W.total ? ' · ' + fmtDist(W.total) + (P.custom ? ' run' : '') : ''}</p></div>
       <div class="nav"><button id="pprev" aria-label="Previous week" ${wk === 0 ? 'disabled' : ''}>‹</button>
       <button id="pnext" aria-label="Next week" ${wk === P.N - 1 ? 'disabled' : ''}>›</button></div></div>
-    ${PHASE_NOTE[W.phase] ? `<p class="weeknote">${P.row && W.phase === 'base' ? 'Building the engine. Mostly easy rowing, with one or two sessions that pick up the pace.' : PHASE_NOTE[W.phase]}</p>` : ''}
+    ${PHASE_NOTE[W.phase] ? `<p class="weeknote">${P.row && W.phase === 'base' ? 'Building the engine. Mostly easy rowing, with one or two sessions that pick up the pace.' : P.bike && W.phase === 'base' ? 'Building the engine. Mostly endurance riding, plus sweet spot and tempo work that start raising your FTP.' : P.bike && W.phase === 'peak' && A.distance !== 'BFit' ? 'Goal-specific work now: the hard sessions look more like your event.' : PHASE_NOTE[W.phase]}</p>` : ''}
     ${W.phase === 'runwalk' && W.rwLevel !== undefined ? `<div class="planbtns" style="margin-top:8px"><button id="rwrepeat">This week felt hard: repeat it</button></div>` : ''}
     ${P.notes && P.notes.rwThen && wk >= P.notes.rwThen.rwWeeks - 1 && wk <= P.notes.rwThen.rwWeeks ? `<p class="flag"><b>${wk < P.notes.rwThen.rwWeeks ? 'Next week' : 'This week'} you start regular running workouts.</b> Read <a href="#gloss">Running words</a> (in Whole plan) first so the workouts make sense.</p>` : ''}
     <div class="strip">${strip}</div>
-    <div class="legend">${sportsUsed ? sportsUsed.map(c => `<span class="l-${c}">${({run:'Run', row:'Row', bike:'Bike', swim:'Swim', lift:'Strength', other:'Cross-train'})[c]}</span>`).join('') : `${P.row ? '<span class="l-row">Row</span>' : '<span class="l-run">Run</span>'}${+A.strength ? '<span class="l-lift">Strength</span>' : ''}`}</div>
+    <div class="legend">${sportsUsed ? sportsUsed.map(c => `<span class="l-${c}">${({run:'Run', row:'Row', bike:'Bike', swim:'Swim', lift:'Strength', other:'Cross-train'})[c]}</span>`).join('') : `${P.row ? '<span class="l-row">Row</span>' : P.bike ? '<span class="l-bike">Ride</span>' : '<span class="l-run">Run</span>'}${+A.strength ? '<span class="l-lift">Strength</span>' : ''}`}</div>
     <h2 class="sr">Days this week</h2>
     ${cards}
-    ${W.days.some(d => d.role === 'RACE') && !P.custom ? (P.row ? rowRaceGuideHTML() : raceGuideHTML()) : ''}
+    ${P.row && wk < 2 ? rowFormCard(wk === 0) : ''}${P.bike && wk < 2 ? bikeFitCard(wk === 0) : ''}
+    ${W.days.some(d => d.role === 'RACE') && !P.custom ? (P.row ? rowRaceGuideHTML() : P.bike ? bikeRaceGuideHTML() : raceGuideHTML()) : ''}
     ${goalCard()}
     <div class="nexttabs"><button data-tab="plan"><b>Whole plan</b><span>All weeks, notes, adjust the build</span></button>
       <button data-tab="take"><b>Export &amp; sync</b><span>Calendar, PDF, Excel, watch</span></button></div>
@@ -1542,11 +1566,12 @@ function drawPlan(){
       ${spreadButton()}</details>` : ''}
     ${tuneCard()}
     <details class="card notes" open style="margin-top:16px"><summary>All weeks</summary><table class="overview">${overview}</table></details>
-    ${A.timeline !== 'race' && !P.custom && !P.rw && !(P.row && A.distance === 'RFit') ? `<div class="card" style="margin-top:16px"><h3>Racing at the end of this plan?</h3>
+    ${A.timeline !== 'race' && !P.custom && !P.rw && !['RFit','BFit'].includes(A.distance) ? `<div class="card" style="margin-top:16px"><h3>Racing at the end of this plan?</h3>
       <p class="sub">Add your race date and the plan puts race day on your calendar, tapers to it, and adds a race-week guide with fueling, pacing, and what to wear.</p>
       <div class="planbtns" style="margin-top:8px"><button id="addrace">Add a race date</button></div></div>` : ''}
-    ${!P.custom && !P.weeks[wk].days.some(d => d.role === 'RACE') && !(P.row && A.distance === 'RFit') ? (P.row ? rowRaceGuideHTML() : raceGuideHTML()).replace('id="raceguide" open', 'id="raceguide"').replace('<summary>Race week guide</summary>', '<summary>Race week guide (preview)</summary>') : ''}
-    <details class="card notes" id="gloss" style="margin-top:16px"><summary>${P.row ? 'Rowing' : 'Running'} words: what the workouts mean</summary>${glossaryHTML()}</details>
+    ${!P.custom && !P.weeks[wk].days.some(d => d.role === 'RACE') && !['RFit','BFit'].includes(A.distance) ? (P.row ? rowRaceGuideHTML() : P.bike ? bikeRaceGuideHTML() : raceGuideHTML()).replace('id="raceguide" open', 'id="raceguide"').replace('<summary>Race week guide</summary>', '<summary>Race week guide (preview)</summary>') : ''}
+    ${P.row ? rowFormCard(false).replace('id="rowform"', 'id="rowform2"') : ''}${P.bike ? bikeFitCard(false, 'bikefit2') : ''}
+    <details class="card notes" id="gloss" style="margin-top:16px"><summary>${P.row ? 'Rowing' : P.bike ? 'Cycling' : 'Running'} words: what the workouts mean</summary>${glossaryHTML()}</details>
     <div class="card" id="missed" aria-live="polite" style="margin-top:16px">${missedPanel()}</div>
     ${P.custom ? `<div class="planbtns"><button id="reupload">Upload a different plan</button><button id="makegen">Build a plan for me</button></div>`
                : `<div class="planbtns"><button id="editans">Edit answers</button><button id="toupload">Upload my own</button></div>`}
@@ -1562,7 +1587,7 @@ function drawPlan(){
     <h2 class="tabhead">Export &amp; sync</h2>
     <div class="card" style="margin-top:12px"><h3>Take your plan with you</h3>
       <div class="planbtns" style="margin-top:8px"><button id="xics">Calendar</button><button id="xpdf">PDF</button><button id="xxlsx">Excel</button></div>
-      ${P.custom ? '' : `<div class="planbtns" style="margin-top:8px"><button id="xfit">Watch files (.fit)</button>${P.row ? '' : '<button id="xzwo">TrainingPeaks/Zwift (.zwo)</button>'}</div>`}
+      ${P.custom ? '' : `<div class="planbtns" style="margin-top:8px"><button id="xfit">Watch files (.fit)</button>${P.row ? '' : `<button id="xzwo">${P.bike ? 'Zwift/TrainingPeaks (.zwo)' : 'TrainingPeaks/Zwift (.zwo)'}</button>`}</div>`}
       <p id="watchmsg" class="flag" role="status" hidden></p>
       <details style="margin-top:10px"><summary class="quiet" style="cursor:pointer">How do I save these on a phone?</summary>
         <ul class="quiet" style="margin:8px 0 0;padding-left:18px">
@@ -1636,6 +1661,11 @@ function applyEdits(plan){
     const was = d.items ? d.items.find(it => it.sport === 'Run').title : d.title;
     if (d.items){
       d.items = d.items.map(it => it.sport === 'Run' ? Object.assign({}, it, {title: 'Easy run', steps: ['Easy the whole way, same time or distance as planned', `Eased from: ${was}. No need to make it up.`], x: it.x ? Object.assign({}, it.x, {type: 'Easy', intensity: 'Easy'}) : it.x}) : it);
+    } else if (d.sport === 'Ride'){
+      const s = bikeEasy(Math.max(30, Math.min(75, rnd5((d.mins || 45) * 0.8))), 1, 'E');
+      d.origTitle = was; d.title = 'Endurance ride'; d.kind = 'E'; d.role = 'E';
+      d.hint = 'Swapped to an easy ride. Hard sessions are not made up later; the plan carries on as written.';
+      d.steps = s.parts.map(p => p.t).concat([`Eased from: ${was}`]); d.struct = s.parts.map(p => p.s); d.mins = sessMins(s); d.sub = fmtMin(d.mins);
     } else if (d.sport === 'Row'){
       const s = rowEasy(Math.max(20, Math.min(45, rnd5((d.mins || 30) * 0.8))), 1, 'E');
       d.origTitle = was; d.title = 'Easy row'; d.kind = 'E'; d.role = 'E';
@@ -1656,7 +1686,7 @@ function applyEdits(plan){
     d.warn = '';
     if (!(d.movedFrom || (prev && prev.movedFrom))) return;
     if (prev && dayHard(d) && dayHard(prev) && d.role !== 'RACE') d.warn = `Hard days back to back (${DAYS[(prev.date.getDay() + 6) % 7]} and ${DAYS[(d.date.getDay() + 6) % 7]}). If you keep it, make one of them easy.`;
-    else if (prev && d.role === 'L' && prev.lift) d.warn = isRow() ? 'Strength the day before your long row can leave your legs and back tired. Move the lift or the long row if you can.' : 'Strength the day before your long run can leave your legs flat. Move the lift or the long run if you can.';
+    else if (prev && d.role === 'L' && prev.lift) d.warn = isBike() ? 'Strength the day before your long ride can leave your legs flat. Move the lift or the long ride if you can.' : isRow() ? 'Strength the day before your long row can leave your legs and back tired. Move the lift or the long row if you can.' : 'Strength the day before your long run can leave your legs flat. Move the lift or the long run if you can.';
   }));
   return plan;
 }
@@ -1774,6 +1804,20 @@ function afterRaceClick(e){
     A.raceResult = {secs: t, date: A.raceDate}; reEdit(sv.closest('details.day')); return;
   }
   if (un){ A.raceResult = null; reEdit(un.closest('details.day')); return; }
+  if (e.target.closest('[data-bikedone]')){ A.raceResult = {done: true}; save(); reEdit(e.target.closest('details.day')); return; }
+  if (nx && isBike()){
+    autoBackup();
+    const D = A.distance, peak = Math.max(...P.weeks.filter(w => w.phase !== 'taper').map(w => w.total));
+    const st = addDays(parseDate(A.raceDate), D === 'BLong' || D === 'BGravel' ? 7 : 3), mon = addDays(st, (8 - st.getDay()) % 7);
+    const to = nx.dataset.nextplan;
+    Object.assign(A, {distance: to, startDate: iso(mon), timeline: 'weeks', weeks: 12, raceDate: '', bikeEventHrs: BIKE_D[to].event ? (A.bikeEventHrs || 4) : null,
+      bikeVolume: String(Math.round(peak * 0.7 / 30) / 2), bikeLong: String(Math.round(Math.max(...P.weeks.flatMap(w => w.days.filter(x => x.role === 'L').map(x => x.mins || 0))) / 15) / 4),
+      bikeExp: A.bikeExp === 'new' ? 'some' : A.bikeExp, checkins: [], swaps: [], eased: [], raceResult: null, built: false, ackTough: false});
+    const f = lastCheck(c => c.ftp); if (f){ A.bikeFtpSrc = 'known'; A.bikeFtpVal = String(f.ftp); }
+    save(); showQuiz();
+    $('err').textContent = `Your next plan starts ${fmtDayShort(iso(mon))}, after a short recovery. Check the answers, then build it. Your finished plan is backed up on this device.`;
+    return;
+  }
   if (nx && isRow()){
     autoBackup();
     const D = A.distance, r = A.raceResult, peak = Math.max(...P.weeks.filter(w => w.phase !== 'taper').map(w => w.total));
@@ -1813,6 +1857,11 @@ function checkinHTML(d){
       ? `<p class="flag" style="margin:0 0 8px"><b>Remove this result?</b> Your paces${got.lthr ? ', threshold HR,' : ''} and goal check go back to ${(A.checkins || []).filter(c => c.date !== k && c.t5k).length ? 'your previous check-in' : 'your original answers'}. This can't be undone, but you can enter the result again.</p>
          <div class="planbtns"><button data-ckdelok="${k}">Yes, remove it</button><button data-ckdelno>Keep it</button></div>`
       : `<div class="planbtns"><button data-ckdel="${k}">Remove this result</button></div>`}</div>`;
+  if (isBike()) return `<div class="dayedit" data-ckform="${k}"><p style="margin:0 0 8px"><b>Enter your result</b></p>
+    <label class="field">Test <select data-ck="btest">${(hasPower() ? [['t20','20-minute test: average watts'],['ramp','Ramp test: best 1-minute watts'],['t8','8-minute test: average watts'],['known','New FTP (watts)']] : []).concat([['lthr','30-minute test: average HR, last 20 min']]).map(([v,l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>
+    <label class="field">Number <input data-ck="bval" type="number" inputmode="numeric" placeholder="${hasPower() ? 'e.g. 210' : 'e.g. 165'}"></label>
+    <p class="err" data-ckerr style="margin:4px 0"></p>
+    <div class="planbtns"><button data-cksave="${k}">Save and update my plan</button></div></div>`;
   if (isRow()) return `<div class="dayedit" data-ckform="${k}"><p style="margin:0 0 8px"><b>Enter your result</b></p>
     <label class="field">Distance <select data-ck="rdist">${Object.keys(ROW_BENCH).map(x => `<option ${ROW_BENCH[x] === ROW_D[A.distance].test ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
     <label class="field">Time (h:mm:ss) <input data-ck="time" inputmode="numeric" placeholder="e.g. 8:05 or 21:30"></label>
@@ -1842,6 +1891,16 @@ function checkinClick(e){
   if (ok){ A.checkins = (A.checkins || []).filter(c => c.date !== ok.dataset.ckdelok); CKDEL = null; reEdit(ok.closest('details.day')); return; }
   const sv = e.target.closest('[data-cksave]'); if (!sv) return;
   const f = sv.closest('[data-ckform]'), q = n => f.querySelector(`[data-ck="${n}"]`), err = t => { f.querySelector('[data-ckerr]').textContent = t; };
+  if (isBike()){
+    const kind = q('btest').value, v = +q('bval').value;
+    const ck = {date: f.dataset.ckform};
+    if (kind === 'lthr'){ if (!(v >= 100 && v <= 215)) return err('Enter your average heart rate, like 165.'); ck.lthr = Math.round(v); ck.label = `Threshold HR ${ck.lthr}`; }
+    else { const ftp = Math.round(v * FTP_SRC[kind][1]); if (!(ftp >= 60 && ftp <= 500)) return err('Enter your watts, like 210.'); ck.ftp = ftp; ck.label = `FTP ${ftp} W`; }
+    const before = ck.ftp ? bikeFTP() : bikeLTHR();
+    A.checkins = (A.checkins || []).filter(c => c.date !== ck.date).concat([ck]);
+    ck.effect = (ck.ftp ? (before ? `FTP ${before} → ${ck.ftp} W; every watt target updates.` : `Watt targets are now set from an FTP of ${ck.ftp} W.`) : (before ? `Threshold HR ${before} → ${ck.lthr}; heart-rate targets update.` : `Heart-rate targets are now set from ${ck.lthr} bpm.`)) + ' If workouts start to feel too hard or too easy, test again.';
+    reEdit(sv.closest('details.day')); return;
+  }
   if (isRow()){
     const dist = q('rdist').value, m = ROW_BENCH[dist], t = parseHMS(q('time').value);
     if (!t || splitOf(m, t) < 75 || splitOf(m, t) > 300) return err('Enter your time, like 8:05 or 21:30.');
@@ -1976,7 +2035,7 @@ const GLOSSARY = [
 ];
 const RPE_SCALE = [['1–2', 'Very easy. Walking, or the gentlest jog.'], ['3–4', 'Easy. You can talk in full sentences.'], ['5–6', 'Steady. You can talk, in shorter sentences.'], ['7', 'Comfortably hard. A few words at a time.'], ['8', 'Hard. You can hold it, but you want it to end.'], ['9', 'Very hard. Only a minute or two.'], ['10', 'All-out.']];
 function glossaryHTML(){
-  return `<dl style="margin:10px 0 0;font-size:15px">${(isRow() ? ROW_GLOSSARY : GLOSSARY).map(([t, d]) => `<dt style="font-weight:600;margin-top:10px">${esc(t)}</dt><dd style="margin:2px 0 0">${esc(d)}</dd>`).join('')}</dl>
+  return `<dl style="margin:10px 0 0;font-size:15px">${(isRow() ? ROW_GLOSSARY : isBike() ? BIKE_GLOSSARY : GLOSSARY).map(([t, d]) => `<dt style="font-weight:600;margin-top:10px">${esc(t)}</dt><dd style="margin:2px 0 0">${esc(d)}</dd>`).join('')}</dl>
     <h3 style="margin:16px 0 6px;font-size:16px">The effort scale</h3>
     <table class="overview">${RPE_SCALE.map(([n, d]) => `<tr><td style="width:56px"><b>${n}</b></td><td style="text-align:left">${esc(d)}</td></tr>`).join('')}</table>`;
 }
@@ -2043,10 +2102,10 @@ function tuneClick(e){
 function keepTune(){ const t = $('tune'); if (t && A.tuneOpen){ t.open = true; } }
 function liftHint(t){
   const eq = {bw:'Bodyweight', db:'Dumbbells/kettlebells', bb:'Barbell'}[A.equipment] || '';
-  const w = isRow() ? 'row' : 'run';
+  const w = SW();
   if (t.includes('heavy')) return `${eq}. After your ${w}, ideally 6+ hours later. The first lift is the heavy one; the rest support it.${isRow() && A.rowBack === 'yes' ? ' With past back pain, use the swap for the main lift until it feels solid.' : ''}`;
   if (t.includes('beginner')) return `${eq}. A light session after your run to learn the movements. One a week is plenty to start.`;
-  if (t.includes('power')) return `${eq}. Fast, springy work for ${isRow() ? 'power and bone strength' : 'running power'}. Fresh legs matter more than fatigue here.`;
+  if (t.includes('power')) return `${eq}. Fast, springy work for ${isMins() ? 'power and bone strength' : 'running power'}. Fresh legs matter more than fatigue here.`;
   if (t.includes('maintenance')) return `${eq}. One short session to hold your strength without adding fatigue.`;
   return `${eq}. Moderate effort, finish feeling like you had more in the tank.`;
 }
@@ -2713,6 +2772,7 @@ function dayItems(d){
   const mins = d.miles && P && P.pace ? Math.round(d.miles * P.pace / 5) * 5 : 0;
   const sub = d.sub !== undefined ? d.sub : d.miles ? (isNew() && mins ? `about ${mins} min · ${fmtDist(d.miles)}` : fmtDist(d.miles)) : '';
   if (d.sport === 'Row') out.push({cls:'row', sport:'Row', title: d.title, sub, hint: d.hint, steps: d.steps});
+  else if (d.sport === 'Ride') out.push({cls:'bike', sport:'Bike', title: d.title, sub, hint: d.hint, steps: d.steps});
   else if (d.role !== 'off' || d.miles) out.push({cls:'run', sport:'Run', title: d.title, sub, hint: d.hint, steps: d.steps});
   else if (d.title === 'Optional walk') out.push({cls:'other', sport:'Other', title: d.title, sub, hint: d.hint, steps: d.steps, optional: true});
   if (d.lift) out.push({cls:'lift', sport:'Strength', title: d.lift, sub:'', hint: liftHint(d.lift), steps: d.liftSteps});
@@ -2757,7 +2817,7 @@ function fitWorkout(name, struct){
   const steps = flatSteps(struct);
   // workout
   define(1, 26, [[4, 1, ENUM], [6, 2, U16], [8, 32, STR], [11, 1, ENUM]]);
-  u8(1); u8(isRow() ? 15 : 1); u16(steps.length); str(name, 32); u8(isRow() ? 14 : 0);   // sport: running, or rowing + indoor_rowing
+  u8(1); u8(isRow() ? 15 : isBike() ? 2 : 1); u16(steps.length); str(name, 32); u8(isRow() ? 14 : isBike() ? 6 : 0);   // sport: running, rowing + indoor_rowing, or cycling + indoor_cycling
   // workout_step
   define(2, 27, [[254, 2, U16], [0, 24, STR], [1, 1, ENUM], [2, 4, U32], [3, 1, ENUM], [4, 4, U32], [5, 4, U32], [6, 4, U32], [7, 1, ENUM]]);
   const INTENSITY = {active:0, rest:1, warmup:2, cooldown:3, recovery:4};
@@ -2772,7 +2832,8 @@ function fitWorkout(name, struct){
     else if (st.dur.m){ u8(1); u32(st.dur.m * 100); }       // distance, cm
     else { u8(5); u32(0xFFFFFFFF); }                        // open: ends on lap press
     const t = zoneTarget(st.zone);
-    if (t && t.pace){ u8(0); u32(0); u32(Math.round(MI_M / t.pace[0] * 1000)); u32(Math.round(MI_M / t.pace[1] * 1000)); }   // speed, mm/s
+    if (t && t.power){ u8(4); u32(0); u32(t.power[0] + 1000); u32(t.power[1] + 1000); }                                    // custom power, watts + 1000
+    else if (t && t.pace){ u8(0); u32(0); u32(Math.round(MI_M / t.pace[0] * 1000)); u32(Math.round(MI_M / t.pace[1] * 1000)); }   // speed, mm/s
     else if (t && t.hr){ u8(1); u32(0); u32(t.hr[0] + 100); u32(t.hr[1] + 100); }                                         // custom HR, bpm + 100
     else { u8(2); u32(0xFFFFFFFF); u32(0xFFFFFFFF); u32(0xFFFFFFFF); }                                                     // open
     u8(INTENSITY[st.kind] ?? 0);
@@ -2825,11 +2886,12 @@ function exportWatch(kind){
   const files = [];
   list.forEach(({d, name, file}) => {
     if (kind === 'fit') files.push({name: file + '.fit', data: fitWorkout(name, d.struct)});
-    else { const z = zwoWorkout(name, (d.steps || []).join(' | '), d.struct); if (z) files.push({name: file + '.zwo', data: z}); }
+    else { const z = isBike() ? zwoBike(name, (d.steps || []).join(' | '), d.struct) : zwoWorkout(name, (d.steps || []).join(' | '), d.struct); if (z) files.push({name: file + '.zwo', data: z}); }
   });
   if (!files.length){ alertWatch('.zwo files need training paces. Add a recent race or time trial on the benchmark screen.'); return; }
   files.push({name: 'README.txt', data: kind === 'fit'
-    ? (isRow() ? 'Structured indoor rowing workouts from Training Block Builder. Targets are 500 m splits.\n\nIntervals.icu: drag them onto your calendar or into a workout library folder.\nGarmin: rowing workouts load on watches that support them; copy to GARMIN/NewFiles or import in Garmin Connect.\nConcept2 PM5: build the workouts in ErgData or on the monitor; it can\'t read .fit files.\n' : 'Structured run workouts from Training Block Builder.\n\nGarmin: copy the .fit files to the watch\'s GARMIN/NewFiles folder over USB, or import them in Garmin Connect on the web where import is offered.\nIntervals.icu: drag them onto your calendar or into a workout library folder; Intervals.icu can send them to Garmin.\nCoros and others: use the app\'s workout import.\n')
+    ? (isBike() ? 'Structured cycling workouts from Training Block Builder. Targets are watts from your FTP' + (BFTP ? '' : ' (or heart rate)') + '.\n\nGarmin and Wahoo bike computers: import in Garmin Connect, or send through Intervals.icu.\nIntervals.icu: drag them onto your calendar or into a workout library folder.\n' : isRow() ? 'Structured indoor rowing workouts from Training Block Builder. Targets are 500 m splits.\n\nIntervals.icu: drag them onto your calendar or into a workout library folder.\nGarmin: rowing workouts load on watches that support them; copy to GARMIN/NewFiles or import in Garmin Connect.\nConcept2 PM5: build the workouts in ErgData or on the monitor; it can\'t read .fit files.\n' : 'Structured run workouts from Training Block Builder.\n\nGarmin: copy the .fit files to the watch\'s GARMIN/NewFiles folder over USB, or import them in Garmin Connect on the web where import is offered.\nIntervals.icu: drag them onto your calendar or into a workout library folder; Intervals.icu can send them to Garmin.\nCoros and others: use the app\'s workout import.\n')
+    : isBike() ? 'Structured cycling workouts from Training Block Builder (Zwift .zwo format). Power is a share of your FTP, so Zwift and TrainerRoad use the FTP you set there.\n\nZwift: copy the files into Documents/Zwift/Workouts/<your Zwift ID>.\nTrainingPeaks: Workout Library > folder menu > Import Workout.\nMyWhoosh, Rouvy, and others: use the app\'s .zwo import where offered.\n'
     : 'Structured run workouts from Training Block Builder (Zwift .zwo format).\n\nTrainingPeaks: Workout Library > folder menu > Import Workout (bulk import works).\nZwift: copy the files into Documents/Zwift/Workouts/<your Zwift ID>.\nPaces are relative to your 5K pace in Zwift.\n'});
   download(zipStore(files, 'application/zip'), `${planName()}-${kind === 'fit' ? 'watch' : 'zwo'}-workouts.zip`.replace(/\s+/g, '-'));
 }
@@ -2859,7 +2921,8 @@ function icuEvents(weeks){
       const ev = {category: 'WORKOUT', start_date_local: date, type: ICU_TYPE[it.sport] || 'Run', name: it.title.slice(0, 80),
         description: (it.steps || []).join('\n'), external_id: `tbb-${iso(d.date)}-${i}`};
       if (it.x && it.x.workout) ev.description = [(it.steps || []).join('\n'), it.x.workout].filter(Boolean).join('\n\n');
-      if ((it.sport === 'Run' || it.sport === 'Row') && !it.x && d.struct){ ev.filename = 'workout.fit'; ev.file_contents_base64 = b64(fitWorkout(it.title.slice(0, 31), d.struct)); }
+      if (it.sport === 'Bike' && !it.x && d.struct && d.role !== 'RACE'){ const w = bikeIcuText(d.struct); if (w) ev.description = [ev.description, w].join('\n\n'); }
+      else if ((it.sport === 'Run' || it.sport === 'Row') && !it.x && d.struct){ ev.filename = 'workout.fit'; ev.file_contents_base64 = b64(fitWorkout(it.title.slice(0, 31), d.struct)); }
       else if (it.x && it.x.mins) ev.moving_time = it.x.mins * 60;
       evs.push(ev);
     });
@@ -2930,7 +2993,7 @@ function icuCard(){
 // GETTING STARTED: run-walk phase for new runners below the plan's base
 // =====================================================================
 function askCanRun(){
-  if (isRow() || A.expert || !A.distance || !A.experience) return false;
+  if (isMins() || A.expert || !A.distance || !A.experience) return false;
   return A.experience === 'new' || (A.volume !== '' && volMi() < FLOOR[A.distance]);
 }
 function needsRunWalk(){ return askCanRun() && ['none', 'lt5', '5to15', '15to25'].includes(A.canRun); }
@@ -2988,6 +3051,7 @@ function buildRunWalk(N, raceDate, pad){
 // Full plan: run-walk first if needed, then the regular plan for the weeks left
 function buildPlanAll(){
   if (isRow()) return buildRowPlan();
+  if (isBike()) return buildBikePlan();
   if (!needsRunWalk()) return buildPlan();
   Z = paceZones();
   const N = planWeeks();
@@ -3054,7 +3118,7 @@ const ROW_FLOOR = {new:60, some:90, regular:120};
 const ROW_CAP = 60;   // minutes for any row other than the long row
 const ROW_SHARE = {1:1, 2:0.6, 3:0.4, 4:0.33, 5:0.28, 6:0.25, 7:0.22};
 const DEF_P2 = {new:150, some:135, regular:120};   // only for estimating minutes when there's no benchmark
-function distLabel(){ return isRow() ? (ROW_D[A.distance] || {label:'Rowing'}).label : A.distance; }
+function distLabel(){ return isRow() ? (ROW_D[A.distance] || {label:'Rowing'}).label : isBike() ? (BIKE_D[A.distance] || {label:'Cycling'}).label : A.distance; }
 const paul = m => 5 * Math.log2(m / 2000);
 function splitOf(m, t){ return t / (m / 500); }
 function rowP2(){
@@ -3146,6 +3210,34 @@ function rowT(phase, f, k){
   const reps = phase === 'base' ? 2 : 3, mins = d.long ? 12 : 10;
   return {title:'Steady pieces (UT1)', parts:[pReps(reps, {s:mins * 60}, 120, 'UT1')]};
 }
+// Form cues, one per week on easy rows. From Concept2's common-error guide and British Rowing technique.
+const ROW_CUES = [
+  'Sequence: legs, then body, then arms on the drive; arms, body, then legs on the way back.',
+  'Rhythm: count two on the drive and three on the recovery. The slow return is where you rest.',
+  'Push with your legs first. Arms stay straight until your legs are nearly flat.',
+  'At the catch, lean forward from the hips with a tall back. Don\'t lunge or reach with your shoulders.',
+  'Handle and seat move together off the catch. If the seat shoots back first, you\'re pushing without connecting.',
+  'Finish leaning back slightly (about 11 o\'clock), not lying back. Core braced.',
+  'On the way back, let your arms clear your knees before your knees bend.',
+  'Light grip, flat wrists, relaxed shoulders. Hang on the handle with your fingers.'
+];
+function rowFormCard(open){
+  return `<details class="card notes" id="rowform" style="margin-top:16px"${open ? ' open' : ''}><summary>How to row well (and keep your back happy)</summary>
+    <ul style="margin-top:10px">
+      <li><b>Learn it before you push it.</b> Concept2 says not to pull hard until the fundamentals feel comfortable. Rowing is mostly legs: roughly 60% legs, 30% trunk, 10% arms.</li>
+      <li><b>Film yourself</b> from the side for 30 seconds, or have someone watch, and compare with the videos below. Check again whenever you're tired, since that's when form slips.</li>
+      <li><b>The pick drill</b> warms up the sequence: 10 strokes each of arms only, arms and body, half slide, then full slide.</li>
+      <li><b>Stop or ease off</b> if your back rounds at the catch, you yank with your arms, or your back hurts. Easy paddling with good form beats hard rowing with bad form.</li>
+      <li>Damper at 3–5. A higher setting makes each stroke heavier on your back without making the workout better.</li>
+    </ul>
+    <p style="margin:10px 0 4px"><b>Learn the stroke:</b></p>
+    <ul>
+      <li><a href="https://www.concept2.com/training/rowing-technique" target="_blank" rel="noopener">Concept2: indoor rowing technique (video)</a></li>
+      <li><a href="https://www.concept2.com/training/improve-your-rowing-technique" target="_blank" rel="noopener">Concept2: common errors and drills</a></li>
+      <li><a href="https://www.britishrowing.org/indoor-rowing/go-row-indoor/how-to-indoor-row/british-rowing-technique/" target="_blank" rel="noopener">British Rowing: technique guide and video</a></li>
+      <li><a href="https://insideindoor.com/how-to/how-to-indoor-row/" target="_blank" rel="noopener">Inside Indoor: how to indoor row</a></li>
+    </ul></details>`;
+}
 const ROW_HINT = {
   L:'Your longest row of the week, easy the whole way. Steady time on the machine builds the engine; keep your form tidy as you tire.',
   Q:'The week\'s main hard session. The rest between reps is easy paddling, not stopping. Hold the same split on every rep rather than going out fast.',
@@ -3162,7 +3254,7 @@ function rowEasy(min, k, role){
   if (role === 'R') return {title:'Recovery row', parts:[pSteady(min, 'UT2', 'Very easy row:')], note:'Slower than your easy split is fine. Rate 18–20 spm.'};
   const play = k % 2 === 0 && min >= 30;
   return {title: play ? 'Easy row + rate play' : 'Easy row', parts:[pSteady(min, 'UT2', 'Easy row:')],
-    note: play ? 'Rate play: every 5 minutes, row 1 minute at 24 spm at the same easy effort, then back down. It teaches power per stroke without extra strain.' : ''};
+    note: [play ? 'Rate play: every 5 minutes, row 1 minute at 24 spm at the same easy effort, then back down. It teaches power per stroke without extra strain.' : '', `Form cue: ${ROW_CUES[(k - 1) % ROW_CUES.length]}`].filter(Boolean).join(' ')};
 }
 function rowLong(min, phase){
   const D = A.distance, back = A.rowBack === 'yes', race = ROW_D[D].long && phase === 'peak' && A.rowExp !== 'new' && min >= 50;
@@ -3192,13 +3284,15 @@ function rowRace(){
 function sessMins(s){ return Math.round(s.parts.reduce((t, p) => t + p.sec, 0) / 60); }
 function wrapHard(s){
   const wu = A.rowExp === 'new' ? 8 : 10;
-  const out = {title: s.title, parts: [pWU(wu, 'build the last few minutes toward workout pace'), ...s.parts, pCD(8)]};
+  const out = {title: s.title, parts: [pWU(wu, 'include the pick drill (10 strokes each: arms only, arms and body, half slide, full slide), then build toward workout pace'), ...s.parts, pCD(8)],
+    note: 'If your form breaks down in the last reps (back rounding, arms pulling early), end the set there. The reps you skip cost far less than a sore back.'};
   const r = s.parts[0];
   if (!A.expert && r.s.repeat > 2 && sessMins(out) > 75){   // slower splits stretch distance reps; trim reps so it stays about an hour
     const per = r.sec / r.s.repeat, keep = Math.max(2, r.s.repeat - Math.ceil((sessMins(out) - 75) * 60 / per));
     const st = r.s.steps[0], z = st.zone, rest = r.s.steps[1].dur.s;
     out.parts[1] = pReps(keep, st.dur, rest, z);
   }
+  if (s.note) out.note = s.note + ' ' + out.note;
   return out;
 }
 function buildRowPlan(){
@@ -3465,6 +3559,448 @@ const ROW_GLOSSARY = [
 ];
 
 // =====================================================================
+// CYCLING: the same flow, with rides. Indoor-first, every target shown as watts (% FTP),
+// heart rate (% threshold HR), effort, and cadence, so it works on any setup.
+// Zones: Coggan's power levels. See RULES.md, "What about cycling?"
+// =====================================================================
+const isBike = () => A.sport === 'bike';
+const isMins = () => isRow() || isBike();   // plans counted in minutes, not miles
+const SW = () => isRow() ? 'row' : isBike() ? 'ride' : 'run';
+const BIKE_D = {
+  BFit:{label:'Raise my FTP', name:'FTP block', grp:'5K'},
+  BLong:{label:'Century or gran fondo', name:'century / gran fondo', grp:'Half', event:true},
+  BGravel:{label:'Gravel event', name:'gravel event', grp:'Half', event:true},
+  BTT:{label:'Time trial', name:'time trial', grp:'5K', race:true},
+  BCrit:{label:'Criterium or road race', name:'criterium / road race', grp:'5K', race:true}
+};
+const BIKE_PEAK = {BFit:{new:210, some:330, regular:480}, BTT:{new:210, some:330, regular:480}, BCrit:{new:240, some:360, regular:510},
+  BLong:{new:390, some:480, regular:600}, BGravel:{new:390, some:480, regular:600}};
+const BIKE_FLOOR = {new:120, some:180, regular:300};
+const BIKE_CAP = 90;   // minutes for any ride other than the long ride
+const BIKE_SHARE = {1:1, 2:0.55, 3:0.4, 4:0.35, 5:0.3, 6:0.27, 7:0.24};
+const BIKE_GEAR = {trainer:'Smart trainer', spin:'Indoor bike that shows watts (spin bike, Peloton, etc.)', pm:'Power meter on my bike', hr:'Heart rate only', feel:'Nothing, I go by feel'};
+const hasPower = () => ['trainer', 'spin', 'pm'].includes(A.bikeGear);
+const FTP_SRC = {known:['I know my FTP', 1], t20:['20-minute test: average watts', 0.95], ramp:['Ramp test: best 1-minute watts', 0.75], t8:['8-minute test: average watts', 0.9]};
+// Coggan levels (% FTP), threshold-HR ranges from the same model, effort out of 10, and cadence
+const BZ = {
+  REC:{pct:[45, 55], hr:[60, 68], rpe:'1–2', cad:'85–95', name:'Recovery'},
+  END:{pct:[60, 72], hr:[69, 83], rpe:'3', cad:'85–95', name:'Endurance'},
+  TEMPO:{pct:[76, 87], hr:[84, 90], rpe:'5', cad:'85–95', name:'Tempo'},
+  SS:{pct:[88, 94], hr:[89, 94], rpe:'6', cad:'85–95', name:'Sweet spot'},
+  THR:{pct:[95, 100], hr:[95, 100], rpe:'7', cad:'90–100', name:'Threshold'},
+  VO2:{pct:[106, 120], hr:null, rpe:'8–9', cad:'95–105', name:'VO2 max'},
+  AN:{pct:[125, 150], hr:null, rpe:'9–10', cad:'100+', name:'Anaerobic'},
+  SPR:{pct:null, hr:null, rpe:'10', cad:'100+', name:'Sprint'}
+};
+function bikeFTP(){
+  const ck = lastCheck(c => c.ftp); if (ck) return ck.ftp;
+  if (!hasPower() || A.bikeFtpSrc === 'none' || !(+A.bikeFtpVal > 0)) return null;
+  return Math.round(+A.bikeFtpVal * (FTP_SRC[A.bikeFtpSrc] || FTP_SRC.known)[1]);
+}
+function bikeLTHR(){ const ck = lastCheck(c => c.lthr); return ck ? ck.lthr : +A.bikeLthr > 0 ? +A.bikeLthr : null; }
+let BFTP = null, BLT = null;
+function bt(zone){
+  const z = BZ[zone], out = [];
+  if (!z.pct) return `all out, ${z.cad} rpm`;
+  if (BFTP) out.push(`${Math.round(BFTP * z.pct[0] / 100 / 5) * 5}–${Math.round(BFTP * z.pct[1] / 100 / 5) * 5} W (${z.pct[0]}–${z.pct[1]}% FTP)`);
+  else if (hasPower()) out.push(`${z.pct[0]}–${z.pct[1]}% FTP`);
+  if (BLT && z.hr) out.push(`HR ${Math.round(BLT * z.hr[0] / 100)}–${Math.round(BLT * z.hr[1] / 100)}`);
+  out.push(`effort ${z.rpe} out of 10`, `${z.cad} rpm`);
+  return out.join(', ');
+}
+const fmtMin = m => m < 90 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}`;
+function qWU(min){ return {t:`Warm up: ${min} min, building to endurance at ${bt('END')}; add 3 × 30 s fast spins in the last 5 min`, s:{kind:'warmup', dur:{s:min * 60}, zone:'END', name:'Warm up'}, sec:min * 60}; }
+function qCD(min){ return {t:`Cool down: ${min} min easy spinning`, s:{kind:'cooldown', dur:{s:min * 60}, zone:'REC', name:'Cool down'}, sec:min * 60}; }
+function qReps(n, sec, rest, zone){
+  return {t:`${n} × ${fmtDur(sec)} at ${bt(zone)}. ${fmtDur(rest)} easy spinning between`,
+    s:{repeat:n, steps:[{kind:'active', dur:{s:sec}, zone, name:BZ[zone].name}, {kind:'recovery', dur:{s:rest}, zone:'REC', name:'Easy spin'}]}, sec:n * (sec + rest)};
+}
+function qSteady(min, zone, label){ return {t:`${label} ${fmtMin(min)} at ${bt(zone)}`, s:{kind:'active', dur:{s:min * 60}, zone, name:BZ[zone].name}, sec:min * 60}; }
+// Hard sessions. Q = the week's main session; T = the second. Base and build raise FTP for every goal;
+// the peak phase gets specific: threshold time for TTs, repeated surges for crits, long sweet spot and tempo for gravel and fondos.
+function bikeQ(phase, f, k){
+  const D = A.distance, nw = A.bikeExp === 'new', odd = k % 2 === 1, tp = phase === 'taper', sc = tp ? 0.6 : 1;
+  const n = (a, b) => Math.max(2, Math.round((a + (b - a) * f) * sc));
+  const m = (a, b) => { const v = (a + (b - a) * f) * (tp ? 0.7 : 1); return Math.max(5, v >= 10 ? rnd5(v) : Math.round(v)) * 60; };
+  if (phase === 'base') return nw ? {title:'Tempo intervals', parts:[qReps(3, m(8, 12), 240, 'TEMPO')]} : {title:'Sweet spot intervals', parts:[qReps(n(2, 3), m(12, 15), 300, 'SS')]};
+  if (phase === 'build' || D === 'BFit' && !odd && phase !== 'taper'){
+    if (nw) return {title:'Sweet spot intervals', parts:[qReps(3, m(8, 12), 240, 'SS')]};
+    return odd ? {title:'Threshold intervals', parts:[qReps(n(3, 4), 600, 300, 'THR')]} : {title:'Long threshold intervals', parts:[qReps(2, m(15, 20), 300, 'THR')]};
+  }
+  if (D === 'BTT') return nw ? {title:'Threshold intervals', parts:[qReps(2, m(10, 12), 300, 'THR')]}
+    : odd ? {title:'TT-pace 20s', parts:[qReps(2, m(20, 20), 300, 'THR')]} : {title:'TT-pace 15s', parts:[qReps(n(3, 3), m(15, 15), 300, 'THR')]};
+  if (D === 'BCrit'){
+    if (odd || nw){
+      const sets = tp ? 2 : nw ? 2 : 3, reps = nw ? 6 : 8, parts = [];
+      for (let i = 0; i < sets; i++){ parts.push(qReps(reps, 30, 30, 'AN')); if (i < sets - 1) parts.push(qSteady(5, 'REC', 'Recover:')); }
+      parts[0] = Object.assign({}, parts[0], {t:`${sets} sets of ${parts[0].t}`});
+      for (let i = 1; i < parts.length; i++) parts[i] = Object.assign({}, parts[i], {t:''});
+      parts[0].t += '. 5 min easy between sets';
+      return {title:'Crit surges: 30/30s', parts};
+    }
+    return {title:'VO2 max intervals', parts:[qReps(n(4, 5), 180, 180, 'VO2')]};
+  }
+  if (D === 'BGravel') return odd ? {title:'Sweet spot: climbing power', parts:[qReps(n(3, 3), m(12, 15), 300, 'SS')]} : {title:'Threshold intervals', parts:[qReps(n(3, 4), 600, 300, 'THR')]};
+  if (D === 'BLong') return odd ? {title:'Sweet spot intervals', parts:[qReps(n(3, 3), m(12, 15), 300, 'SS')]} : {title:'Long tempo', parts:[qReps(2, m(20, 20), 300, 'TEMPO')]};
+  return {title:'VO2 max intervals', parts:[qReps(n(4, 5), 240, 240, 'VO2')]};   // BFit peak
+}
+function bikeT(phase, f, k){
+  const D = A.distance, tp = phase === 'taper', sc = tp ? 0.6 : 1;
+  const n = (a, b) => Math.max(2, Math.round((a + (b - a) * f) * sc));
+  if (phase === 'base') return {title:'Tempo ride', parts:[qReps(2, Math.round((15 + 5 * f) * (tp ? 0.7 : 1)) * 60, 300, 'TEMPO')]};
+  if (phase === 'build') return D === 'BLong' ? {title:'Tempo ride', parts:[qReps(2, 1200, 300, 'TEMPO')]} : {title:'VO2 max intervals', parts:[qReps(n(4, 5), 180, 180, 'VO2')]};
+  if (D === 'BTT') return {title:'VO2 max intervals', parts:[qReps(n(4, 5), 240, 240, 'VO2')]};
+  if (D === 'BCrit') return {title:'Sprints', parts:[qSteady(15, 'END', 'Ride'), qReps(n(6, 8), 15, 165, 'SPR'), qSteady(15, 'END', 'Then ride')]};
+  if (D === 'BGravel') return {title:'Long tempo', parts:[qReps(2, (tp ? 15 : 30) * 60, 300, 'TEMPO')]};
+  if (D === 'BLong') return {title:'Tempo ride', parts:[qReps(2, (tp ? 12 : 20) * 60, 300, 'TEMPO')]};
+  return {title:'Threshold intervals', parts:[qReps(n(3, 3), 720, 240, 'THR')]};
+}
+function bikeWrap(s){
+  const out = {title:s.title, parts:[qWU(15), ...s.parts, qCD(10)],
+    note:'Indoors is best for this one. Outside, only on a route with no car traffic and few stops: hard efforts and traffic don\'t mix.'};
+  const r = s.parts[0];
+  if (!A.expert && r.s.repeat > 2 && sessMins(out) > 90){
+    const per = r.sec / r.s.repeat, keep = Math.max(2, r.s.repeat - Math.ceil((sessMins(out) - 90) * 60 / per));
+    out.parts[1] = qReps(keep, r.s.steps[0].dur.s, r.s.steps[1].dur.s, r.s.steps[0].zone);
+  }
+  return out;
+}
+function bikeEasy(min, k, role){
+  if (role === 'R') return {title:'Recovery spin', parts:[qSteady(min, 'REC', 'Spin')], note:'Truly easy. Skip it if you\'re tired.'};
+  const drill = k % 2 === 0 && min >= 45;
+  return {title: drill ? 'Endurance ride + cadence drill' : 'Endurance ride', parts:[qSteady(min, 'END', 'Ride')],
+    note: drill ? 'Cadence drill: every 10 minutes, spin 1 minute at 100–110 rpm at the same easy effort, staying smooth without bouncing in the saddle.' : ''};
+}
+function bikeLong(min, phase){
+  const D = A.distance, nw = A.bikeExp === 'new', parts = [];
+  if (D === 'BGravel' && !nw && (phase === 'build' || phase === 'peak') && min >= 120){
+    parts.push(qSteady(min - 50, 'END', 'Ride'), Object.assign(qReps(2, 900, 300, 'TEMPO'), {t:`Then, in the last hour: 2 × 15 min at ${bt('TEMPO')}, 5 min easy between. Hard efforts late in a long ride train durability, the power you keep when you're tired`}), qSteady(10, 'END', 'Finish with'));
+  } else if (D === 'BCrit' && !nw && phase !== 'base' && min >= 75){
+    parts.push(qSteady(Math.round(min / 2), 'END', 'Ride'), Object.assign(qReps(6, 15, 225, 'SPR'), {t:'In the second half: 6 × 15 s sprints, 3 min 45 s easy between'}), qSteady(min - Math.round(min / 2) - 24, 'END', 'Then ride'));
+  } else parts.push(qSteady(min, 'END', 'Ride'));
+  const tips = ['Fine to ride outdoors if you prefer. Ride safely: lights, a helmet, and roads you know.'];
+  if (min >= 90) tips.push(min >= 150 ? 'Fuel from the first hour: 30–60 g of carbs an hour, up to 90 g on rides past about 2.5 hours, plus a bottle an hour. Practice what you\'ll use on event day.' : 'Bring a bottle and some carbs (30–60 g an hour).');
+  return {title: parts.length > 1 ? (D === 'BGravel' ? 'Long ride with tempo finish' : 'Long ride with sprints') : 'Long ride', parts, note: tips.join(' ')};
+}
+function bikeTest(){
+  if (hasPower()) return {title:'Test: 20-minute FTP test', parts:[qSteady(15, 'END', 'Warm up:'), qReps(3, 60, 60, 'VO2'), qSteady(5, 'REC', 'Easy:'),
+    {t:'20 minutes as hard as you can hold evenly. Start a little conservative for the first 5 minutes, then build. Your FTP is about 95% of the average watts', s:{kind:'active', dur:{s:1200}, zone:null, name:'20 min test'}, sec:1200}, qCD(10)]};
+  return {title:'Test: 30-minute threshold HR test', parts:[qSteady(15, 'END', 'Warm up:'),
+    {t:'30 minutes as hard as you can hold evenly, solo. Your threshold heart rate is about your average heart rate over the last 20 minutes', s:{kind:'active', dur:{s:1800}, zone:null, name:'30 min test'}, sec:1800}, qCD(10)]};
+}
+function bikeRace(){
+  const D = A.distance, d = BIKE_D[D], E = +A.bikeEventHrs || 4;
+  if (d.event) return {title:`Event day: ${d.name}`, parts:[{t: D === 'BGravel' ? `About ${E} hours. Ride mostly at endurance, with sweet spot on the climbs. Save your hard efforts for the second half` : `About ${E} hours at an easy, steady pace (${bt('END')}). Keep climbs below threshold early on`, s:{kind:'active', dur:{s:E * 3600}, zone:'END', name:'Event'}, sec:E * 3600}]};
+  return {title:`Race day: ${d.name}`, parts:[qSteady(20, 'END', 'Warm up:'), qReps(3, 60, 120, 'THR'),
+    {t: D === 'BTT' ? `Race: hold ${bt('THR')}. No harder than about 105% FTP in the first 5 minutes` : 'Race: stay near the front, out of the wind when you can, and save your matches for the moves that matter', s:{kind:'active', dur:{}, zone: D === 'BTT' ? 'THR' : null, name:'Race'}, sec:D === 'BTT' ? 3600 : 3600}]};
+}
+function bikeOpeners(){ return {title:'Openers', parts:[qSteady(20, 'END', 'Ride'), qReps(3, 60, 120, 'THR'), qReps(2, 15, 165, 'SPR'), qCD(5)]}; }
+const BIKE_HINT = {
+  L:'Your longest ride of the week, at an easy, steady endurance pace. Time in the saddle builds the engine.',
+  Q:'The week\'s main hard session. Even pacing: the last rep should be as strong as the first.',
+  T:'A second quality session. Controlled and smooth.',
+  E:'Endurance riding. Most of your riding should feel like this: you could hold a conversation.',
+  R:'Very easy. It loosens you up after the long ride. Skip it if you\'re tired.',
+  off:'Rest. Recovery is when the training sinks in.',
+  TT:'Finish test: see how far you\'ve come. Enter the result and your next plan starts from it.',
+  CHK:'A test to see where your fitness is. Enter your result afterward and the plan updates your targets.',
+  RACE:'Race day. Trust your training and enjoy it.',
+  OP:'A short ride with a few hard efforts to feel sharp tomorrow.'
+};
+function buildBikePlan(){
+  const notes = {}, N = planWeeks(), D = A.distance, lvl = A.bikeExp || 'new', n = +A.days, d = BIKE_D[D];
+  BFTP = bikeFTP(); BLT = bikeLTHR();
+  const recent = Math.round((+A.bikeVolume || 0) * 60), E = +A.bikeEventHrs || 4;
+  const start = A.expert ? Math.max(recent, 30) : Math.max(recent, BIKE_FLOOR[lvl]);
+  if (start > recent + 10) notes.floor = start;
+  let peakT = BIKE_PEAK[D][lvl] + (d.event && E >= 6 ? 60 : 0);
+  const target = start >= peakT ? start * 1.05 : peakT;
+  const phases = phaseList(N, Math.max(0, Math.min(1, (target - start) / target)), d.grp);
+  const rampWeeks = phases.filter(p => p === 'base' || p === 'build').length;
+  const ramp = rampVolumes(start, target, rampWeeks, notes);
+  const peakVol = rampWeeks ? ramp.peak : Math.max(start, Math.min(target, start * 1.1));
+  const taperMult = {3:[0.8, 0.65, 0.45], 2:[0.75, 0.5], 1:[0.6]}[phases.filter(p => p === 'taper').length];
+  let layout = weekLayout();
+  if (lvl === 'new') layout = layout.map(r => r === 'T' ? 'E' : r);
+  const startDate = parseDate(A.startDate);
+  const raceDate = A.timeline === 'race' && D !== 'BFit' ? parseDate(A.raceDate) : null;
+  const share = BIKE_SHARE[n] || 0.3;
+  const lrPeak = d.event ? Math.min(lvl === 'new' ? 300 : 330, Math.max(150, Math.round(E * 60 * 0.8))) : {new:120, some:150, regular:180}[lvl];
+  const lrCap = A.expert ? Infinity : lrPeak, eCap = A.expert ? Infinity : BIKE_CAP;
+  const startLR = Math.max(45, start * share, Math.round((+A.bikeLong || 0) * 60));
+  const pCount = {}, pSeen = {};
+  phases.forEach(p => pCount[p] = (pCount[p] || 0) + 1);
+  const strengthN = +A.strength || 0;
+  let ti = 0, bestLR = 0;
+  const lrHist = [];
+  const weeks = phases.map((phase, w) => {
+    const k = pSeen[phase] = (pSeen[phase] || 0) + 1;
+    const f = pCount[phase] > 1 ? (k - 1) / (pCount[phase] - 1) : 1;
+    const cut = !!(ramp.cut && ramp.cut[w]);
+    const vol = phase === 'taper' ? peakVol * taperMult[ti++] : phase === 'peak' ? peakVol : ramp.levels[w];
+    const isLast = w === N - 1;
+    const sess = {};
+    if (layout.includes('Q')) sess.Q = bikeWrap(bikeQ(phase, cut ? f * 0.5 : f, w + 1));
+    if (layout.includes('T')) sess.T = bikeWrap(bikeT(phase, f, w + 1));
+    const hardMins = (sess.Q ? sessMins(sess.Q) : 0) + (sess.T ? sessMins(sess.T) : 0);
+    let lr;
+    if (phase === 'taper') lr = bestLR * taperMult[ti - 1];
+    else {
+      const f2 = phase === 'peak' ? 1 : (rampWeeks ? (w + 1) / (rampWeeks + 1) : 1);
+      lr = Math.max(vol * share, startLR + (lrPeak - startLR) * f2);
+      if (cut) lr *= 0.8;
+      lr = Math.min(lr, vol * (A.expert ? 1 : d.event ? 0.55 : 0.5));
+      if (!A.expert){ const rm = Math.max(startLR, ...lrHist.slice(-4)); const step = Math.max(15, rm * 0.1); if (lr > rm + step){ lr = rm + step; notes.lrStep = true; } }
+      if (lr > lrCap){ lr = lrCap; notes.capped = true; }
+      lr = Math.max(lr, 45);
+      bestLR = Math.max(bestLR, lr); lrHist.push(lr);
+    }
+    lr = rnd5(lr);
+    const eIdx = [0, 1, 2, 3, 4, 5, 6].filter(i => ['E', 'R'].includes(layout[i]));
+    let rest = Math.max(0, vol - lr - hardMins), over = 0;
+    const eMin = {}, wsum = eIdx.reduce((t, i) => t + (layout[i] === 'R' ? 0.6 : 1), 0) || 1;
+    eIdx.forEach(i => {
+      const cap = Math.min(layout[i] === 'R' ? 45 : eCap, Math.max(30, lr - 15));
+      let mm = Math.max(30, rest * (layout[i] === 'R' ? 0.6 : 1) / wsum);
+      if (mm > cap){ over += mm - cap; mm = cap; }
+      eMin[i] = rnd5(mm);
+    });
+    if (phase !== 'taper' && over > Math.max(15, 0.1 * vol)) notes.addDay = Math.max(notes.addDay || 0, over);
+    const days = [];
+    for (let j = 0; j < 7; j++){
+      const date = addDays(startDate, w * 7 + j), wd = (date.getDay() + 6) % 7;
+      let role = layout[wd], s = null, kind = role;
+      if (role === 'L') s = bikeLong(lr, phase);
+      else if (role === 'Q' || role === 'T') s = sess[role];
+      else if (role === 'E' || role === 'R') s = bikeEasy(eMin[wd], w + 1, role);
+      if (raceDate && isLast){
+        const toRace = Math.round((raceDate - date) / 864e5);
+        if (toRace === 0){ role = kind = 'RACE'; s = bikeRace(); }
+        else if (toRace < 0 || toRace === 2){ role = kind = 'off'; s = null; }
+        else if (toRace === 1){ role = 'E'; kind = 'OP'; s = bikeOpeners(); }
+        else if (role === 'L'){ role = 'E'; kind = 'E'; s = bikeEasy(60, 1, 'E'); }
+      } else if (!raceDate && isLast && role === 'L'){ kind = 'TT'; s = bikeTest(); }
+      const day = {date, role, kind, sport: s ? 'Ride' : '', title: s ? s.title : 'Rest', miles: 0, lift: null};
+      if (s){
+        day.mins = sessMins(s); day.load = day.mins / 12;
+        day.steps = s.parts.map(p => p.t).filter(Boolean).concat(s.note ? [s.note] : []);
+        day.struct = s.parts.map(p => p.s);
+        day.sub = fmtMin(rnd5(day.mins));
+        day.hint = BIKE_HINT[kind] || BIKE_HINT[role] || '';
+      } else { day.hint = BIKE_HINT.off; day.steps = []; }
+      days.push(day);
+    }
+    let sCount = phase === 'peak' ? Math.min(1, strengthN) : phase === 'taper' ? (isLast ? 0 : Math.min(1, strengthN)) : strengthN;
+    const dayBeforeLong = days.findIndex((x, i) => days[i + 1] && days[i + 1].role === 'L');
+    const order = [...days.keys()].sort((a, b) => { const r = x => ({Q:0, T:1, E:2, off:3, R:4}[x] ?? 9); return r(days[a].role) - r(days[b].role); });
+    const used = [];
+    for (const i of order){
+      if (sCount <= 0) break;
+      const x = days[i];
+      if (['L', 'RACE'].includes(x.role) || x.kind === 'OP' || i === dayBeforeLong || used.some(u => Math.abs(u - i) < 2)) continue;
+      x.lift = used.length === 0 ? (phase === 'peak' || phase === 'taper' ? 'Strength: maintenance' : 'Strength: heavy day') : used.length === 1 ? 'Strength: moderate day' : 'Strength: power day';
+      x.liftSteps = liftSteps(x.lift, phase, f, cut);
+      used.push(i); sCount--;
+    }
+    const total = days.reduce((t, x) => t + (x.role === 'RACE' ? 0 : x.mins || 0), 0);
+    return {phase, days, total, sumText: `${fmtMin(rnd5(total))} of riding`, cut};
+  });
+  if (weeks.length >= 10){
+    const chk = [];
+    let w = 5;
+    while (w < weeks.length - 3){
+      let pick = -1;
+      for (let j = w; j <= Math.min(w + 2, weeks.length - 4); j++) if (weeks[j].cut){ pick = j; break; }
+      if (pick < 0) pick = w;
+      chk.push(pick); w = pick + 8;
+    }
+    chk.forEach(wi => {
+      const x = weeks[wi].days.find(y => y.role === 'Q') || weeks[wi].days.find(y => y.role === 'E');
+      if (!x) return;
+      const s = bikeTest();
+      Object.assign(x, {kind:'CHK', title:'Check-in: ' + s.title.replace('Test: ', '').toLowerCase(), steps: s.parts.map(p => p.t), struct: s.parts.map(p => p.s), mins: sessMins(s), hint: BIKE_HINT.CHK});
+      x.load = x.mins / 12; x.sub = fmtMin(rnd5(x.mins));
+    });
+    notes.checkins = chk.map(x => x + 1);
+  }
+  notes.lrMax = Math.max(...weeks.flatMap(W => W.days.filter(x => x.role === 'L' && x.kind !== 'TT').map(x => x.mins || 0)), 0);
+  return {weeks, notes, N, bike: true, pace: 0, start, target, peakVol};
+}
+function bikeNotes(){
+  const N = P.notes, out = [], D = A.distance, d = BIKE_D[D];
+  out.push('Most of your riding is easy endurance, with one or two harder sessions a week. Every plan builds your FTP first; the last weeks get specific to your goal.');
+  out.push('Hard workouts: do them indoors unless you have a route with no car traffic and few interruptions. Long rides are fine outside if you prefer; just ride safely.');
+  if (A.bikeGear === 'spin') out.push('Watts on spin bikes are estimates and can be off by 10–20% from bike to bike. Set your FTP with a test on the same bike, and treat its numbers as relative.');
+  if (A.bikeGear === 'hr') out.push('Training by heart rate: it lags on short efforts, so for intervals under about 3 minutes go by effort and cadence instead.');
+  if (A.bikeGear === 'feel') out.push('Training by feel: every target lists an effort out of 10 and a cadence. A heart-rate strap is the cheapest upgrade if you want numbers.');
+  if (hasPower() && !BFTP) out.push('No FTP yet, so targets show % FTP and effort. Do the 20-minute test in week 1, or enter a result in Edit answers, to get watts.');
+  if (A.bikeExp === 'new') out.push('New riders get one hard session a week. Consistency beats intensity for the first couple of months.');
+  out.push('Knee pain is cycling\'s most common overuse injury, and saddle height is the first thing to check. See "Is your bike set up right?" below.');
+  if (!+A.strength) out.push('Cycling is great for your heart, but it doesn\'t load your bones, and studies find low bone density in many long-time road cyclists. Adding 1–2 strength days, with some jumping, and regular walking fills that gap.');
+  else out.push('Strength days include loaded leg work and jumps. Cycling doesn\'t load your bones, so these matter more for riders than for runners.');
+  if (N.checkins && N.checkins.length) out.push(`Check-in tests in week${N.checkins.length > 1 ? 's' : ''} ${N.checkins.join(' and ')} keep your targets honest. Enter the result on that day and the plan updates.`);
+  if (N.floor) out.push(`Week 1 starts at about ${fmtMin(rnd5(N.floor))}, a bit above your recent riding, because this plan needs a minimum base.`);
+  if (N.outkick) out.push(`Your timeline can't safely reach this plan's usual peak of about ${fmtMin(rnd5(N.outkick.target))} a week. It tops out near ${fmtMin(rnd5(N.outkick.peak))}.`);
+  else if (N.compressed) out.push('Short timeline: volume steps up every 2 weeks with no cutback weeks. Back off if you feel run down.');
+  if (d.event) out.push(`Your longest ride reaches about ${fmtMin(rnd5(N.lrMax))}. Event day is longer, and that's normal: steady pacing and fueling carry you the rest of the way.`);
+  if (N.addDay) out.push('Some weeks come in a little short of the target because weekday rides are capped at 90 minutes. Adding a riding day would cover it.');
+  return out;
+}
+function bikeFitCard(open, id){
+  return `<details class="card notes" id="${id || 'bikefit'}" style="margin-top:16px"${open ? ' open' : ''}><summary>Is your bike set up right?</summary>
+    <ul style="margin-top:10px">
+      <li><b>Saddle height first.</b> At the bottom of the pedal stroke your knee should be slightly bent, about 25–35 degrees. Quick check: with your heel on the pedal at the bottom, your leg should be just straight; pedaling normally then gives the right bend.</li>
+      <li><b>Signs it's off:</b> pain at the front of the knee often means the saddle is too low; pain behind the knee, or hips rocking side to side, often means too high.</li>
+      <li><b>Change one thing at a time,</b> in small steps (a few millimeters), and ride a few times before changing again.</li>
+      <li><b>Pain that lasts</b> past a few rides, or numbness, is worth a professional bike fit or a physio visit.</li>
+    </ul>
+    <p style="margin:10px 0 4px"><b>Learn more:</b></p>
+    <ul>
+      <li><a href="https://www.bikeradar.com/advice/fitness-and-training/how-to-get-your-seat-height-right" target="_blank" rel="noopener">BikeRadar: how to set your saddle height</a></li>
+      <li><a href="https://www.cyclingweekly.com/fitness/bike-fit/set-saddle-height-how-to-25379" target="_blank" rel="noopener">Cycling Weekly: a physio and bike fitter's guide to saddle height</a></li>
+      <li><a href="https://www.cyclinguk.org/article/video-guide-how-set-correct-saddle-height" target="_blank" rel="noopener">Cycling UK: video guide to saddle height</a></li>
+    </ul></details>`;
+}
+function bikeStartHTML(){
+  return `<div class="card"><h3>Riding experience</h3>
+    ${choices('bikeExp', [
+      {v:'new', label:'New to training', sub:'Riding for fun, or just starting'},
+      {v:'some', label:'Some structure', sub:'Regular riding, maybe a past plan'},
+      {v:'regular', label:'I train regularly', sub:'Structured riding most weeks'}
+    ])}</div>
+    <div class="card"><h3>Recent riding</h3>
+    <p class="sub">Averages over the last 4 weeks, indoors and out. 0 is fine.</p>
+    <label class="field">Hours per week <input type="number" inputmode="decimal" min="0" step="0.5" data-field="bikeVolume" value="${esc(A.bikeVolume)}" placeholder="e.g. 3"></label>
+    <label class="field">Longest ride (hours) <input type="number" inputmode="decimal" min="0" step="0.25" data-field="bikeLong" value="${esc(A.bikeLong)}" placeholder="e.g. 1.5"></label>
+    <p class="quiet" style="margin:10px 0 0"><b>Why we ask:</b> plans build from where you are. Long rides grow about 15 minutes a week from your longest recent ride.</p></div>`;
+}
+function bikeStartCheck(){
+  if (!A.bikeExp) return 'Pick your riding experience.';
+  if (A.bikeVolume === '' || isNaN(+A.bikeVolume) || +A.bikeVolume < 0) return 'Enter your recent riding hours per week (0 is fine).';
+  if (!A.expert && +A.bikeVolume > 25) return 'That looks like more than 25 hours a week. Check the number; it\'s in hours.';
+  if (A.bikeLong !== '' && (isNaN(+A.bikeLong) || +A.bikeLong < 0 || +A.bikeLong > 24)) return 'Enter your longest recent ride in hours, like 1.5.';
+  return '';
+}
+function bikeBenchLive(){
+  const f = bikeFTP(); if (!f) return '';
+  return `<p class="flag"><b>FTP about ${f} W.</b> Endurance rides will be around ${Math.round(f * 0.6 / 5) * 5}–${Math.round(f * 0.72 / 5) * 5} W, threshold work ${Math.round(f * 0.95 / 5) * 5}–${f} W.</p>`;
+}
+function bikeBenchHTML(){
+  const p = hasPower();
+  return `<div class="card"><h3>What do you ride with?</h3>
+    ${choices('bikeGear', Object.entries(BIKE_GEAR).map(([v, label]) => ({v, label})))}
+    <p class="quiet" style="margin:10px 0 0"><b>Why we ask:</b> every workout shows watts, heart rate, effort, and cadence, so it works with any setup. This sets which one leads.</p></div>
+    ${A.bikeGear && p ? `<div class="card"><h3>Your FTP</h3>
+      <label class="field">From <select data-field="bikeFtpSrc">${[...Object.entries(FTP_SRC).map(([v, x]) => [v, x[0]]), ['none', 'Skip: test in week 1']].map(([v, l]) => `<option value="${v}" ${A.bikeFtpSrc === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      ${A.bikeFtpSrc !== 'none' ? `<label class="field">Watts <input type="number" inputmode="numeric" min="0" data-field="bikeFtpVal" value="${esc(A.bikeFtpVal)}" placeholder="e.g. 200"></label>` : ''}
+      <div id="goallive">${bikeBenchLive()}</div>
+      <p class="quiet" style="margin:10px 0 0">FTP is roughly the power you could hold for an hour. Tests convert to it: 95% of a 20-minute test, 75% of a ramp test's best minute, or 90% of an 8-minute test.${A.bikeGear === 'spin' ? ' On a spin bike, use a test from that same bike.' : ''}</p></div>` : ''}
+    ${A.bikeGear ? `<div class="card"><h3>Threshold heart rate (optional)</h3>
+      <label class="field">Beats per minute <input type="number" inputmode="numeric" min="0" data-field="bikeLthr" value="${esc(A.bikeLthr)}" placeholder="e.g. 165"></label>
+      <p class="quiet" style="margin:10px 0 0">Your average heart rate over the last 20 minutes of a hard 30-minute solo ride. Skip it if you don't know; ${p ? 'power and effort cover it' : 'the plan includes the test'}.</p></div>` : ''}`;
+}
+function bikeBenchCheck(){
+  if (!A.bikeGear) return 'Pick what you ride with.';
+  if (hasPower() && A.bikeFtpSrc !== 'none'){
+    const v = +A.bikeFtpVal;
+    if (!(v > 0)) return 'Enter your watts, or choose Skip.';
+    const f = bikeFTP();
+    if (!A.expert && (f < 60 || f > 500)) return `That works out to an FTP of ${f} W. Check the number and the test type.`;
+  }
+  if (A.bikeLthr !== '' && (isNaN(+A.bikeLthr) || +A.bikeLthr < 100 || +A.bikeLthr > 215)) return 'Threshold heart rate is usually between 120 and 200. Check the number, or leave it blank.';
+  return '';
+}
+const BIKE_RECOVERY = {BLong:'A few easy days, then back to normal. After a first century, give it a week before anything hard.', BGravel:'About a week of easy riding before anything hard.',
+  BTT:'A couple of easy days.', BCrit:'A couple of easy days.'};
+const BIKE_NEXT = {
+  BLong:[['BGravel', 'A gravel event', 'Longer efforts on rougher roads.'], ['BFit', 'An FTP block', 'Raise your engine for next season.'], ['BLong', 'Another century', '']],
+  BGravel:[['BFit', 'An FTP block', 'Raise your engine.'], ['BLong', 'A century or gran fondo', 'Long and steady.'], ['BGravel', 'Another gravel event', '']],
+  BTT:[['BFit', 'An FTP block', 'Raise your engine.'], ['BCrit', 'A crit or road race', 'Try racing in a group.'], ['BTT', 'Another time trial', '']],
+  BCrit:[['BFit', 'An FTP block', 'Raise your engine.'], ['BTT', 'A time trial', 'Just you and the clock.'], ['BCrit', 'Another race', '']]
+};
+function bikeRaceGuideHTML(){
+  const D = A.distance, d = BIKE_D[D]; if (!d || D === 'BFit') return '';
+  const E = +A.bikeEventHrs || 4;
+  const fuel = d.event ? `<li><b>Eat a carb-rich dinner</b> the night before and a familiar breakfast 2–3 hours before the start.</li>
+      <li><b>During the ride:</b> start eating in the first hour. 30–60 g of carbs an hour, up to 90 g past about 2.5 hours, and a bottle an hour (more in heat). Small amounts often beat big amounts late.</li>`
+    : `<li><b>A normal, carb-based meal</b> 2–3 hours before. ${D === 'BTT' ? 'A bottle is plenty for an hour or less.' : 'Carry a bottle with carbs for races over an hour.'}</li>`;
+  const pace = D === 'BLong' ? `<li>Start easier than feels necessary. The first hour sets up the last one.</li><li>Keep climbs below threshold, especially early. Sit in a group when you can.</li>`
+    : D === 'BGravel' ? `<li>Expect a fast start, then settle in. Ride sweet spot on climbs and endurance elsewhere.</li><li>Save hard efforts for the second half. The rider who fades least usually does best.</li>`
+    : D === 'BTT' ? `<li>Even pacing wins. Hold ${BFTP ? `${Math.round(BFTP * 0.95)}–${BFTP} W` : 'threshold effort'}, and no harder than about 105% FTP in the first 5 minutes.</li><li>Stay aero and relaxed; pick it up in the last 5 minutes.</li>`
+    : `<li>Stay near the front third, sheltered from the wind. Corners are easier and safer there.</li><li>Every hard effort costs a match. Save them for moves that matter and the finish.</li>`;
+  return `<details class="card notes" id="raceguide" open style="margin-top:16px"><summary>Race week guide</summary>
+    <h3 style="margin:12px 0 6px;font-size:16px">This week</h3>
+    <ul><li>Trust the taper. Feeling restless or a little flat is normal; the fitness is already there.</li>
+      <li><b>Nothing new on race day:</b> same bike setup, shoes, clothes, food, and drink you trained with.</li>
+      <li>The day before: openers, a short ride with a few hard efforts to wake up your legs.</li></ul>
+    <h3 style="margin:16px 0 6px;font-size:16px">Bike check</h3>
+    <ul><li>Tires checked and pumped, chain clean and lubed, brakes and shifting working.</li>
+      <li>Carry a spare tube, tire levers, a pump or CO2, and a multitool${d.event ? ', plus a phone and some cash' : ''}.</li>
+      <li>Helmet, and lights if any of it is near dawn or dusk.</li></ul>
+    <h3 style="margin:16px 0 6px;font-size:16px">Fueling</h3><ul>${fuel}</ul>
+    <h3 style="margin:16px 0 6px;font-size:16px">Pacing</h3><ul>${pace}</ul>
+    <p class="flag" style="margin-top:12px"><b>You can do hard things.</b> You showed up week after week to get here, and race day is the fun part. Whatever happens out there, we're proud of you.</p></details>`;
+}
+function bikeAfterRaceHTML(d){
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  if (d.date > today) return '';
+  const D = A.distance, r = A.raceResult;
+  if (!r) return `<div class="dayedit" data-raceform><p style="margin:0 0 8px"><b>How did it go?</b> Mark it done to see what's next.</p>
+    <div class="planbtns"><button data-bikedone>Done!</button></div></div>`;
+  const next = BIKE_NEXT[D].map(([x, label, why]) => `<button type="button" class="choice" data-nextplan="${x}"><b>${label}</b><span>${esc(why || 'Fine to do again. A different goal now and then keeps training fresh.')}</span></button>`).join('');
+  return `<div class="dayedit"><p style="margin:0 0 6px"><b>${esc(BIKE_D[D].label)} done.</b> Congratulations!</p>
+    <p style="margin:0 0 6px"><b>Recover first:</b> ${BIKE_RECOVERY[D]}</p>
+    <p style="margin:0 0 6px"><b>What's next?</b> Pick one and you'll review the answers before anything changes.</p>
+    <div class="choices">${next}</div><div class="planbtns" style="margin-top:8px"><button data-raceundo>Undo</button></div></div>`;
+}
+const BIKE_GLOSSARY = [
+  ['FTP', 'Functional threshold power: roughly the most power you could hold for an hour. Most targets are a percentage of it.'],
+  ['% FTP', 'A target as a share of your FTP, so it fits you whatever your FTP is. Apps like Zwift and Intervals.icu use your own FTP to turn it into watts.'],
+  ['Endurance', 'Easy, conversational riding (about 60–72% FTP). Most of your riding.'],
+  ['Tempo', 'Steady and moderately hard (76–87% FTP). Talking in short sentences.'],
+  ['Sweet spot', 'Just under threshold (88–94% FTP). A lot of fitness for the time, without the strain of threshold work.'],
+  ['Threshold', 'About your one-hour effort (95–100% FTP). Hard, but steady.'],
+  ['VO2 max', 'Hard 3–5-minute efforts (106–120% FTP) that raise the ceiling on your fitness.'],
+  ['Cadence (rpm)', 'How fast you pedal. Most riding is 85–95; harder efforts are usually a bit higher.'],
+  ['Durability', 'How much of your power you keep after hours of riding. Long rides with efforts near the end train it.'],
+  ['Openers', 'A short ride the day before a race with a few hard efforts so your legs feel ready.'],
+  ['ERG mode', 'A smart-trainer setting that holds the target watts for you, whatever your gear or cadence.'],
+  ['Cutback week', 'A lighter week every few weeks so your body can absorb the training.'],
+  ['Taper', 'The last week or two before an event, with less riding so you start fresh.']
+];
+function bikeIcuText(struct){
+  const dur = s => s % 60 ? (s >= 60 ? `${Math.floor(s / 60)}m${s % 60}s` : `${s}s`) : `${s / 60}m`;
+  const tgt = z => { const b = BZ[z]; if (!b || !b.pct) return z === 'SPR' ? '150%' : '';
+    return hasPower() ? `${b.pct[0]}-${b.pct[1]}% ${b.cad.replace('–', '-').replace('+', '')}rpm` : b.hr ? `${b.hr[0]}-${b.hr[1]}% LTHR` : `${b.pct[0]}-${b.pct[1]}%`; };
+  const line = st => st.dur.s ? `- ${dur(st.dur.s)} ${tgt(st.zone)}`.trim() : '';
+  const out = [];
+  struct.forEach(st => {
+    if (st.repeat){ out.push('', `${st.repeat}x`, ...st.steps.map(line), ''); }
+    else { const l = line(st); if (l) out.push(l); }
+  });
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+function zwoBike(name, desc, struct){
+  const one = st => {
+    const b = BZ[st.zone], lo = b && b.pct ? b.pct[0] / 100 : st.zone === 'SPR' ? 1.5 : 0.6, hi = b && b.pct ? b.pct[1] / 100 : lo, mid = +((lo + hi) / 2).toFixed(3);
+    const s = st.dur.s || 600, cad = b ? parseInt(b.cad) + 5 : 90;
+    if (st.kind === 'warmup') return `<Warmup Duration="${s}" PowerLow="0.5" PowerHigh="${hi}"/>`;
+    if (st.kind === 'cooldown') return `<Cooldown Duration="${s}" PowerLow="${mid}" PowerHigh="0.45"/>`;
+    if (!st.zone) return `<FreeRide Duration="${s}" FlatRoad="1"/>`;
+    return `<SteadyState Duration="${s}" Power="${mid}" Cadence="${cad}"/>`;
+  };
+  const body = struct.map(st => {
+    if (st.repeat && st.steps.length === 2){
+      const [a, b] = st.steps, pa = BZ[a.zone], pb = BZ[b.zone];
+      const on = pa && pa.pct ? (pa.pct[0] + pa.pct[1]) / 200 : 1.5, off = pb && pb.pct ? (pb.pct[0] + pb.pct[1]) / 200 : 0.5;
+      return `<IntervalsT Repeat="${st.repeat}" OnDuration="${a.dur.s}" OffDuration="${b.dur.s}" OnPower="${on.toFixed(3)}" OffPower="${off.toFixed(3)}"/>`;
+    }
+    return st.dur && (st.dur.s || !st.zone) ? one(st) : '';
+  }).filter(Boolean).join('\n    ');
+  return `<workout_file>\n  <author>Training Block Builder</author>\n  <name>${xmlEsc(name)}</name>\n  <description>${xmlEsc(desc)}</description>\n  <sportType>bike</sportType>\n  <tags/>\n  <workout>\n    ${body}\n  </workout>\n</workout_file>\n`;
+}
+
+// =====================================================================
 // FOLLOW ALONG: one step at a time in big print, for any machine or treadmill.
 // No Bluetooth: you read the target here and match it on the machine's own display.
 // =====================================================================
@@ -3480,6 +4016,13 @@ function followSteps(d){
 }
 function followTarget(st){
   if (!st.zone) return {main: st.kind === 'recovery' ? 'Easy' : st.name === 'Test' ? 'All you can hold' : 'By feel', sub: ''};
+  if (isBike()){
+    const b = BZ[st.zone]; if (!b || !b.pct) return {main: 'All out', sub: b ? b.cad + ' rpm' : ''};
+    const t = zoneTarget(st.zone);
+    if (t && t.power) return {main: `${t.power[0]}–${t.power[1]} W`, sub: `${b.pct[0]}–${b.pct[1]}% FTP · ${b.cad} rpm${BLT && b.hr ? ` · HR ${Math.round(BLT * b.hr[0] / 100)}–${Math.round(BLT * b.hr[1] / 100)}` : ''}`};
+    if (t && t.hr) return {main: `HR ${t.hr[0]}–${t.hr[1]}`, sub: `effort ${b.rpe} out of 10 · ${b.cad} rpm`};
+    return {main: hasPower() ? `${b.pct[0]}–${b.pct[1]}% FTP` : `Effort ${b.rpe}`, sub: `${b.name} · ${b.cad} rpm`};
+  }
   if (isRow()){
     const rate = rowRate(st.zone) + ' spm';
     if (RZ && RZ[st.zone]){
@@ -3564,25 +4107,25 @@ function missedNote(){
   const big = MS.amount === 'more' || MS.why === 'sick';
   const p = [];
   if (big){
-    p.push(MS.why === 'sick' ? `<b>Get healthy first.</b> Come back with a couple of easy ${isRow() ? 'rows' : 'runs'} before anything hard. If you were sick, wait until you've been symptom-free for a day or two.` : '<b>Step back before stepping up.</b> After two or more weeks off, your body needs a short re-entry.');
+    p.push(MS.why === 'sick' ? `<b>Get healthy first.</b> Come back with a couple of easy ${SW()}s before anything hard. If you were sick, wait until you've been symptom-free for a day or two.` : '<b>Step back before stepping up.</b> After two or more weeks off, your body needs a short re-entry.');
     p.push('The best move is to rebuild the plan from next week, starting a bit below where you left off. That way you don\'t jump straight back into your old volume.');
     p.push('<b>Don\'t</b> try to make up the missed sessions. They\'re gone, and that\'s fine.');
     return p;
   }
   if (MS.amount === 'days'){
     p.push('<b>A few missed days won\'t dent your fitness.</b> Pick up wherever the plan is today.');
-    if (mQ) p.push(`If you missed this week's <b>${esc(mQ.title.toLowerCase())}</b>, move it to your next easy day, as long as that isn't the day before your long ${isRow() ? 'row' : 'run'}.`);
-    p.push(`<b>Don't</b> add the missed ${isRow() ? 'minutes' : 'miles'} on top.`);
+    if (mQ) p.push(`If you missed this week's <b>${esc(mQ.title.toLowerCase())}</b>, move it to your next easy day, as long as that isn't the day before your long ${SW()}.`);
+    p.push(`<b>Don't</b> add the missed ${isMins() ? 'minutes' : 'miles'} on top.`);
     return p;
   }
-  const sz = x => isRow() ? `${x.mins} min` : fmtDist(x.miles), LR = isRow() ? 'long row' : 'long run';
+  const sz = x => isMins() ? fmtMin(x.mins) : fmtDist(x.miles), LR = 'long ' + SW();
   const building = [mL ? `a ${LR} of ${sz(mL)}` : '', mQ && mQ.title !== mL?.title ? esc(mQ.title.toLowerCase()) : ''].filter(Boolean).join(' and ');
   p.push(`<b>You missed week ${mi + 1} (${PHASE_NAME[M.phase]}).</b>${building ? ` It was building toward ${building}.` : ''}`);
   if (mQ && cT && cur !== mi && mQ.title !== keyOf(C, 'Q')?.title) p.push(`<b>This week:</b> carry on as planned, but swap ${DAYS[(cT.date.getDay() + 6) % 7]}'s ${esc(cT.title.toLowerCase())} for the ${esc(mQ.title.toLowerCase())} you missed.`);
   else p.push('<b>This week:</b> carry on as planned.');
-  if (mL && cL && (isRow() ? cL.mins >= mL.mins : cL.miles >= mL.miles)) p.push(`Skip the missed ${LR}. This week's (${sz(cL)}) covers it.`);
+  if (mL && cL && (isMins() ? cL.mins >= mL.mins : cL.miles >= mL.miles)) p.push(`Skip the missed ${LR}. This week's (${sz(cL)}) covers it.`);
   else if (mL) p.push(`Skip the missed ${LR}. Do this week's as written.`);
-  p.push(`<b>Don't</b> add the missed ${isRow() ? 'minutes' : 'miles'} on top. One good week beats one crammed week.`);
+  p.push(`<b>Don't</b> add the missed ${isMins() ? 'minutes' : 'miles'} on top. One good week beats one crammed week.`);
   return p;
 }
 function missedPanel(){
@@ -3621,7 +4164,8 @@ function pushBack(){
     const weeksLeft = Math.floor((parseDate(A.raceDate) - parseDate(newStart)) / (7 * 864e5)) + 1;
     if (weeksLeft < 2){ alertMsg('There isn\'t enough time before your race to rebuild. Keep it easy, keep your long sessions short, and race for fun.'); return; }
     const vol = last.total * (big ? (MS.amount === 'more' ? 0.7 : 0.8) : 0.95);
-    if (isRow()) A.rowVolume = String(Math.round(vol)); else A.volume = String(Math.round((A.units === 'km' ? vol * KM : vol) * 2) / 2);
+    if (isBike()) A.bikeVolume = String(Math.round(vol / 30) / 2);
+    else if (isRow()) A.rowVolume = String(Math.round(vol)); else A.volume = String(Math.round((A.units === 'km' ? vol * KM : vol) * 2) / 2);
     A.startDate = newStart;
   }
   MS = {amount:null, why:null}; A.ackTough = true; save(); showPlan();
@@ -3830,7 +4374,7 @@ function keepMsg(t){
   const el = $('keepmsg') || $('err'); if (el){ el.hidden = false; el.textContent = t; }
 }
 // Share link: the plan setup only (race, dates, days, strength). Fitness, goal time, heart rate, check-ins and day changes stay private.
-const SHARE_FIELDS = ['sport', 'rowExp', 'rowBack', 'distance', 'experience', 'units', 'timeline', 'raceDate', 'weeks', 'startDate', 'days', 'longDay', 'qualityDay', 'strength', 'equipment', 'heat'];
+const SHARE_FIELDS = ['sport', 'bikeExp', 'bikeGear', 'bikeEventHrs', 'rowExp', 'rowBack', 'distance', 'experience', 'units', 'timeline', 'raceDate', 'weeks', 'startDate', 'days', 'longDay', 'qualityDay', 'strength', 'equipment', 'heat'];
 function shareLink(){
   const o = {}; SHARE_FIELDS.forEach(k => { if (A[k] !== undefined && A[k] !== '') o[k] = A[k]; });
   const enc = btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

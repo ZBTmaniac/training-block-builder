@@ -1,0 +1,142 @@
+"""Training Block Builder test suite.
+
+Builds thousands of plans in a real browser (Playwright + Chromium) and checks them.
+
+  python tests/run_tests.py            run everything
+  python tests/run_tests.py --update   accept today's plans as the new baseline (after an intended change)
+
+Two kinds of checks:
+  1. Rules that must always hold (no crashes, no "undefined" in text, race on race day,
+     watch files that a real FIT parser can read, the main flows click through).
+  2. A baseline of every sampled plan. Any change to a plan shows up as a difference, so
+     changes to one sport can't quietly change another. If the change was intended, rerun
+     with --update and commit tests/baseline.json.
+"""
+import asyncio, base64, functools, http.server, io, json, os, sys, threading
+from playwright.async_api import async_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
+BASELINE = os.path.join(HERE, 'baseline.json')
+UPDATE = '--update' in sys.argv
+FIXED_NOW = '2026-12-01T12:00:00'   # plans and "today" never depend on the real date
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+
+def serve():
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return f'http://127.0.0.1:{srv.server_address[1]}/index.html'
+
+with open(os.path.join(HERE, 'sweep.js')) as f: SWEEP_JS = f.read()
+
+failures = []
+def fail(msg): failures.append(msg); print('  FAIL', msg)
+
+async def fresh(browser, url):
+    pg = await browser.new_page(viewport={'width': 390, 'height': 844})
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    await pg.clock.install(time=FIXED_NOW)
+    await pg.goto(url); await pg.evaluate('localStorage.clear()'); await pg.reload()
+    pg.set_default_timeout(900000)
+    return pg, errs
+
+async def sweep(browser, url):
+    print('Plan sweep (running, rowing, cycling)')
+    pg, errs = await fresh(browser, url)
+    r = await pg.evaluate(SWEEP_JS)
+    for sport, n in r['counts'].items(): print(f'  {sport}: {n} plans')
+    for k, v in r['issues'].items(): fail(f'{k} ({v}): ' + ' | '.join(r['ex'][k]))
+    import fitparse
+    bad = 0
+    for sport, files in r['fits'].items():
+        want = {'run': 'running', 'row': 'rowing', 'bike': 'cycling'}[sport]
+        for b64 in files:
+            try:
+                ff = fitparse.FitFile(io.BytesIO(base64.b64decode(b64)))
+                sp = [m.get_value('sport') for m in ff.get_messages('workout')]
+                list(ff.get_messages('workout_step'))
+                if sp != [want]: bad += 1
+            except Exception: bad += 1
+        print(f'  {sport}: {len(files)} watch files parsed')
+    if bad: fail(f'{bad} watch files failed to parse or had the wrong sport')
+    if errs: fail('page errors: ' + ' | '.join(errs[:3]))
+    await pg.close()
+    return r['hashes']
+
+FLOWS = {
+ 'run': [('click', '[data-name="distance"][data-val="Half"]'), ('click', '#next'),
+         ('click', '[data-name="experience"][data-val="some"]'), ('fill', '[data-field="volume"]', '20'), ('click', '#next'),
+         ('click', '[data-name="timeline"][data-val="length"]'), ('select', '[data-field="weeks"]', '12'), ('click', '#next'),
+         ('click', '[data-name="benchKind"][data-val="none"]'), ('click', '#next'),
+         ('click', '[data-name="days"][data-val="5"]'), ('click', '#next'),
+         ('click', '[data-name="strength"][data-val="2"]'), ('click', '[data-name="equipment"][data-val="db"]'), ('click', '#next'), ('click', '#next')],
+ 'row': [('click', '[data-name="sport"][data-val="row"]'), ('click', '[data-name="distance"][data-val="R5k"]'), ('click', '#next'),
+         ('click', '[data-name="rowExp"][data-val="some"]'), ('fill', '[data-field="rowVolume"]', '90'), ('click', '[data-name="rowBack"][data-val="yes"]'), ('click', '#next'),
+         ('click', '[data-name="timeline"][data-val="length"]'), ('select', '[data-field="weeks"]', '12'), ('click', '#next'),
+         ('select', '[data-field="rowBenchDist"]', '2,000 m'), ('fill', '[data-time="rowBenchTime"][data-part="m"]', '8'), ('fill', '[data-time="rowBenchTime"][data-part="s"]', '40'), ('click', '#next'),
+         ('click', '[data-name="days"][data-val="4"]'), ('click', '#next'),
+         ('click', '[data-name="strength"][data-val="2"]'), ('click', '[data-name="equipment"][data-val="db"]'), ('click', '#next'), ('click', '#next')],
+ 'bike': [('click', '[data-name="sport"][data-val="bike"]'), ('click', '[data-name="distance"][data-val="BGravel"]'), ('click', '[data-name="bikeEventHrs"][data-val="5"]'), ('click', '#next'),
+          ('click', '[data-name="bikeExp"][data-val="some"]'), ('fill', '[data-field="bikeVolume"]', '4'), ('fill', '[data-field="bikeLong"]', '2'), ('click', '#next'),
+          ('click', '[data-name="timeline"][data-val="length"]'), ('select', '[data-field="weeks"]', '12'), ('click', '#next'),
+          ('click', '[data-name="bikeGear"][data-val="trainer"]'), ('select', '[data-field="bikeFtpSrc"]', 't20'), ('fill', '[data-field="bikeFtpVal"]', '240'), ('click', '#next'),
+          ('click', '[data-name="days"][data-val="5"]'), ('click', '#next'),
+          ('click', '[data-name="strength"][data-val="2"]'), ('click', '[data-name="equipment"][data-val="db"]'), ('click', '#next'), ('click', '#next')],
+}
+
+async def flows(browser, url):
+    print('Click-through flows on a phone-sized screen')
+    for sport, steps in FLOWS.items():
+        pg, errs = await fresh(browser, url)
+        pg.set_default_timeout(5000)
+        try:
+            for st in steps:
+                if st[0] == 'click': await pg.click(st[1])
+                elif st[0] == 'fill': await pg.fill(st[1], st[2])
+                elif st[0] == 'select': await pg.select_option(st[1], st[2])
+            await pg.wait_for_selector('details.day', timeout=5000)
+            # every tab renders, the first workout opens in the big-print view, and it closes again
+            for tab in ['plan', 'take', 'week']: await pg.evaluate(f"setTab('{tab}')")
+            i = await pg.evaluate("P.weeks[0].days.findIndex(d => d.struct && d.struct.length)")
+            await pg.evaluate(f"document.getElementById('d{i}').open = true")
+            await pg.click(f'[data-follow="{i}"]'); await pg.click('[data-f="next"]'); await pg.click('[data-f="close"]')
+            if await pg.is_visible('#follow'): fail(f'{sport}: big-print view did not close')
+            # the page fits the phone width
+            w = await pg.evaluate('document.documentElement.scrollWidth')
+            if w > 392: fail(f'{sport}: page is {w}px wide on a 390px screen')
+            print(f'  {sport}: ok')
+        except Exception as e:
+            fail(f'{sport} flow: {e}'.split('\n')[0])
+        if errs: fail(f'{sport} flow page errors: ' + ' | '.join(errs[:3]))
+        await pg.close()
+
+def compare(hashes):
+    print('Baseline comparison')
+    if UPDATE or not os.path.exists(BASELINE):
+        with open(BASELINE, 'w') as f: json.dump(hashes, f, indent=0, sort_keys=True)
+        print(f'  baseline written ({len(hashes)} plans)'); return
+    with open(BASELINE) as f: base = json.load(f)
+    changed = [k for k in hashes if k in base and base[k] != hashes[k]]
+    added = [k for k in hashes if k not in base]; gone = [k for k in base if k not in hashes]
+    by = {}
+    for k in changed: by.setdefault(k.split(' ')[0], []).append(k)
+    for sport, ks in by.items(): fail(f'{len(ks)} {sport} plans changed, e.g. ' + ' | '.join(ks[:3]))
+    if added or gone: fail(f'sampled plans differ from the baseline: {len(added)} new, {len(gone)} missing')
+    if not changed and not added and not gone: print(f'  {len(hashes)} plans match')
+    else: print('  If these changes were intended, run: python tests/run_tests.py --update')
+
+async def main():
+    url = serve()
+    async with async_playwright() as p:
+        browser = await p.chromium.launch()
+        hashes = await sweep(browser, url)
+        await flows(browser, url)
+        await browser.close()
+    compare(hashes)
+    print(f'\n{len(failures)} failure(s)' if failures else '\nAll checks passed')
+    sys.exit(1 if failures else 0)
+
+asyncio.run(main())

@@ -15,8 +15,9 @@ The rules follow the order a plan is built in:
 7. [What about uploaded and multisport plans?](#7-what-about-uploaded-and-multisport-plans)
 8. [What about indoor rowing?](#8-what-about-indoor-rowing)
 9. [What about cycling?](#9-what-about-cycling)
-10. [Glossary](#glossary)
-11. [References](#references)
+10. [What about masters athletes?](#10-what-about-masters-athletes)
+11. [Glossary](#glossary)
+12. [References](#references)
 
 ---
 
@@ -319,6 +320,18 @@ Zones follow Coggan's power levels, with threshold-HR ranges from the same model
 - Exports: .zwo workouts with power as a share of FTP (Zwift, TrainingPeaks, and others use the FTP you set there), .fit workouts with watt or heart-rate targets for bike computers, and Intervals.icu events written in its workout syntax (% FTP and cadence), so Intervals.icu builds the structured workout from your own FTP there.
 
 ---
+## 10. What about masters athletes?
+
+Every sport offers an optional masters version for ages 50 and up. It's off unless the person enters an age of 50+ and picks it. It follows Joe Friel's *Fast After 50*, the best-known published method for masters endurance athletes, which Uphill Athlete and others also coach.
+
+- **Two hard days a week:** the hard workout and the long session (long run, row, or ride), with at least two easy or rest days between them (Friel's "5+2" week). The second quality session becomes an easy one, and the days screen asks for two days between the long day and the hard day.
+- **The hard work stays.** Friel's central point is that older athletes lose fitness by swapping intensity for easy volume; the remaining hard sessions keep their full intensity.
+- **A lighter week every third week** instead of every fourth. Friel's 9-day plans recover after about 16 days of training; on 7-day weeks, every third week is the equivalent. On short timelines the climb is capped rather than dropping cutback weeks.
+- **Strength is pushed harder.** Strength and sprint training maintained shin-bone strength over 10 years in masters athletes, so the strength screen's warning for zero lifting days is stronger.
+- **Recovery and protein:** masters athletes recover more slowly after muscle-damaging exercise, but not after easy exercise, and post-exercise protein supports that repair. Plans say so in their notes.
+- **Not included:** Friel's 9-day weeks. Every export (calendar, Intervals.icu, the weekly view) runs on 7-day weeks, and 5+2 with more frequent recovery weeks is Friel's own 7-day alternative. Slower ramp rates for older runners were considered but left out for lack of a published standard.
+
+---
 
 ## Glossary
 
@@ -421,3 +434,12 @@ The app explains workout terms in plain words inside every plan (Whole plan → 
 - Bike fit and knee pain: [Bini and Flores-Bini, systematic review](https://pmc.ncbi.nlm.nih.gov/articles/PMC5973630); [biomechanics and knee injury risk, systematic review](https://pmc.ncbi.nlm.nih.gov/articles/PMC5717478); [Cycling Weekly, saddle height guide](https://www.cyclingweekly.com/fitness/bike-fit/set-saddle-height-how-to-25379); [BikeRadar, saddle height](https://www.bikeradar.com/advice/fitness-and-training/how-to-get-your-seat-height-right); [Cycling UK, saddle height video](https://www.cyclinguk.org/article/video-guide-how-set-correct-saddle-height)
 - Bone: [Olmedillas et al., cycling and bone health, systematic review (BMC Medicine 2012)](https://pubmed.ncbi.nlm.nih.gov/23256921/); [Nichols and Rauh, 7-year changes in masters cyclists (JSCR 2011)](https://pubmed.ncbi.nlm.nih.gov/20581701/)
 - Fueling: [University of Utah Health, cycling nutrition](https://healthcare.utah.edu/healthfeed/2026/05/cycling-eating-endurance); [CTS, what to eat on rides of any length](https://trainright.com/what-to-eat-and-drink-during-bike-rides-of-any-length/)
+
+### Masters athletes
+
+- [Joe Friel, *Fast After 50*, on 9-day and 7-day microcycles](https://www.goodreads.com/author_blog_posts/5157824-aging-other-base-period-training-and-microcycles); [Friel's Fast After 50 plans (16 days of training, then 3–4 days of recovery)](https://www.trainingpeaks.com/training-plans/triathlon/half-ironman/tp-132767/half-distance-triathlon-build-peak-plan-fast-after-50-9-day-weeks-13hpw-bike-pow)
+- [Uphill Athlete, the 5+2 framework for masters athletes](https://uphillathlete.com/?p=109191); [Uphill Athlete, Fast After 50 and the aerobic base](https://uphillathlete.com/?p=108933)
+- [Borges et al., age-related changes in performance and recovery in masters athletes, J Aging Phys Act (2016)](https://researchcommons.waikato.ac.nz/entities/publication/43c52ed0-3e7e-4f32-98fa-ccd16580054b)
+- [Doering et al., post-exercise protein for masters endurance athletes, IJSNEM (2016)](https://pubmed.ncbi.nlm.nih.gov/26402439/)
+- [Suominen et al., strength and sprint training counteracts bone aging, 10-year follow-up, JBMR Plus (2021)](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8260815/)
+- [McKean et al., musculoskeletal injury in masters runners, Clin J Sport Med (2006)](https://pubmed.ncbi.nlm.nih.gov/16603885/)

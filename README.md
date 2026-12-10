@@ -123,3 +123,9 @@ It's a single-page web app with no build step and no dependencies.
 **Paid plans:** the repo contains no paid plan content. Plans people upload stay on their own devices.
 
 </details>
+
+## Testing changes
+
+Every pull request runs `tests/run_tests.py` on GitHub. It builds about 1,400 running, rowing, and cycling plans in a real browser and checks that nothing crashes, no plan text says "undefined", races land on race day, watch files open in a FIT parser, and the setup flow clicks through on a phone-sized screen. It also compares every plan with `tests/baseline.json`, so a change to one sport can't quietly change another.
+
+To run it yourself: `pip install playwright fitparse`, `python -m playwright install chromium`, then `python tests/run_tests.py`. If a change to plans is intended, run `python tests/run_tests.py --update` and commit the new baseline with it.

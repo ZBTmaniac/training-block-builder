@@ -25,6 +25,17 @@
         if (d.lift && W.days[W.days.indexOf(d) + 1] && W.days[W.days.indexOf(d) + 1].role === 'L') add(`${sport}: strength the day before the long session`, `${tag} w${i + 1}`);
       });
     });
+    if (isMasters()){
+      const dist = (x, y) => { const g = Math.abs(x - y); return Math.min(g, 7 - g); };
+      p.weeks.forEach((W, i) => {
+        if (W.days.some(d => d.role === 'RACE') || W.phase === 'runwalk') return;
+        if (W.days.some(d => d.role === 'T')) add(`${sport} masters: more than two hard days`, `${tag} w${i + 1}`);
+        const q = W.days.findIndex(d => d.role === 'Q'), l = W.days.findIndex(d => d.role === 'L');
+        if (q >= 0 && l >= 0 && dist(q, l) < 3) add(`${sport} masters: under two easy days between hard days`, `${tag} w${i + 1}`);
+      });
+      const cuts = p.weeks.map((W, i) => W.cut ? i + 1 : 0).filter(Boolean);
+      if (cuts.some(w => w % 3 !== 0)) add(`${sport} masters: cutback not every third week`, `${tag}: ${cuts.join(',')}`);
+    }
     if (A.timeline === 'race' && !['RFit', 'BFit'].includes(A.distance)){
       const r = p.weeks.flatMap(W => W.days).filter(d => d.role === 'RACE');
       if (r.length !== 1 || iso(r[0].date) !== A.raceDate) add(`${sport}: race not on race day`, tag);
@@ -73,6 +84,17 @@
     check('bike', `${D} ${lvl} ${vol}h ${gear[0]} ${days}d ${tl}${wks}`, {sport: 'bike', distance: D, bikeExp: lvl, bikeVolume: String(vol), bikeLong: vol ? '2' : '', days,
       bikeGear: gear[0], bikeFtpSrc: gear[1], bikeFtpVal: gear[2], bikeLthr: gear[3], bikeEventHrs: BIKE_D[D].event ? 5 : null,
       timeline: D === 'BFit' ? 'length' : tl, weeks: wks, raceDate: raceOn(wks)});
+
+  // Masters versions (opt-in, ages 50+), with the long day and hard day set close together on purpose
+  for (const [sport, D, extra] of [['run', 'Half', {experience: 'some', volume: '20', canRun: ''}], ['run', 'Full', {experience: 'regular', volume: '30', canRun: ''}], ['run', '5K', {experience: 'new', volume: '10', canRun: '30'}],
+    ['row', 'R5k', {rowExp: 'some', rowVolume: '120', rowBack: 'no'}], ['row', 'RFull', {rowExp: 'regular', rowVolume: '200', rowBack: 'yes'}],
+    ['bike', 'BLong', {bikeExp: 'some', bikeVolume: '4', bikeGear: 'trainer', bikeFtpSrc: 'known', bikeFtpVal: '200', bikeEventHrs: 5}], ['bike', 'BCrit', {bikeExp: 'regular', bikeVolume: '6', bikeGear: 'pm', bikeFtpSrc: 'known', bikeFtpVal: '250'}]])
+  for (const days of [3, 4, 5, 6])
+  for (const qd of ['Tue', 'Thu'])
+  for (const [tl, wks] of [['length', 12], ['race', 16]])
+    check(sport, `masters ${D} ${days}d hard=${qd} ${tl}${wks}`, Object.assign({sport, distance: D, days, qualityDay: qd, age: '58', masters: 'yes', units: 'mi',
+      timeline: tl, weeks: wks, raceDate: raceOn(wks), benchKind: 'none', benchDist: '5K', benchTime: {h: '', m: '', s: ''}, goalTime: {h: '', m: '', s: ''}, lthr: '',
+      rowBenchKind: 'none', rowBenchDist: '2,000 m', rowBenchTime: {h: '', m: '', s: ''}}, extra));
 
   return out;
 }

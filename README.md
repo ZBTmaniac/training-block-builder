@@ -30,6 +30,7 @@ Once it's opened once, it works without a connection.
 **Builds your plan**
 
 - Answer seven quick questions and get a week-by-week plan for a 5K, 10K, half, or marathon, with real workouts and training paces or heart-rate targets.
+- Masters version: athletes 50 and up can choose a plan built on Joe Friel's *Fast After 50*: two hard days a week with more recovery between them, a lighter week every third week, and intensity kept.
 - Rides too: pick Cycling to raise your FTP or train for a century, gravel event, time trial, or crit. Indoor-first, with every target in watts, heart rate, effort, and cadence so it works on a smart trainer, a spin bike, or with nothing at all.
 - Rows too: pick Indoor rowing for a 1,000 m, 2,000 m, 5,000 m, half marathon, or marathon row, or a no-race fitness block. Target splits per 500 m and stroke rates come from any recent result, with back-friendly long rows and strength for bone health.
 - New to running? If you can't run 30 minutes yet, it starts with a run-walk phase and explains running terms in plain words.

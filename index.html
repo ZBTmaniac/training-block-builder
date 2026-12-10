@@ -221,7 +221,7 @@ details.day summary::-webkit-details-marker{display:none}
 </div></nav>
 
 <script>
-const APP_VERSION = '0.15.0';   // shown in the plan view; bump with each release
+const APP_VERSION = '0.16.0';   // shown in the plan view; bump with each release
 // ---------- state ----------
 const KEY = 'tbb-answers-v1';
 const DEFAULTS = {
@@ -233,7 +233,7 @@ const DEFAULTS = {
   expert:false, ackTough:false,
   lthr:'', lthrSource:'test', effort:'pace',
   mode:'gen', custom:null,
-  sport:'run', bikeExp:null, bikeVolume:'', bikeLong:'', bikeGear:null, bikeFtpSrc:'known', bikeFtpVal:'', bikeLthr:'', bikeEventHrs:null, rowExp:null, rowVolume:'', rowBack:null, rowBenchKind:'race', rowBenchDist:'2,000 m', rowBenchTime:{h:'',m:'',s:''},
+  sport:'run', age:'', masters:null, bikeExp:null, bikeVolume:'', bikeLong:'', bikeGear:null, bikeFtpSrc:'known', bikeFtpVal:'', bikeLthr:'', bikeEventHrs:null, rowExp:null, rowVolume:'', rowBack:null, rowBenchKind:'race', rowBenchDist:'2,000 m', rowBenchTime:{h:'',m:'',s:''},
   heat:'', heatVsTraining:'', canRun:'', rwRepeats:[], glossaryOk:false, tuneStyle:'steady', tuneCap:70, tuneOpen:false, swaps:[], eased:[], checkins:[], raceResult:null, palette:'std'
 };
 let A = load();
@@ -413,6 +413,7 @@ const SCREENS = [
       if (A.longDay === A.qualityDay) return `Put your long ${SW()} and hard workout on different days.`;
       const gap = Math.abs(DAYS.indexOf(A.longDay) - DAYS.indexOf(A.qualityDay));
       if (Math.min(gap, 7-gap) < 2) return `Leave at least one day between your long ${SW()} and hard workout.`;
+      if (isMasters() && Math.min(gap, 7-gap) < 3) return `The masters version keeps at least two easy or rest days between your long ${SW()} and hard workout. Move one of them.`;
       return '';
     }
   },
@@ -496,6 +497,7 @@ function timelineNote(){
 }
 function strengthNote(){
   if (A.strength === null) return '';
+  if (+A.strength === 0 && isMasters()) return `<p class="flag"><b>Worth reconsidering:</b> with age, strength and impact work do the most to keep muscle and bone. A 10-year study of masters athletes found that those who kept lifting and sprinting kept their bone strength. Even one session a week helps. Your choice stands.</p>`;
   if (+A.strength === 0 && isBike()) return `<p class="flag"><b>Worth reconsidering:</b> cycling doesn't load your bones, and low bone density is common in long-time riders. Even one session a week, with some jumps, helps. Your choice stands.</p>`;
   if (+A.strength === 0 && isRow()) return `<p class="flag"><b>Worth reconsidering:</b> rowing loads your bones less than walking, running, or lifting does, and strength work protects your back. Even one session a week helps. Your choice stands.</p>`;
   if (+A.strength === 0) return `<p class="flag"><b>Worth reconsidering:</b> runners who lift get hurt less and hold their form better late in races. Even one session a week helps. Your choice stands.</p>`;
@@ -779,16 +781,19 @@ function rampVolumes(start, target, rampWeeks, notes, style = 'steady'){
     return {levels: Array.from({length: rampWeeks}, (_, w) => start * Math.pow(r, Math.floor(w / 2))), cut: Array(rampWeeks).fill(false), peak};
   }
   const tryMode = h => { const B = Math.ceil(rampWeeks / h); return {h, B, r: Math.pow(target / start, 1 / B)}; };
-  let m = tryMode(4), mode = 'normal';
-  if (m.r - 1 > 0.20){ m = tryMode(2); mode = 'compressed'; }   // Daniels: hold 3–4 weeks, then add about 1 mile per run (often ~20%)
+  let m = tryMode(isMasters() ? 3 : 4), mode = 'normal';   // masters: a lighter week every third week (Friel)
   let peak = target;
+  if (isMasters() && !A.expert && m.r - 1 > 0.20){   // masters keep their recovery weeks: cap the climb instead of dropping cutbacks
+    m.r = 1.20; peak = start * Math.pow(1.2, m.B); notes.outkick = {peak, target};
+  }
+  if (m.r - 1 > 0.20){ m = tryMode(2); mode = 'compressed'; }   // Daniels: hold 3–4 weeks, then add about 1 mile per run (often ~20%)
   if (!A.expert && m.r - 1 > 0.20){ m.r = 1.20; peak = start * Math.pow(1.2, m.B); mode = 'compressed'; notes.outkick = {peak, target}; }
   if (mode === 'compressed') notes.compressed = true;
   const levels = [], cut = [];
   for (let w = 0; w < rampWeeks; w++){
     const block = Math.floor(w / m.h), inBlock = w % m.h;
     let v = start * Math.pow(m.r, block);
-    const c = mode === 'normal' && inBlock === 3;            // cutback week
+    const c = mode === 'normal' && inBlock === m.h - 1;      // cutback week
     if (c) v *= 0.8;
     levels.push(v); cut.push(c);
   }
@@ -823,7 +828,21 @@ function weekLayout(){
     roles[d] = (d === (L + 1) % 7 && n >= 5) ? 'R' : 'E'; extra--;
   }
   for (let d = 0; extra > 0 && d < 7; d++) if (roles[d] === 'off'){ roles[d] = 'E'; extra--; }
+  if (isMasters()) return mastersLayout(roles, L);
   return roles;
+}
+// Masters (Friel's 5+2): two hard days a week, the hard session and the long session, with at least
+// two easy or rest days between them. The second quality session becomes easy.
+function mastersLayout(roles, L){
+  const r = roles.map(x => x === 'T' ? 'E' : x);
+  const dist = (a, b) => { const g = Math.abs(a - b); return Math.min(g, 7 - g); };
+  let q = r.indexOf('Q');
+  if (q >= 0 && dist(q, L) < 3 && !A.expert){
+    const to = [(L + 3) % 7, (L + 4) % 7].sort((a, b) => (r[b] !== 'off') - (r[a] !== 'off'))[0];
+    r[q] = r[to] === 'off' ? 'off' : 'E'; r[to] = 'Q'; q = to;
+  }
+  if (r.includes('R') && r.indexOf('R') !== (L + 1) % 7) r[r.indexOf('R')] = 'E';
+  return r;
 }
 
 // ---------- paces and effort ----------
@@ -1443,6 +1462,14 @@ function showQuiz(where){
   idx = SCREENS.length - 1; render(); window.scrollTo(0, 0);
 }
 function noteList(){
+  const list = noteList0();
+  if (!isMasters() || P.custom || A.expert) return list;
+  const hard = isRow() ? 'long row' : isBike() ? 'long ride' : 'long run';
+  return [`Masters version: two hard days a week, your hard workout and your ${hard}, with at least two easy or rest days between them, and a lighter week every third week. The hard work stays; it matters more with age, not less.`,
+    'Recovery takes longer after hard sessions. A protein-rich meal or snack soon after hard workouts and lifting helps your muscles rebuild.']
+    .concat(list).slice(0, 12);
+}
+function noteList0(){
   const N = P.notes, out = [];
   if (P.custom){
     const C = A.custom;
@@ -3998,6 +4025,29 @@ function zwoBike(name, desc, struct){
     return st.dur && (st.dur.s || !st.zone) ? one(st) : '';
   }).filter(Boolean).join('\n    ');
   return `<workout_file>\n  <author>Training Block Builder</author>\n  <name>${xmlEsc(name)}</name>\n  <description>${xmlEsc(desc)}</description>\n  <sportType>bike</sportType>\n  <tags/>\n  <workout>\n    ${body}\n  </workout>\n</workout_file>\n`;
+}
+
+// =====================================================================
+// MASTERS: opt-in for ages 50+, following Joe Friel's Fast After 50 (5+2 week, more frequent recovery)
+// =====================================================================
+const isMasters = () => +A.age >= 50 && A.masters === 'yes' && A.mode !== 'upload';
+function mastersCard(){
+  return `<div class="card"><h3>Your age (optional)</h3>
+    <label class="field">Age <input type="number" inputmode="numeric" min="10" max="100" data-field="age" value="${esc(A.age)}" placeholder="e.g. 58"></label>
+    <p class="sub" style="margin-top:10px">Ages 50 and up can choose the masters version:</p>
+    ${choices('masters', [{v:'no', label:'Standard plan'}, {v:'yes', label:'Masters version', sub:'For ages 50+'}], 'two')}
+    <p class="quiet" style="margin:10px 0 0"><b>What changes:</b> two hard days a week (your hard workout and your long session) with at least two easy or rest days between them, and a lighter week every third week. Intensity stays. It follows Joe Friel's <i>Fast After 50</i>, the best-known method for masters endurance athletes.</p></div>`;
+}
+// Add the age card to "Where are you starting?" for every sport, and the masters row to the review
+{ const s1 = SCREENS.find(x => x.title === 'Where are you starting?'), r = s1.render, c = s1.check;
+  s1.render = () => r() + mastersCard();
+  s1.check = () => c() || mastersCheck(); }
+const reviewRows0 = reviewRows;
+reviewRows = function(){ const rows = reviewRows0(); if (+A.age >= 50) rows.push(['Plan version', A.masters === 'yes' ? 'Masters' : 'Standard', 1]); return rows; };
+function mastersCheck(){
+  if (A.age !== '' && (isNaN(+A.age) || +A.age < 10 || +A.age > 100)) return 'Enter your age in years, or leave it blank.';
+  if (A.masters === 'yes' && !(+A.age >= 50)) return 'The masters version is for ages 50 and up. Enter your age, or pick the standard plan.';
+  return '';
 }
 
 // =====================================================================

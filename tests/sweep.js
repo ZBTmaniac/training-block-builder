@@ -74,6 +74,13 @@
       timeline: D === 'RFit' ? 'length' : tl, weeks: wks, raceDate: raceOn(wks), rowBenchKind: bench ? 'race' : 'none', rowBenchDist: bench ? bench[0] : '2,000 m',
       rowBenchTime: bench ? {h: '', m: bench[1], s: bench[2]} : {h: '', m: '', s: ''}});
 
+  // Rowing with a max heart rate, with and without a benchmark
+  for (const D of ['R2k', 'RHalf', 'RFit'])
+  for (const bench of [null, ['5,000 m', '22', '00']])
+  for (const days of [3, 4])
+    check('row', `HR180 ${D} ${bench ? '5k 22:00' : 'nobench'} ${days}d length12`, {sport: 'row', distance: D, rowExp: 'some', rowVolume: '120', rowBack: 'no', days, rowMaxHr: '180',
+      timeline: 'length', weeks: 12, rowBenchKind: bench ? 'race' : 'none', rowBenchDist: bench ? bench[0] : '2,000 m', rowBenchTime: bench ? {h: '', m: bench[1], s: bench[2]} : {h: '', m: '', s: ''}});
+
   // Cycling
   for (const D of ['BFit', 'BLong', 'BGravel', 'BTT', 'BCrit'])
   for (const lvl of ['new', 'some', 'regular'])

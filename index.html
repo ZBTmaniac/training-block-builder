@@ -221,7 +221,7 @@ details.day summary::-webkit-details-marker{display:none}
 </div></nav>
 
 <script>
-const APP_VERSION = '0.16.0';   // shown in the plan view; bump with each release
+const APP_VERSION = '0.17.0';   // shown in the plan view; bump with each release
 // ---------- state ----------
 const KEY = 'tbb-answers-v1';
 const DEFAULTS = {
@@ -233,7 +233,7 @@ const DEFAULTS = {
   expert:false, ackTough:false,
   lthr:'', lthrSource:'test', effort:'pace',
   mode:'gen', custom:null,
-  sport:'run', age:'', masters:null, bikeExp:null, bikeVolume:'', bikeLong:'', bikeGear:null, bikeFtpSrc:'known', bikeFtpVal:'', bikeLthr:'', bikeEventHrs:null, rowExp:null, rowVolume:'', rowBack:null, rowBenchKind:'race', rowBenchDist:'2,000 m', rowBenchTime:{h:'',m:'',s:''},
+  sport:'run', age:'', masters:null, bikeExp:null, bikeVolume:'', bikeLong:'', bikeGear:null, bikeFtpSrc:'known', bikeFtpVal:'', bikeLthr:'', bikeEventHrs:null, rowExp:null, rowVolume:'', rowBack:null, rowBenchKind:'race', rowBenchDist:'2,000 m', rowBenchTime:{h:'',m:'',s:''}, rowMaxHr:'',
   heat:'', heatVsTraining:'', canRun:'', rwRepeats:[], glossaryOk:false, tuneStyle:'steady', tuneCap:70, tuneOpen:false, swaps:[], eased:[], checkins:[], raceResult:null, palette:'std'
 };
 let A = load();
@@ -528,6 +528,7 @@ function reviewRows(){
       ['Weekly rowing', `${A.rowVolume} min`, 1], ['Back pain, past year', A.rowBack === 'yes' ? 'Yes' : 'No', 1],
       ['Timeline', when, 2], ['Start', A.startDate, 2],
       ['Benchmark', A.rowBenchKind === 'none' ? 'Skipped' : `${A.rowBenchDist} ${fmtTime(A.rowBenchTime)}${A.rowBenchKind === 'aspire' ? ' (aspirational)' : ''}`, 3],
+      ['Max heart rate', rowMaxHR() ? `${rowMaxHR().hr} bpm${rowMaxHR().est ? ' (estimated from age)' : ''}` : 'Not used', 3],
       ['Rowing days', `${A.days} per week`, 4], ['Long row / hard day', `${A.longDay} / ${A.qualityDay}`, 4],
       ['Strength', +A.strength ? `${A.strength}× per week, ${eq}` : 'None', 5]
     ];
@@ -1049,7 +1050,7 @@ function workoutStruct(d, phase, f, k, pace){
 // Target for a zone: pace range (sec/mi, slow..fast) or HR range, matching what the text shows
 function zoneTarget(zone){
   if (!zone) return null;
-  if (isRow()) return RZ && RZ[zone] ? {pace: RZ[zone].map(x => x * MI_M / 500)} : null;
+  if (isRow()){ if (RZ && RZ[zone]) return {pace: RZ[zone].map(x => x * MI_M / 500)}; const h = rowHR(zone); return h ? {hr: h} : null; }
   if (isBike()){ const b = BZ[zone]; if (!b) return null; if (BFTP && b.pct) return {power: b.pct.map(p => Math.round(BFTP * p / 100))}; if (BLT && b.hr) return {hr: b.hr.map(p => Math.round(BLT * p / 100))}; return null; }   // splits as s/mi for the FIT speed math
   const l = lthrVal();
   const useHR = l && (A.effort === 'hr' || !Z);
@@ -3158,13 +3159,17 @@ function fmtSplit(s){ s = Math.round(s); return Math.floor(s / 60) + ':' + Strin
 // Seconds per 500 m slower than your 2k split, for a 2:00 split; scaled for other speeds so each zone stays
 // the same share of 2k speed (GB Rowing Team training matrix: UT2 81–85%, UT1 86–90%, AT 91–95%, TR 96–100%).
 const ROW_Z = {
-  UT2:{off:[22, 30], rate:'18–20', rpe:'2–3', name:'Easy UT2'},
-  UT1:{off:[14, 20], rate:'20–22', rpe:'4', name:'Steady UT1'},
-  AT:{off:[7, 12], rate:'24–26', rpe:'5–6', name:'Threshold AT'},
+  UT2:{off:[22, 30], rate:'18–20', rpe:'2–3', name:'Easy UT2', hr:[60, 70]},
+  UT1:{off:[14, 20], rate:'20–22', rpe:'4', name:'Steady UT1', hr:[70, 80]},
+  AT:{off:[7, 12], rate:'24–26', rpe:'5–6', name:'Threshold AT', hr:[80, 85]},
   TR:{off:[0, 4], rate:'28–30', rpe:'7–8', name:'2k pace TR'},
   AN:{off:[-6, -2], rate:'30–34', rpe:'9', name:'Fast AN'}
 };
-let RZ = null;
+let RZ = null, RHR = null;
+// Max heart rate: measured if given, otherwise estimated from age (Tanaka: 208 − 0.7 × age) and labeled as an estimate
+function rowMaxHR(){ if (+A.rowMaxHr > 0) return {hr: +A.rowMaxHr, est: false}; if (+A.age >= 10) return {hr: Math.round(208 - 0.7 * +A.age), est: true}; return null; }
+// Heart-rate range for a zone, as % of max HR (Concept2 and common rowing zones). None for short, hard work: HR lags.
+const rowHR = zone => RHR && ROW_Z[zone] && ROW_Z[zone].hr ? ROW_Z[zone].hr.map(p => Math.round(RHR.hr * p / 100)) : null;
 function rowZones(){
   const p2 = rowP2(); if (!p2) return null;
   const sc = p2 / 120, z = {p2};
@@ -3177,6 +3182,10 @@ function rowRate(zone){ return zone === 'race' ? RACE_RATE[A.distance] || '24–
 // Concept2's conversion: watts = 2.80 / (seconds per meter)³. Same number as the split, in different units.
 const watts = split => Math.round(2.8 / Math.pow(split / 500, 3) / 5) * 5;
 function rz(zone){
+  const h = rowHR(zone), hr = h ? `, HR ${h[0]}–${h[1]}` : '';
+  return rz0(zone) + hr;
+}
+function rz0(zone){
   const rate = rowRate(zone);
   if (RZ && RZ[zone]) return zone === 'race' ? `${fmtSplit(RZ.raceSplit)}/500 m (${watts(RZ.raceSplit)} W), ${rate} spm`
     : `${fmtSplit(RZ[zone][1])}–${fmtSplit(RZ[zone][0])}/500 m (${watts(RZ[zone][0])}–${watts(RZ[zone][1])} W), ${rate} spm`;
@@ -3324,7 +3333,7 @@ function wrapHard(s){
 }
 function buildRowPlan(){
   const notes = {}, N = planWeeks(), D = A.distance, lvl = A.rowExp || 'new', n = +A.days, d = ROW_D[D];
-  RZ = rowZones();
+  RZ = rowZones(); RHR = rowMaxHR();
   const recent = +A.rowVolume || 0;
   const start = A.expert ? Math.max(recent, 20) : Math.max(recent, ROW_FLOOR[lvl]);
   if (start > recent + 5) notes.floor = start;
@@ -3450,6 +3459,7 @@ function buildRowPlan(){
 function rowNotes(){
   const N = P.notes, out = [], D = A.distance, d = ROW_D[D];
   out.push('Most of your rowing is easy (UT2), with one or two harder sessions a week. That mix, roughly 80% easy, is how rowers at every level build fitness.');
+  if (RHR) out.push(`Heart-rate ranges use a max of ${RHR.hr} bpm${RHR.est ? ', estimated from your age. Estimates can be off by 10 or more beats, so trust effort and stroke rate if they disagree, and enter your real max once you\'ve seen it' : ''}. Heart rate lags on short, hard pieces, so those go by split, effort, and stroke rate.`);
   if (!RZ) out.push('No benchmark yet, so workouts use effort and stroke rate. Enter a test result at a check-in, or add a recent result in Edit answers, to get target splits.');
   if (A.rowExp === 'new') out.push('New rowers get one hard session a week. Technique comes first: legs, then body, then arms on the drive; arms, body, then legs on the way back. Concept2\'s technique videos are a great 10-minute start.');
   out.push('Set the damper around 3–5 (a drag factor of about 110–130 on a Concept2). A higher setting doesn\'t make the training better, just each stroke heavier and harder on your back. ' +
@@ -3502,6 +3512,9 @@ function rowBenchHTML(){
       <label class="field">Time ${timeInputs('rowBenchTime')}</label></div>` : ''}
     <div id="goallive">${rowBenchLive()}</div>
     <p class="quiet" style="margin:10px 0 0"><b>Why it matters:</b> target splits keep easy rows easy and hard ones on target. Any full-effort piece from 500 m to a marathon works; the plan converts it to a 2,000 m equivalent.</p>
+    </div><div class="card"><h3>Max heart rate (optional)</h3>
+    <label class="field">Beats per minute <input type="number" inputmode="numeric" min="0" data-field="rowMaxHr" value="${esc(A.rowMaxHr)}" placeholder="${+A.age >= 10 ? 'About ' + Math.round(208 - 0.7 * +A.age) + ' from your age' : 'e.g. 175'}"></label>
+    <p class="quiet" style="margin:10px 0 0">The highest heart rate you've seen, usually at the end of an all-out 2,000 m or a hard set of intervals. It adds heart-rate ranges to easy and steady rows as a second check on effort.${+A.age >= 10 ? ' Leave it blank to use an estimate from your age, which can be off by 10 or more beats.' : ''}</p>
     ${A.rowExp === 'new' ? `<p class="flag"><b>New to the machine?</b> Skip the all-out test for now. The plan trains by effort and stroke rate, and a check-in test comes once your technique has settled.</p>` : ''}
     </div>`;
 }
@@ -3510,6 +3523,7 @@ function rowBenchCheck(){
   if ([t.m, t.s].some(v => v !== '' && (isNaN(+v) || +v > 59)) || (t.h !== '' && isNaN(+t.h))) return 'Times use hours, minutes (0–59) and seconds (0–59).';
   if (A.rowBenchKind !== 'none' && !secs(t)) return 'Enter your benchmark time, or choose Skip.';
   if (A.rowBenchKind !== 'none' && !A.expert){ const sp = splitOf(ROW_BENCH[A.rowBenchDist], secs(t)); if (sp < 75 || sp > 300) return `That works out to ${fmtSplit(sp)}/500 m. Check the distance and time.`; }
+  if (A.rowMaxHr !== '' && (isNaN(+A.rowMaxHr) || +A.rowMaxHr < 120 || +A.rowMaxHr > 225)) return 'Max heart rate is usually between 140 and 210. Check the number, or leave it blank.';
   return '';
 }
 const ROW_RECOVERY = {R1k:[1, 'A few easy days before anything hard.'], R2k:[1, 'A few easy days before anything hard.'], R5k:[1, 'About a week of easy rowing before anything hard.'],
@@ -4077,8 +4091,11 @@ function followTarget(st){
     const rate = rowRate(st.zone) + ' spm';
     if (RZ && RZ[st.zone]){
       const [slow, fast] = st.zone === 'race' ? [RZ.raceSplit, RZ.raceSplit] : RZ[st.zone];
-      return {main: (slow === fast ? fmtSplit(fast) : `${fmtSplit(fast)}–${fmtSplit(slow)}`) + ' /500 m', sub: `${slow === fast ? watts(fast) : watts(slow) + '–' + watts(fast)} W · ${rate}`};
+      const h = rowHR(st.zone);
+      return {main: (slow === fast ? fmtSplit(fast) : `${fmtSplit(fast)}–${fmtSplit(slow)}`) + ' /500 m', sub: `${slow === fast ? watts(fast) : watts(slow) + '–' + watts(fast)} W · ${rate}${h ? ` · HR ${h[0]}–${h[1]}` : ''}`};
     }
+    const h = rowHR(st.zone);
+    if (h) return {main: `HR ${h[0]}–${h[1]}`, sub: `effort ${ROW_Z[st.zone].rpe} out of 10 · ${rate}`};
     return {main: `Effort ${st.zone === 'race' ? 'race' : ROW_Z[st.zone].rpe}`, sub: rate};
   }
   const t = zoneTarget(st.zone);

@@ -14,8 +14,9 @@ The rules follow the order a plan is built in:
 6. [What happens when life gets in the way?](#6-what-happens-when-life-gets-in-the-way)
 7. [What about uploaded and multisport plans?](#7-what-about-uploaded-and-multisport-plans)
 8. [What about indoor rowing?](#8-what-about-indoor-rowing)
-9. [Glossary](#glossary)
-10. [References](#references)
+9. [What about cycling?](#9-what-about-cycling)
+10. [Glossary](#glossary)
+11. [References](#references)
 
 ---
 
@@ -268,6 +269,57 @@ Rows export as .fit workouts with sport set to indoor rowing and split targets a
 
 ---
 
+## 9. What about cycling?
+
+Cycling plans use the same flow, phases, check-ins, strength, edits, and exports, with rides in place of runs. They're indoor-first: hard sessions are written for a trainer or indoor bike, and long rides are fine outdoors.
+
+### What does it ask you?
+
+- **Goal:** raise my FTP (no event), century or gran fondo, gravel event, time trial, or criterium or road race. For centuries and gravel events, about how many hours you expect to ride (2 to 8+); that sets how long the long rides get.
+- **Experience** (new, some structure, trains regularly), **recent hours per week**, and **longest recent ride**.
+- **Setup:** smart trainer, indoor bike that shows watts, power meter, heart rate only, or nothing. Every target lists watts (% FTP), heart rate (% threshold HR), effort out of 10, and cadence, so a plan works on any setup; the setup only decides which leads.
+- **FTP,** entered directly or from a test: 95% of a 20-minute test's average, 75% of a ramp test's best minute, or 90% of an 8-minute test. Optional **threshold heart rate** from a 30-minute solo effort (average of the last 20 minutes). No FTP? Targets show % FTP and effort until the first test.
+
+### How are targets set?
+
+Zones follow Coggan's power levels, with threshold-HR ranges from the same model:
+
+| Zone | % FTP | % threshold HR | Effort | Cadence |
+|---|---|---|---|---|
+| Recovery | 45–55 | under 68 | 1–2 | 85–95 |
+| Endurance | 60–72 | 69–83 | 3 | 85–95 |
+| Tempo | 76–87 | 84–90 | 5 | 85–95 |
+| Sweet spot | 88–94 | 89–94 | 6 | 85–95 |
+| Threshold | 95–100 | 95–100 | 7 | 90–100 |
+| VO2 max | 106–120 | (lags; go by power or feel) | 8–9 | 95–105 |
+| Anaerobic | 125–150 | (lags) | 9–10 | 100+ |
+
+- **Spin bikes** estimate watts from cadence and resistance, and riders report errors of 10–20%. Plans on those bikes say to set FTP with a test on the same bike and treat the numbers as relative.
+- **Heart rate** lags on short efforts, so intervals under about 3 minutes go by effort and cadence.
+
+### What fills each week?
+
+- **Volume is in time.** Plans start at your recent hours, with a floor of 2 (new), 3 (some structure), or 5 hours (regular), and build with the same ramp, cutback weeks, and 20% cap as running plans. Peaks, in hours a week (new / some / regular): FTP and time trial 3.5 / 5.5 / 8; crit 4 / 6 / 8.5; century and gravel 6.5 / 8 / 10, plus an hour for events of 6+ hours. Beginner century plans typically build from about 4 to 8 hours a week.
+- **Mostly easy.** One or two harder sessions a week (new riders get one). Time-crunched riders at 6–8 hours need no more than that. Polarized versus pyramidal is contested, so plans take the middle: mostly endurance, with sweet spot, threshold, and VO2 max work.
+- **One engine, specific finish.** Base and build raise FTP for every goal: sweet spot and tempo in base, threshold and VO2 max in build. The peak phase gets specific: time trials extend threshold time (2 × 20 min, 3 × 15 min); crits add repeated surges (sets of 30/30s, sprints); gravel adds long sweet spot and tempo, plus tempo in the last hour of long rides to train durability; centuries add long tempo and sweet spot, with fueling practice.
+- **Long rides** take a share of the week (40% on 3 days down to about 25% on 6, up to 55% for event plans), grow by about 15 minutes or 10% a week, whichever is more, from your longest recent ride, and top out at 2–3 hours for FTP, time-trial, and crit plans, or about 80% of your expected event time for centuries and gravel (at most 5–5.5 hours). Beginner century guidance is at least one 4-hour ride 2–3 weeks out.
+- **Other rides** are capped at 90 minutes and are never as long as the long ride. Every other week, endurance rides add a cadence drill (1 minute at 100–110 rpm every 10 minutes).
+- **Indoors or out:** hard workouts should be done indoors unless you have a route with no car traffic and few interruptions. Long rides are fine outdoors if you prefer; just ride safely.
+
+### Bike fit, strength, and fueling
+
+- **Bike fit is cycling's form.** Knee pain is the most common overuse injury in cyclists, with saddle height, saddle position, cadence, and foot position among the factors. Plans show an "Is your bike set up right?" card in weeks 1–2 and in Whole plan: saddle height for a 25–35 degree knee bend, the heel check, signs of too high or too low, one change at a time, and links to saddle-height guides.
+- **Strength matters more for riders than runners.** Road cycling doesn't build bone, and studies find low bone density in many long-time riders. Masters cyclists who lifted or did impact work lost less bone over 7 years. Strength uses the same templates as running (loaded leg work and jumps), never on the long-ride day or the day before it.
+- **Fueling:** 30–60 g of carbs an hour for rides of 1–2.5 hours, up to 90 g beyond that, practiced on long rides.
+
+### Tests, race week, and exports
+
+- Plans of 10+ weeks get a check-in test every ~8 weeks: the 20-minute FTP test with a power setup, or the 30-minute threshold HR test without. Enter any test type; it's converted to FTP. Plans with no event end with a test.
+- Race week: openers the day before (a short ride with 3 × 1 min at threshold and 2 sprints), rest two days before. The race guide covers a bike check, fueling, and pacing by goal (centuries start easy and keep climbs below threshold early; gravel rides sweet spot on climbs and saves efforts for the second half; time trials hold 95–100% FTP and no more than about 105% in the first 5 minutes; crits stay near the front and save their matches).
+- Exports: .zwo workouts with power as a share of FTP (Zwift, TrainingPeaks, and others use the FTP you set there), .fit workouts with watt or heart-rate targets for bike computers, and Intervals.icu events written in its workout syntax (% FTP and cadence), so Intervals.icu builds the structured workout from your own FTP there.
+
+---
+
 ## Glossary
 
 The app explains workout terms in plain words inside every plan (Whole plan → Running words). These are the terms used in this document.
@@ -313,6 +365,10 @@ The app explains workout terms in plain words inside every plan (Whole plan → 
 - **2k + 20:** a rowing target 20 seconds per 500 m slower than your 2,000 m split.
 - **UT2, UT1, AT, TR, AN:** rowing training zones, from easy (UT2) to short and fast (AN). See section 8.
 - **Damper and drag factor:** the rowing machine lever that sets how heavy each stroke feels, and the monitor's measurement of it. Neither sets how hard the workout is.
+- **FTP (cycling):** functional threshold power, roughly the most power you could hold for an hour.
+- **Sweet spot (cycling):** just under threshold, about 88–94% of FTP.
+- **Durability (cycling):** how much of your power you keep after hours of riding.
+- **Openers:** a short ride the day before a race with a few hard efforts.
 - **Paul's Law:** a rowing rule of thumb that your 500 m split slows about 5 seconds each time the distance doubles.
 
 ---
@@ -352,3 +408,16 @@ The app explains workout terms in plain words inside every plan (Whole plan → 
 - Strength for rowers: [British Rowing, strength training for masters rowers](https://plus.britishrowing.org/2025/01/27/strength-training-for-masters-rowers/); [British Rowing, sessions per week for club rowers](https://plus.britishrowing.org/?p=10644); [Rowing Stronger, how often rowers should lift](https://rowingstronger.substack.com/p/faq-how-often-should-rowers-strength)
 - Technique: [Concept2, indoor rowing technique](https://www.concept2.com/training/rowing-technique); [Concept2, common errors](https://www.concept2.com/training/improve-your-rowing-technique); [British Rowing technique](https://www.britishrowing.org/indoor-rowing/go-row-indoor/how-to-indoor-row/british-rowing-technique/); [Inside Indoor, how to indoor row](https://insideindoor.com/how-to/how-to-indoor-row/)
 - Rowing and bone: [Concept2, indoor rowing and bone health](https://www.concept2.com.au/files/pdf/us/training/training_indoor_rowing_and_osteoporosis.pdf); [non-weightbearing exercise and lumbar spine density in postmenopausal women](https://pure.psu.edu/en/publications/non-weightbearing-exercise-may-increase-lumbar-spine-bone-mineral/)
+
+### Cycling
+
+- Power zones: [Andrew Coggan, power training levels (TrainingPeaks)](https://www.trainingpeaks.com/learn/articles/power-training-levels/); [Garmin coaching guide, zones as % threshold power and HR](https://www.garmin.com/en-GB/blog/cycling-training-zones-guide/)
+- FTP tests: [CTS, 20-minute, 8-minute, and ramp tests](https://trainright.com/ftp-tests-how-to-perform-20-minute-8-minute-and-ramp-tests/); [Kolie Moore, the physiology of FTP and limits of the 20-minute test](https://www.trainingpeaks.com/blog/the-physiology-of-ftp-and-new-testing-protocols/); [Cyclingnews, 95% of 20-minute power](https://www.cyclingnews.com/features/understanding-ftp-and-how-to-perform-your-own-test-indoors)
+- Threshold heart rate: [30-minute field test (Active.com)](https://www.active.com/cycling/articles/cyclists-how-to-do-your-own-performance-testing); [Joe Friel's quick guide to setting zones](https://www.trainingpeaks.com/learn/articles/joe-friel-s-quick-guide-to-setting-zones/)
+- Spin-bike power: [Slowtwitch forum, Peloton calibration reports](https://forum.slowtwitch.com/t/peloton-calibration/799613)
+- Intensity mix: [Rouvy, polarized vs pyramidal vs sweet spot](https://rouvy.com/blog/polarized-training-cycling); [BikeRadar, polarised training for time-crunched cyclists](https://www.bikeradar.com/advice/fitness-and-training/polarised-cycling-training)
+- Volume and long rides: [TrainingPeaks, best century plans](https://www.trainingpeaks.com/blog/best-cycling-training-plans-for-centuries-and-grand-fondos/); [Performance Bike, training for your first century](https://performancebike.com/training-for-your-first-century/cp1403); [TrainingPeaks, safe CTL ramp rates](https://www.trainingpeaks.com/blog/track-triathlon-training-trainingpeaks)
+- Goal-specific work: [TrainerRoad, 40k TT specialty](https://www.trainerroad.com/blog/specialty-blocks-40k-tt/); [TrainingPeaks, criterium training](https://trainingpeaks.com/blog/youre-training-too-hard-for-criteriums-heres-why); [FasCat, race-specific intervals](https://fascatcoaching.com/tips/race-specific-cycling-intervals); [FasCat, gravel training](https://fascatcoaching.com/tips/gravel-training/); [Rouvy, how to train for gravel](https://rouvy.com/en/blog/how-to-train-for-gravel)
+- Bike fit and knee pain: [Bini and Flores-Bini, systematic review](https://pmc.ncbi.nlm.nih.gov/articles/PMC5973630); [biomechanics and knee injury risk, systematic review](https://pmc.ncbi.nlm.nih.gov/articles/PMC5717478); [Cycling Weekly, saddle height guide](https://www.cyclingweekly.com/fitness/bike-fit/set-saddle-height-how-to-25379); [BikeRadar, saddle height](https://www.bikeradar.com/advice/fitness-and-training/how-to-get-your-seat-height-right); [Cycling UK, saddle height video](https://www.cyclinguk.org/article/video-guide-how-set-correct-saddle-height)
+- Bone: [Olmedillas et al., cycling and bone health, systematic review (BMC Medicine 2012)](https://pubmed.ncbi.nlm.nih.gov/23256921/); [Nichols and Rauh, 7-year changes in masters cyclists (JSCR 2011)](https://pubmed.ncbi.nlm.nih.gov/20581701/)
+- Fueling: [University of Utah Health, cycling nutrition](https://healthcare.utah.edu/healthfeed/2026/05/cycling-eating-endurance); [CTS, what to eat on rides of any length](https://trainright.com/what-to-eat-and-drink-during-bike-rides-of-any-length/)

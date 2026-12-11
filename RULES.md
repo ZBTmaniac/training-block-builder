@@ -170,6 +170,15 @@ New runners get easier versions of the quality days. When marathon long runs car
 - After a move, back-to-back hard days and strength the day before the long run are flagged.
 - Changes are saved by date and carry into calendar, Excel, watch files, and Intervals.icu.
 
+### Doing a session as another sport
+
+- Any easy, long, or workout day (not a race, test, or check-in) can be done as a run, ride, or row instead, for injury, weather, travel, or a broken machine. The plan carries on as written afterward.
+- **Easy and long days** keep the effort and change the time. A ride takes about 1.5 times as long as the run or row it replaces, which usually works out to 3 to 4 times the distance; runs and rows swap minute for minute; a ride becomes a run or row about two-thirds as long. Into a sport you may not be used to, easy days stop at 60 minutes of running or 45 of rowing, and long days at 90 and 60.
+- **Workouts** keep their shape and effort by time: the same warm-up, the same number of reps and rests at the same effort out of 10. Distance reps are converted to time at your planned pace. Into running or rowing, reps are dropped until the session fits those same limits.
+- Targets are effort and breathing, not pace, power, or heart rate, because those don't carry across sports (heart rate usually runs lower on a bike at the same effort). Swapped days get no watch file.
+- Cautions: rowing needs the stroke first (with links to Concept2's technique pages) and is hard on your back without it; running adds impact, so anyone not running lately keeps it short and easy or mixes in walking; hard rides go indoors or on a traffic-free route.
+- **How much is too much:** when more than half of a week's sessions are swapped, or swaps run four weeks in a row, the swapped days are flagged. Research supports replacing 20 to 50% of running with cycling for a few weeks with no clear loss in VO2 max or race times, but not swapping everything, and not for months, because running economy and your legs' tolerance for impact come only from running.
+
 ### After the race
 
 - Enter your finish time and it becomes your new benchmark.
@@ -228,6 +237,9 @@ Rowing plans use the same flow, phases, check-ins, strength, edits, and exports 
 - Offsets scale with your split (a 2:30 split gets offsets 25% larger), so each zone stays the same share of your speed.
 - Race pace for your goal distance comes from Paul's Law, with a stroke-rate range for each: 30–34 spm (1,000 m), 28–32 (2,000 m), 24–28 (5,000 m), 22–26 (half), and 20–24 (marathon).
 - Every target shows watts next to the split. On air rowers like the Concept2, watts come straight from the split (watts = 2.80 ÷ (seconds per meter)³), so they're the same target in different units. Other machines may calculate watts differently.
+- **Heart rate (optional):** with a max heart rate, easy and steady targets add a heart-rate range: UT2 60–70%, UT1 70–80%, and AT 80–85% of max, in line with Concept2's max-HR-based zones and common masters rowing guidance. Short, hard pieces (TR, AN, race pace) don't get one, because heart rate lags on them.
+- **No age-based max.** Formulas like 220 − age or Tanaka's 208 − 0.7 × age are population averages that miss by about 11 to 12 beats for a typical person, enough to put an easy row in the wrong zone. The max comes only from a number you've actually seen, or from the highest heart rate you enter on a check-in test (labeled as such; your true max may be a few beats higher, which keeps easy rows easy).
+- **Without a max, the talk test.** Easy rows say "you can talk in full sentences," steady rows "short phrases," and threshold "only a few words at a time." The point where talking first gets hard lines up closely with the ventilatory threshold on both treadmills and bikes, and the talk test holds up as a way to set training intensity. It needs no equipment and no all-out test.
 - Every target shows a stroke rate. Heart rate lags on short pieces, and stroke rate is how rowers keep easy rows easy. Without a benchmark, targets are effort plus stroke rate.
 
 ### What fills each week?
@@ -419,6 +431,8 @@ The app explains workout terms in plain words inside every plan (Whole plan → 
 - Damper and drag factor: [Concept2, Damper Setting 101](https://concept2.com/training/articles/damper-setting); [Concept2, What damper setting should I use?](https://concept2.com/blog/what-damper-setting-should-i-use)
 - Low back pain: [Wilson et al., "Ergometer training volume and previous injury predict back pain in rowing," BJSM (2014)](https://bjsm.bmj.com/content/48/21/1534); [Ng et al., prevalence and incidence in international rowers, BJSM (2015)](https://pubmed.ncbi.nlm.nih.gov/25645115/); [Athy et al., scoping review, IJSPT (2023)](https://pmc.ncbi.nlm.nih.gov/articles/PMC9897042/); [Ze et al., systematic review and meta-analysis, BMC Sports Science, Medicine and Rehabilitation (2025)](https://doaj.org/article/7ee9ecf9850d4490ba8f49c2112eccd7); [rowing biomechanics and back pain, systematic review](https://spiral.imperial.ac.uk/entities/publication/931bb764-59d6-4c80-aad7-684dd8486972)
 - Strength for rowers: [British Rowing, strength training for masters rowers](https://plus.britishrowing.org/2025/01/27/strength-training-for-masters-rowers/); [British Rowing, sessions per week for club rowers](https://plus.britishrowing.org/?p=10644); [Rowing Stronger, how often rowers should lift](https://rowingstronger.substack.com/p/faq-how-often-should-rowers-strength)
+- Heart rate: [Concept2, heart rate training with your erg](https://www.concept2.com/blog/heart-rate-training-with-your-concept2-erg); [Faster Masters Rowing, UT2, threshold, and VO2 max zones](https://fastermastersrowing.com/masters-rowing-training-basics/); why there's no age formula: [Tanaka, Monahan, and Seals, age-predicted maximal heart rate revisited, JACC (2001)](https://pubmed.ncbi.nlm.nih.gov/11153730/) and [the error of max-HR prediction equations (PMC3935487)](https://pmc.ncbi.nlm.nih.gov/articles/PMC3935487/)
+- Talk test: [Persinger et al., consistency of the talk test for exercise prescription, MSSE (2004)](https://paulogentil.com/pdf/Consistency%20of%20the%20talk%20test%20for%20exercise%20prescription.pdf); [the talk test and the ventilatory and lactate thresholds, J Sports Sci (2011)](https://pubmed.ncbi.nlm.nih.gov/21774751/); [the talk test and ventilatory thresholds in well-trained cyclists, JSCR (2013)](https://pubmed.ncbi.nlm.nih.gov/23007491/); [evidence that the talk test can regulate exercise intensity, JSCR (2015)](https://pubmed.ncbi.nlm.nih.gov/25536539/)
 - Technique: [Concept2, indoor rowing technique](https://www.concept2.com/training/rowing-technique); [Concept2, common errors](https://www.concept2.com/training/improve-your-rowing-technique); [British Rowing technique](https://www.britishrowing.org/indoor-rowing/go-row-indoor/how-to-indoor-row/british-rowing-technique/); [Inside Indoor, how to indoor row](https://insideindoor.com/how-to/how-to-indoor-row/)
 - Rowing and bone: [Concept2, indoor rowing and bone health](https://www.concept2.com.au/files/pdf/us/training/training_indoor_rowing_and_osteoporosis.pdf); [non-weightbearing exercise and lumbar spine density in postmenopausal women](https://pure.psu.edu/en/publications/non-weightbearing-exercise-may-increase-lumbar-spine-bone-mineral/)
 
@@ -443,3 +457,10 @@ The app explains workout terms in plain words inside every plan (Whole plan → 
 - [Doering et al., post-exercise protein for masters endurance athletes, IJSNEM (2016)](https://pubmed.ncbi.nlm.nih.gov/26402439/)
 - [Suominen et al., strength and sprint training counteracts bone aging, 10-year follow-up, JBMR Plus (2021)](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8260815/)
 - [McKean et al., musculoskeletal injury in masters runners, Clin J Sport Med (2006)](https://pubmed.ncbi.nlm.nih.gov/16603885/)
+
+### Cross-sport swaps
+
+- [cycling vs running training for running fitness and performance, systematic review and meta-analysis, Frontiers in Sports and Active Living (2026)](https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2026.1843803/full)
+- [Mutton et al., run vs combined cycle/run training on VO2 max and running performance, MSSE (1993)](https://coachsci.sdsu.edu/csa/vol11/mutton.htm)
+- [transfer of training effects between cycling, running, and swimming, Sports Med (1994)](https://pubmed.ncbi.nlm.nih.gov/7871294/)
+- How much time to ride in place of a run: [Rouvy, does cycling help with running](https://rouvy.com/blog/does-cycling-help-with-running); limits of the research: [Roadman Cycling, can cycling replace a long run](https://roadmancycling.com/blog/cycling-replace-long-run-marathon)

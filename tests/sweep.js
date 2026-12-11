@@ -74,6 +74,32 @@
       timeline: D === 'RFit' ? 'length' : tl, weeks: wks, raceDate: raceOn(wks), rowBenchKind: bench ? 'race' : 'none', rowBenchDist: bench ? bench[0] : '2,000 m',
       rowBenchTime: bench ? {h: '', m: bench[1], s: bench[2]} : {h: '', m: '', s: ''}});
 
+  // Rowing with a max heart rate, with and without a benchmark
+  for (const D of ['R2k', 'RHalf', 'RFit'])
+  for (const bench of [null, ['5,000 m', '22', '00']])
+  for (const days of [3, 4])
+    check('row', `HR180 ${D} ${bench ? '5k 22:00' : 'nobench'} ${days}d length12`, {sport: 'row', distance: D, rowExp: 'some', rowVolume: '120', rowBack: 'no', days, rowMaxHr: '180',
+      timeline: 'length', weeks: 12, rowBenchKind: bench ? 'race' : 'none', rowBenchDist: bench ? bench[0] : '2,000 m', rowBenchTime: bench ? {h: '', m: bench[1], s: bench[2]} : {h: '', m: '', s: ''}});
+
+  // Cross-sport swaps: every swappable day in weeks 2 and 5 done as each other sport
+  const swapAll = (to, weeks) => { const x = {}; const p0 = applyEdits(buildPlanAll()); P = p0;
+    weeks.forEach(w => p0.weeks[w] && p0.weeks[w].days.forEach(d => { if (canXS(d) && srcSport(d) !== to) x[iso(d.date)] = to; })); return x; };
+  for (const [sport, setup] of [['run', {distance: 'Half', experience: 'some', volume: '20', benchKind: 'race', benchDist: '5K', benchTime: {h: '', m: '24', s: '00'}, goalTime: {h: '', m: '', s: ''}, lthr: '170', canRun: ''}],
+    ['row', {distance: 'R5k', rowExp: 'some', rowVolume: '120', rowBack: 'no', rowBenchKind: 'race', rowBenchDist: '2,000 m', rowBenchTime: {h: '', m: '8', s: '30'}}],
+    ['bike', {distance: 'BGravel', bikeExp: 'some', bikeVolume: '5', bikeLong: '2', bikeGear: 'trainer', bikeFtpSrc: 'known', bikeFtpVal: '230', bikeLthr: '', bikeEventHrs: 5}]])
+  for (const to of ['Run', 'Ride', 'Row']){
+    if ({run: 'Run', row: 'Row', bike: 'Ride'}[sport] === to) continue;
+    const base = Object.assign({sport, units: 'mi', days: 5, timeline: 'length', weeks: 12, startDate: START, longDay: 'Sat', qualityDay: 'Tue', strength: 2, equipment: 'db', checkins: [], swaps: [], eased: []}, setup);
+    for (const k in A) delete A[k]; Object.assign(A, JSON.parse(JSON.stringify(DEFAULTS)), JSON.parse(JSON.stringify(base)));
+    const xs = swapAll(to, [1, 4]);
+    if (!Object.keys(xs).length) add(`${sport}: nothing could be swapped to ${to}`, sport);
+    check(sport, `swaps to ${to} weeks 2 and 5`, Object.assign({}, base, {xsport: xs}));
+    const W = P.weeks[1];
+    if (!W.days.some(d => d.swappedTo === to)) add(`${sport}: swaps to ${to} not applied`, sport);
+    if (!W.days.some(d => d.swappedTo && d.warn)) add(`${sport}: no warning when most of a week is swapped`, `${sport} to ${to}`);
+    if (W.days.some(d => d.swappedTo && (d.struct || d.miles))) add(`${sport}: swapped day kept watch steps or miles`, `${sport} to ${to}`);
+  }
+
   // Cycling
   for (const D of ['BFit', 'BLong', 'BGravel', 'BTT', 'BCrit'])
   for (const lvl of ['new', 'some', 'regular'])

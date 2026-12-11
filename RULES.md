@@ -170,6 +170,13 @@ New runners get easier versions of the quality days. When marathon long runs car
 - After a move, back-to-back hard days and strength the day before the long run are flagged.
 - Changes are saved by date and carry into calendar, Excel, watch files, and Intervals.icu.
 
+### Days you can't train
+
+- Add dates you're away during setup (on "When is it?") or any time from the plan. Each range can be up to 60 days.
+- Sessions on those days drop out and aren't made up later, the same rule as missed training: one good week beats one crammed week.
+- If the long session falls on an away day, it moves to the nearest open day that same week, but only to a day with no hard session on either side. If no day fits, it's skipped. Two hard days in a row cost more than one missed long session.
+- Race day never moves. If it's inside your away dates, it stays and is flagged.
+
 ### Doing a session as another sport
 
 - Any easy, long, or workout day (not a race, test, or check-in) can be done as a run, ride, or row instead, for injury, weather, travel, or a broken machine. The plan carries on as written afterward.
@@ -345,6 +352,30 @@ Every sport offers an optional masters version for ages 50 and up. It's off unle
 
 ---
 
+## 11. What about duathlon?
+
+Duathlon (run, bike, run) is the only multisport option. The plans follow the structure of free, published duathlon plans and guides rather than our own coaching choices. Where a source is a paid plan, we used only its public description (sessions per week, weekly hours, and who it's for), not its workouts.
+
+### What does it ask you?
+
+- **Distance:** sprint (about 5 km run, 20 km bike, 2.5 km run) or standard (about 10 km, 40 km, 5 km). Longer duathlons aren't offered.
+- **Level:** beginner, intermediate, or advanced, described by the entry requirements published plans list: beginner plans assume you can ride 40–50 minutes and run 30–40; intermediate plans start from riding an hour; advanced plans ask for a year of racing and 6–8 weeks of consistent training.
+- **The minimum:** can you run 30 minutes and ride 45 minutes, each without stopping? If not, the app points you to a running plan (which starts with run-walk) or a cycling plan first. It doesn't build a duathlon plan from zero.
+- A running result for paces, your bike setup and FTP for ride targets, training days (4 to 6), long ride day, and hard run day.
+
+### What fills each week?
+
+- About three runs and two or three rides, with at least one rest day. That matches published plans: three rides and three runs, or three rides and four runs counting bricks, with one or two days off.
+- **Hard run:** hills and fartlek in the base phase, then reps at 10K effort (220 Triathlon's 1 km repeats with a short jog), then race-specific work: short sharp reps for sprint, tempo reps for standard. Kept to about 75 minutes.
+- **Hard ride:** tempo with short threshold surges in the base phase (220's 3 × [12 min moderate, 3 min vigorous]).
+- **Bricks:** from the build phase, the hard ride becomes a brick once a week: a ride straight into a run. Beginners do a tempo ride and a short, controlled run off the bike; others do threshold work into a run at race effort; the peak phase uses brick repeats (220's 10 minutes on the bike and 6 minutes running, several rounds).
+- **Race rehearsal:** in the peak phase the long ride becomes the whole run, bike, run sequence at a controlled race effort, every other week (once for beginners). Plans without a race finish with a practice duathlon.
+- **Long ride:** easy endurance, building from your longest recent ride and capped by distance and level.
+- **Runs grow slowly:** the longest run starts at the entry point for your level (30, 45, or 55 minutes) and grows about 5 minutes a week, up to 60 minutes for sprint and 80 for standard. Riding carries more of the early volume.
+- **Pacing:** run 1 is hard but sustainable (about 8 out of 10 for sprint, 7 for standard); the bike is ridden so you can still run (threshold for sprint, sweet spot for standard); the first 500–800 m of run 2 always feel awkward.
+- Weekly volume uses the same step-up ramp as the other sports, with cutback weeks and a short taper. Day before the race: openers, a short ride with two 3-minute efforts.
+- Watch files cover single-sport days with the right sport; bricks, rehearsals, and race day are text only.
+
 ## Glossary
 
 The app explains workout terms in plain words inside every plan (Whole plan → Running words). These are the terms used in this document.
@@ -464,3 +495,10 @@ The app explains workout terms in plain words inside every plan (Whole plan → 
 - [Mutton et al., run vs combined cycle/run training on VO2 max and running performance, MSSE (1993)](https://coachsci.sdsu.edu/csa/vol11/mutton.htm)
 - [transfer of training effects between cycling, running, and swimming, Sports Med (1994)](https://pubmed.ncbi.nlm.nih.gov/7871294/)
 - How much time to ride in place of a run: [Rouvy, does cycling help with running](https://rouvy.com/blog/does-cycling-help-with-running); limits of the research: [Roadman Cycling, can cycling replace a long run](https://roadmancycling.com/blog/cycling-replace-long-run-marathon)
+
+### Duathlon
+
+- [220 Triathlon, free 8-week duathlon training plan](https://www.220triathlon.com/training/training-plans/free-8-week-duathlon-training-plan) and [the plan PDF](https://www.220triathlon.com/wp-content/uploads/sites/4/2025/08/220_Trainingplan_18_8WeekDuathlon.pdf)
+- [220 Triathlon, how to train for a duathlon: sample week and first-run pacing](https://220triathlon.com/?p=6083); [12-step guide to mastering duathlon](https://www.220triathlon.com/training/12-step-guide-to-mastering-duathlon/)
+- Session counts, hours, and entry requirements from published plan descriptions: [beginner sprint duathlon (3 bike, 4 run including bricks, 2 rest days; ride 40–50 and run 30–40 minutes to start)](https://www.trainingpeaks.com/training-plans/other/duathlon/tp-580079/beginner-sprint-duathlon-22-week-plan-free-coach-email-access-hr-based-reusable-with-sc); [intermediate standard duathlon (3 rides, 3 runs, a day off; ride an hour to start)](https://www.trainingpeaks.com/training-plans/other/duathlon/tp-155268/myprocoach-intermediate-duathlon-10-40-5km-5-8-hrs-wk-free-email-access-to-coach); [advanced standard duathlon (a year of racing, 6–8 weeks of consistent training)](https://www.trainingpeaks.com/training-plans/other/duathlon/tp-636/duathlon-10k-40k-5k-intermediate-plan-8-10-hrs-wk); [beginner standard duathlon (3–4 rides and 3–4 runs a week)](https://www.trainingpeaks.com/training-plans/other/duathlon/tp-396395/beginner-8-weeks-duathlon-standard-3-6-hours-per-week)
+- Bricks: [USA Triathlon, bike-run brick training](https://usatriathlon.org/member-resources/bike-run-brick-training); [TrainingPeaks, using brick workouts](https://trainingpeaks.com/blog/using-brick-workouts-in-triathlon-training)

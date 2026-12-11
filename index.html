@@ -221,7 +221,7 @@ details.day summary::-webkit-details-marker{display:none}
 </div></nav>
 
 <script>
-const APP_VERSION = '0.17.0';   // shown in the plan view; bump with each release
+const APP_VERSION = '0.18.0';   // shown in the plan view; bump with each release
 // ---------- state ----------
 const KEY = 'tbb-answers-v1';
 const DEFAULTS = {
@@ -233,8 +233,8 @@ const DEFAULTS = {
   expert:false, ackTough:false,
   lthr:'', lthrSource:'test', effort:'pace',
   mode:'gen', custom:null,
-  sport:'run', age:'', masters:null, bikeExp:null, bikeVolume:'', bikeLong:'', bikeGear:null, bikeFtpSrc:'known', bikeFtpVal:'', bikeLthr:'', bikeEventHrs:null, rowExp:null, rowVolume:'', rowBack:null, rowBenchKind:'race', rowBenchDist:'2,000 m', rowBenchTime:{h:'',m:'',s:''}, rowMaxHr:'',
-  heat:'', heatVsTraining:'', canRun:'', rwRepeats:[], glossaryOk:false, tuneStyle:'steady', tuneCap:70, tuneOpen:false, swaps:[], eased:[], xsport:{}, checkins:[], raceResult:null, palette:'std'
+  sport:'run', age:'', masters:null, bikeExp:null, bikeVolume:'', bikeLong:'', bikeGear:null, bikeFtpSrc:'known', bikeFtpVal:'', bikeLthr:'', bikeEventHrs:null, rowExp:null, rowVolume:'', rowBack:null, rowBenchKind:'race', rowBenchDist:'2,000 m', rowBenchTime:{h:'',m:'',s:''}, rowMaxHr:'', multiType:null, duExp:null, duCan:null, duVolume:'', duLong:'',
+  heat:'', heatVsTraining:'', canRun:'', rwRepeats:[], glossaryOk:false, tuneStyle:'steady', tuneCap:70, tuneOpen:false, swaps:[], eased:[], xsport:{}, away:[], checkins:[], raceResult:null, palette:'std'
 };
 let A = load();
 let idx = 0;
@@ -281,7 +281,7 @@ const SCREENS = [
   {
     title:'What are you training for?',
     lead:'Pick a sport and a goal. You can build another plan any time.',
-    render: () => choices('sport', [{v:'run', label:'Running'}, {v:'bike', label:'Cycling', sub:'Indoors first'}, {v:'row', label:'Indoor rowing', sub:'Rowing machine'}], 'two') + '<div style="margin-top:12px"></div>' + (isBike() ? choices('distance', [
+    render: () => choices('sport', [{v:'run', label:'Running'}, {v:'bike', label:'Cycling', sub:'Indoors first'}, {v:'row', label:'Indoor rowing', sub:'Rowing machine'}, {v:'multi', label:'Multisport', sub:'Duathlon: run, bike, run'}], 'two') + '<div style="margin-top:12px"></div>' + (isDu() ? duGoalHTML() : isBike() ? choices('distance', [
       {v:'BFit', label:'Raise my FTP', sub:'No event, a bigger engine'}, {v:'BLong', label:'Century or gran fondo', sub:'Long and steady'},
       {v:'BGravel', label:'Gravel event', sub:'Long, with sustained efforts'}, {v:'BTT', label:'Time trial', sub:'Up to about an hour'},
       {v:'BCrit', label:'Crit or road race', sub:'Repeated surges'}
@@ -298,12 +298,12 @@ const SCREENS = [
       <div class="card"><h3>Moving to a new phone or browser?</h3>
       <p class="sub">Restore the backup file you saved from this app and pick up where you left off.</p>
       <button type="button" class="choice" data-restore="1"><b>Restore from a backup</b><span>A .json file saved from Training Block Builder</span></button></div>`,
-    check: () => !A.distance ? (isBike() ? 'Pick a goal to continue.' : 'Pick a distance to continue.') : isBike() && BIKE_D[A.distance].event && !A.bikeEventHrs ? 'Pick about how long your event will take.' : ''
+    check: () => isDu() && !A.multiType ? 'Pick a type of multisport.' : isDu() && !DU_D[A.distance] ? 'Pick a distance to continue.' : !A.distance ? (isBike() ? 'Pick a goal to continue.' : 'Pick a distance to continue.') : isBike() && BIKE_D[A.distance].event && !A.bikeEventHrs ? 'Pick about how long your event will take.' : ''
   },
   {
     title:'Where are you starting?',
     lead:'This sets your starting volume. Plans build from where you are now, not where you want to be.',
-    render: () => isBike() ? bikeStartHTML() : isRow() ? rowStartHTML() : `
+    render: () => isDu() ? duStartHTML() : isBike() ? bikeStartHTML() : isRow() ? rowStartHTML() : `
       <div class="card"><h3>Running experience</h3>
       ${choices('experience', [
         {v:'new', label:'New to running', sub:'Little or no regular running yet'},
@@ -323,6 +323,7 @@ const SCREENS = [
           <p class="quiet" style="margin:8px 0 0">Walk briskly for 5 minutes to warm up. Then run at a pace where you could still talk, and stop when you need to walk. The time on your watch is your answer. No need to push: this is about where to start, not a test you can fail.</p></details>
       </div>` : ''}`,
     check: () => {
+      if (isDu()) return duStartCheck();
       if (isBike()) return bikeStartCheck();
       if (isRow()) return rowStartCheck();
       if (!A.experience) return 'Pick your experience level.';
@@ -342,7 +343,7 @@ const SCREENS = [
         ${A.timeline==='race'
           ? `<label class="field">Race date <input type="date" data-field="raceDate" value="${esc(A.raceDate)}"></label>`
           : `<label class="field">Weeks <select data-field="weeks">${[6,8,10,12,14,16,18,20].map(w=>`<option ${+A.weeks===w?'selected':''}>${w}</option>`).join('')}</select></label>`}
-      </div>${timelineNote()}</div>${A.timeline === 'race' && !isMins() ? heatCard() : ''}`; },
+      </div>${timelineNote()}</div>${A.timeline === 'race' && !isMins() ? heatCard() : ''}<div class="card" data-awaybox>${awayCardHTML(false)}</div>`; },
     check: () => {
       if (!A.startDate) return 'Pick a start date.';
       if (A.timeline==='race'){
@@ -357,8 +358,8 @@ const SCREENS = [
   },
   {
     title:'How fast are you now?',
-    get lead(){ return isBike() ? 'Your setup and a recent test set your targets. No test yet? Skip it; the plan starts with one. Plans of 10+ weeks include check-ins that update them.' : isRow() ? 'A recent result on the rowing machine sets your target splits. Plans of 10+ weeks include check-in tests that update them.' : 'A recent result sets your training paces. No recent race? Use a time you think you could run today. Plans of 10+ weeks include check-ins that update it.'; },
-    render: () => isBike() ? bikeBenchHTML() : isRow() ? rowBenchHTML() : `
+    get lead(){ return isDu() ? 'A recent run and your bike setup set your targets. No result yet? Skip it and train by effort.' : isBike() ? 'Your setup and a recent test set your targets. No test yet? Skip it; the plan starts with one. Plans of 10+ weeks include check-ins that update them.' : isRow() ? 'A recent result on the rowing machine sets your target splits. Plans of 10+ weeks include check-in tests that update them.' : 'A recent result sets your training paces. No recent race? Use a time you think you could run today. Plans of 10+ weeks include check-ins that update it.'; },
+    render: () => isDu() ? duBenchHTML() : isBike() ? bikeBenchHTML() : isRow() ? rowBenchHTML() : `
       <div class="card"><h3>Your benchmark</h3>
       ${choices('benchKind', [{v:'race',label:'Recent result',sub:'Race or time trial'},{v:'aspire',label:'Best guess',sub:'Labeled aspirational'},{v:'none',label:'Skip',sub:'Train by feel'}])}
       ${A.benchKind!=='none' ? `<div style="margin-top:8px">
@@ -378,6 +379,7 @@ const SCREENS = [
         <h3 style="margin-top:14px">Show effort as</h3>${choices('effort', [{v:'pace',label:'Pace'},{v:'hr',label:'Heart rate'}], 'two')}` : ''}
       </div>`,
     check: () => {
+      if (isDu()) return duBenchCheck();
       if (isBike()) return bikeBenchCheck();
       if (isRow()) return rowBenchCheck();
       if (A.lthr !== '' && (isNaN(+A.lthr) || (!A.expert && (+A.lthr < 120 || +A.lthr > 210)))) return 'Threshold HR is usually between 120 and 210 bpm. Check the number, or leave it blank.';
@@ -391,15 +393,15 @@ const SCREENS = [
   },
   {
     title:'How many days a week?',
-    get lead(){ return isBike() ? 'Count riding days only. 4 or 5 works well for most goals.' : isRow() ? 'Count rowing days only. Most rowing plans use 3 or 4.' : 'Count running days only. We recommend 4 to 6.'; },
+    get lead(){ return isDu() ? 'Count training days. Each day has one session, and a brick (a ride straight into a run) counts as one. Published duathlon plans use 4 to 6.' : isBike() ? 'Count riding days only. 4 or 5 works well for most goals.' : isRow() ? 'Count rowing days only. Most rowing plans use 3 or 4.' : 'Count running days only. We recommend 4 to 6.'; },
     render: () => isMins() ? `
-      <div class="card">${choices('days', (A.expert ? [1,2,3,4,5,6,7] : isBike() ? [3,4,5,6] : [3,4,5]).map(n => ({v:n, label:String(n)})), 'row')}
+      <div class="card">${choices('days', (A.expert ? [1,2,3,4,5,6,7] : isDu() ? [4,5,6] : isBike() ? [3,4,5,6] : [3,4,5]).map(n => ({v:n, label:String(n)})), 'row')}
       ${+A.days===3 && ['RHalf','RFull'].includes(A.distance) ? `<p class="flag"><b>Heads up:</b> Concept2's half and full marathon plans use 4 sessions a week. On 3, the long row carries more of the load. You can still go with 3.</p>` : ''}
       </div>
       <div class="card"><h3>Your week</h3>
       <label class="field">Long ${SW()} day ${daySelect('longDay')}</label>
-      <label class="field">Hard workout day ${daySelect('qualityDay')}</label>
-      <p class="quiet" style="margin:8px 0 0">Keep your hard workout at least a day away from the long ${SW()} so you're fresh for both.${isBike() ? ' Long rides often fit the weekend best.' : ''}</p></div>` : `
+      <label class="field">Hard ${isDu() ? 'run' : 'workout'} day ${daySelect('qualityDay')}</label>
+      <p class="quiet" style="margin:8px 0 0">Keep your hard ${isDu() ? 'run' : 'workout'} at least a day away from the long ${SW()} so you're fresh for both.${isBike() || isDu() ? ' Long rides often fit the weekend best.' : ''}${isDu() ? ' The hard ride, which becomes a brick later in the plan, goes as far from both as your week allows.' : ''}</p></div>` : `
       <div class="card">${choices('days', (A.expert ? [1,2,3,4,5,6,7] : [3,4,5,6]).map(n => ({v:n, label:String(n)})), 'row')}
       ${+A.days===3 ? `<p class="flag"><b>Heads up:</b> on 3 days, the long run carries a big share of the week, which is hard on bones and tendons. A 4th short, easy run helps a lot. You can still go with 3.</p>` : ''}
       </div>
@@ -505,6 +507,20 @@ function strengthNote(){
   return '';
 }
 function reviewRows(){
+  if (isDu()){
+    const when = A.timeline==='race' ? `Race ${A.raceDate} (${weeksBetween(A.startDate,A.raceDate)} wks)` : `${A.weeks} weeks`;
+    const eq = {bw:'Bodyweight', db:'Dumbbells / kettlebells', bb:'Barbell / gym'}[A.equipment];
+    const f = bikeFTP();
+    return [
+      ['Sport', 'Duathlon', 0], ['Distance', distLabel(), 0],
+      ['Level', DU_LVL[A.duExp], 1], ['Weekly training', `${A.duVolume} h`, 1], ['Longest recent ride', A.duLong ? `${A.duLong} h` : 'Not given', 1],
+      ['Timeline', when, 2], ['Start', A.startDate, 2],
+      ['Running benchmark', A.benchKind==='none' ? 'Skipped' : `${A.benchDist} ${fmtTime(A.benchTime)}${A.benchKind==='aspire'?' (aspirational)':''}`, 3],
+      ['Bike setup', BIKE_GEAR[A.bikeGear], 3], ['FTP', f ? `${f} W` : hasPower() ? 'Not given yet' : 'Not used', 3],
+      ['Training days', `${A.days} per week`, 4], ['Long ride / hard run', `${A.longDay} / ${A.qualityDay}`, 4],
+      ['Strength', +A.strength ? `${A.strength}× per week, ${eq}` : 'None', 5]
+    ];
+  }
   if (isBike()){
     const when = A.timeline==='race' && A.distance !== 'BFit' ? `Race ${A.raceDate} (${weeksBetween(A.startDate,A.raceDate)} wks)` : `${A.weeks} weeks`;
     const eq = {bw:'Bodyweight', db:'Dumbbells / kettlebells', bb:'Barbell / gym'}[A.equipment];
@@ -579,6 +595,10 @@ $('screen').addEventListener('click', e => {
     A.ackTough = false; save(); rerender(); return;
   }
   if (uploadMode){ uploadClick(e); return; }
+  const ab = e.target.closest('[data-awaybox]');
+  if (ab && awayClick(e, ab)){ save(); rerender(); return; }
+  const dsw = e.target.closest('[data-duswitch]');
+  if (dsw){ A.sport = dsw.dataset.duswitch; A.distance = null; A.duCan = null; idx = 0; save(); render(); window.scrollTo(0,0); return; }
   if (e.target.closest('[data-upload]')){ showUpload(); return; }
   if (e.target.closest('[data-restore]')){ pickRestore(); return; }
   if (ackMode){ ackClick(e); return; }
@@ -601,7 +621,7 @@ $('screen').addEventListener('input', e => {
   if (t.dataset.field){ A[t.dataset.field] = t.value; A.ackTough = false; save(); }
   if (t.id === 'ackbox'){ $('next').disabled = !t.checked; return; }
   if (t.dataset.time){ t.value = t.value.replace(/\D/g,''); A[t.dataset.time] = Object.assign({}, A[t.dataset.time], {[t.dataset.part]: t.value}); save(); }
-  if ($('goallive') && (t.dataset.time || t.dataset.field === 'benchDist' || t.dataset.field === 'rowBenchDist' || t.dataset.field === 'bikeFtpVal' || t.dataset.field === 'bikeFtpSrc')) $('goallive').innerHTML = isBike() ? bikeBenchLive() : isRow() ? rowBenchLive() : goalLive();
+  if ($('goallive') && (t.dataset.time || t.dataset.field === 'benchDist' || t.dataset.field === 'rowBenchDist' || t.dataset.field === 'bikeFtpVal' || t.dataset.field === 'bikeFtpSrc')) $('goallive').innerHTML = isBike() || isDu() ? bikeBenchLive() : isRow() ? rowBenchLive() : goalLive();
   $('err').textContent = '';
 });
 $('screen').addEventListener('change', e => {
@@ -853,7 +873,7 @@ function lastCheck(test = () => true){
   return c[0] || null;
 }
 function benchT5k(){
-  if (isMins()) return null;
+  if (isMins() && !isDu()) return null;
   const ck = lastCheck(c => c.t5k);
   if (ck) return ck.t5k;
   if (A.benchKind === 'none' || !secs(A.benchTime)) return null;
@@ -885,7 +905,7 @@ function hrText(key){
   return r[0] === 0 ? `under ${Math.round(l * r[1])} bpm` : `${Math.round(l * r[0])}–${Math.round(l * r[1])} bpm`;
 }
 const PLAIN_LABEL = {E:'an easy, chatty pace', steady:'a steady, comfortable effort', MP:'marathon effort', HM:'half-marathon effort', T:'a comfortably hard effort', '10K':'a hard but controlled effort', '5K':'a hard effort', R:'a fast effort', race:'your race effort'};
-const isNew = () => A.experience === 'new' && A.mode !== 'upload';
+const isNew = () => (A.sport === 'multi' ? A.duExp : A.experience) === 'new' && A.mode !== 'upload';
 // Easy-pace phrasing without "easy at easy": "(9:30/mi, RPE 2–3)", or plain words for new runners
 function eff(key){
   if (isNew() && key === 'E') return '— slow enough to talk in full sentences. Walk breaks are fine.';
@@ -1482,6 +1502,7 @@ function noteList0(){
   }
   if (A.expert) return ['Expert mode is on: volume, distance, and time safety checks are off.'];
   if (P.row) return rowNotes();
+  if (P.du) return duNotes();
   if (P.bike) return bikeNotes();
   if (N.checkins && N.checkins.length) out.push(`Check-in time trials in week${N.checkins.length > 1 ? 's' : ''} ${N.checkins.join(' and ')} keep your paces honest. Enter the result on that day and the plan updates your paces${lthrVal() || A.effort === 'hr' ? ', heart-rate zones,' : ''} and goal check. A result reflects your fitness and the conditions on test day. If the season changes, or workouts start to feel too hard or too easy, retest.`);
   if (N.rwOnly) out.push(`This plan gets you running: run-walk sessions three times a week that build ${N.rwDone ? 'to 30 minutes of running without stopping' : 'as far as your timeline allows, faster than ideal'}. ${A.timeline === 'race' ? 'You can absolutely race with walk breaks, and lots of people do.' : ''}`);
@@ -1535,7 +1556,7 @@ function drawPlan(){
   const strip = W.days.map((d, i) => {
     const ld = loadOf(d), h = ld ? Math.max(8, Math.round(44 * ld / maxMi)) : 0;
     const isToday = +d.date === +today;
-    const sc = d.role === 'RACE' ? 'race' : (SPORT_CLS[d.sport] || '');
+    const sc = d.role === 'RACE' ? 'race' : ({Ride:'bike'}[d.sport] || SPORT_CLS[d.sport] || '');
     const lab = `${DAYS[(d.date.getDay() + 6) % 7]}: ${dayItems(d).map(it => it.sport === 'Strength' ? 'strength' : (it.title + (it.sub ? ', ' + it.sub : ''))).join(', ') || 'rest'}`;
     return `<a href="#d${i}" class="${isToday ? 'is-today' : ''}"><span class="sr">${esc(lab)}</span><span class="bars" aria-hidden="true">
       ${ld ? `<span class="bar-run ${sc}" style="height:${h}px"></span>` : ''}
@@ -1557,7 +1578,7 @@ function drawPlan(){
           : `<div class="item"><p>${esc(d.hint || HINT.off)}</p></div>`}
         ${d.struct && d.struct.length && !P.custom ? `<div class="planbtns" style="margin-top:8px"><button data-follow="${i}">Follow along: big-print view</button></div>` : ''}
         ${d.kind === 'CHK' ? checkinHTML(d) : ''}
-        ${d.role === 'RACE' && !P.custom ? (P.row ? rowAfterRaceHTML(d) : P.bike ? bikeAfterRaceHTML(d) : afterRaceHTML(d)) : ''}
+        ${d.role === 'RACE' && !P.custom ? (P.du ? '' : P.row ? rowAfterRaceHTML(d) : P.bike ? bikeAfterRaceHTML(d) : afterRaceHTML(d)) : ''}
         ${dayEditHTML(d, i)}
       </div></details>`;
   }).join('');
@@ -1572,15 +1593,15 @@ function drawPlan(){
       <p class="dates">${fmt(first)} – ${fmt(last)}${W.sumText ? ' · ' + W.sumText : W.total ? ' · ' + fmtDist(W.total) + (P.custom ? ' run' : '') : ''}</p></div>
       <div class="nav"><button id="pprev" aria-label="Previous week" ${wk === 0 ? 'disabled' : ''}>‹</button>
       <button id="pnext" aria-label="Next week" ${wk === P.N - 1 ? 'disabled' : ''}>›</button></div></div>
-    ${PHASE_NOTE[W.phase] ? `<p class="weeknote">${P.row && W.phase === 'base' ? 'Building the engine. Mostly easy rowing, with one or two sessions that pick up the pace.' : P.bike && W.phase === 'base' ? 'Building the engine. Mostly endurance riding, plus sweet spot and tempo work that start raising your FTP.' : P.bike && W.phase === 'peak' && A.distance !== 'BFit' ? 'Goal-specific work now: the hard sessions look more like your event.' : PHASE_NOTE[W.phase]}</p>` : ''}
+    ${PHASE_NOTE[W.phase] ? `<p class="weeknote">${P.du && DU_PHASE[W.phase] ? DU_PHASE[W.phase] : P.row && W.phase === 'base' ? 'Building the engine. Mostly easy rowing, with one or two sessions that pick up the pace.' : P.bike && W.phase === 'base' ? 'Building the engine. Mostly endurance riding, plus sweet spot and tempo work that start raising your FTP.' : P.bike && W.phase === 'peak' && A.distance !== 'BFit' ? 'Goal-specific work now: the hard sessions look more like your event.' : PHASE_NOTE[W.phase]}</p>` : ''}
     ${W.phase === 'runwalk' && W.rwLevel !== undefined ? `<div class="planbtns" style="margin-top:8px"><button id="rwrepeat">This week felt hard: repeat it</button></div>` : ''}
     ${P.notes && P.notes.rwThen && wk >= P.notes.rwThen.rwWeeks - 1 && wk <= P.notes.rwThen.rwWeeks ? `<p class="flag"><b>${wk < P.notes.rwThen.rwWeeks ? 'Next week' : 'This week'} you start regular running workouts.</b> Read <a href="#gloss">Running words</a> (in Whole plan) first so the workouts make sense.</p>` : ''}
     <div class="strip">${strip}</div>
-    <div class="legend">${sportsUsed ? sportsUsed.map(c => `<span class="l-${c}">${({run:'Run', row:'Row', bike:'Bike', swim:'Swim', lift:'Strength', other:'Cross-train'})[c]}</span>`).join('') : `${P.row ? '<span class="l-row">Row</span>' : P.bike ? '<span class="l-bike">Ride</span>' : '<span class="l-run">Run</span>'}${+A.strength ? '<span class="l-lift">Strength</span>' : ''}`}</div>
+    <div class="legend">${sportsUsed ? sportsUsed.map(c => `<span class="l-${c}">${({run:'Run', row:'Row', bike:'Bike', swim:'Swim', lift:'Strength', other:'Cross-train'})[c]}</span>`).join('') : `${P.row ? '<span class="l-row">Row</span>' : P.bike ? '<span class="l-bike">Ride</span>' : P.du ? '<span class="l-run">Run</span><span class="l-bike">Ride or brick</span>' : '<span class="l-run">Run</span>'}${+A.strength ? '<span class="l-lift">Strength</span>' : ''}`}</div>
     <h2 class="sr">Days this week</h2>
     ${cards}
-    ${P.row && wk < 2 ? rowFormCard(wk === 0) : ''}${P.bike && wk < 2 ? bikeFitCard(wk === 0) : ''}
-    ${W.days.some(d => d.role === 'RACE') && !P.custom ? (P.row ? rowRaceGuideHTML() : P.bike ? bikeRaceGuideHTML() : raceGuideHTML()) : ''}
+    ${P.row && wk < 2 ? rowFormCard(wk === 0) : ''}${(P.bike || P.du) && wk < 2 ? bikeFitCard(wk === 0) : ''}
+    ${W.days.some(d => d.role === 'RACE') && !P.custom ? (P.du ? duRaceGuideHTML() : P.row ? rowRaceGuideHTML() : P.bike ? bikeRaceGuideHTML() : raceGuideHTML()) : ''}
     ${goalCard()}
     <div class="nexttabs"><button data-tab="plan"><b>Whole plan</b><span>All weeks, notes, adjust the build</span></button>
       <button data-tab="take"><b>Export &amp; sync</b><span>Calendar, PDF, Excel, watch</span></button></div>
@@ -1597,10 +1618,11 @@ function drawPlan(){
     ${A.timeline !== 'race' && !P.custom && !P.rw && !['RFit','BFit'].includes(A.distance) ? `<div class="card" style="margin-top:16px"><h3>Racing at the end of this plan?</h3>
       <p class="sub">Add your race date and the plan puts race day on your calendar, tapers to it, and adds a race-week guide with fueling, pacing, and what to wear.</p>
       <div class="planbtns" style="margin-top:8px"><button id="addrace">Add a race date</button></div></div>` : ''}
-    ${!P.custom && !P.weeks[wk].days.some(d => d.role === 'RACE') && !['RFit','BFit'].includes(A.distance) ? (P.row ? rowRaceGuideHTML() : P.bike ? bikeRaceGuideHTML() : raceGuideHTML()).replace('id="raceguide" open', 'id="raceguide"').replace('<summary>Race week guide</summary>', '<summary>Race week guide (preview)</summary>') : ''}
-    ${P.row ? rowFormCard(false).replace('id="rowform"', 'id="rowform2"') : ''}${P.bike ? bikeFitCard(false, 'bikefit2') : ''}
-    <details class="card notes" id="gloss" style="margin-top:16px"><summary>${P.row ? 'Rowing' : P.bike ? 'Cycling' : 'Running'} words: what the workouts mean</summary>${glossaryHTML()}</details>
+    ${!P.custom && !P.weeks[wk].days.some(d => d.role === 'RACE') && !['RFit','BFit'].includes(A.distance) ? (P.du ? duRaceGuideHTML() : P.row ? rowRaceGuideHTML() : P.bike ? bikeRaceGuideHTML() : raceGuideHTML()).replace('id="raceguide" open', 'id="raceguide"').replace('<summary>Race week guide</summary>', '<summary>Race week guide (preview)</summary>') : ''}
+    ${P.row ? rowFormCard(false).replace('id="rowform"', 'id="rowform2"') : ''}${P.bike || P.du ? bikeFitCard(false, 'bikefit2') : ''}
+    <details class="card notes" id="gloss" style="margin-top:16px"><summary>${P.du ? 'Duathlon' : P.row ? 'Rowing' : P.bike ? 'Cycling' : 'Running'} words: what the workouts mean</summary>${glossaryHTML()}</details>
     <div class="card" id="missed" aria-live="polite" style="margin-top:16px">${missedPanel()}</div>
+    ${P.custom ? '' : `<div class="card" id="awaycard" data-awaybox style="margin-top:16px">${awayCardHTML(true)}</div>`}
     ${P.custom ? `<div class="planbtns"><button id="reupload">Upload a different plan</button><button id="makegen">Build a plan for me</button></div>`
                : `<div class="planbtns"><button id="editans">Edit answers</button><button id="toupload">Upload my own</button></div>`}
     <div class="card"><h3>Display</h3>
@@ -1644,6 +1666,7 @@ function drawPlan(){
   $('icusend').onclick = icuSend; $('icudel').onclick = () => icuRemove(false);
   $('xics').onclick = exportICS; $('xpdf').onclick = exportPDF; $('xxlsx').onclick = exportXLSX;
   $('missed').onclick = missedClick;
+  if ($('awaycard')) $('awaycard').onclick = e => { if (awayClick(e, $('awaycard'))){ save(); P = applyEdits(buildPlanAll()); drawPlan(); const c = $('awaycard'); if (c) c.scrollIntoView({block:'nearest'}); } };
   if ($('addday')) $('addday').onclick = () => { A.days = +A.days + 1; save(); showPlan(); };
   if (!$('plan').dataset.tuneBound){ $('plan').addEventListener('click', tuneClick); $('plan').addEventListener('click', editClick); $('plan').addEventListener('click', checkinClick); $('plan').addEventListener('click', afterRaceClick); $('plan').addEventListener('click', e => { const b = e.target.closest('[data-follow]'); if (b) openFollow(P.weeks[wk].days[+b.dataset.follow]); }); $('plan').addEventListener('change', editChange); $('plan').dataset.tuneBound = '1'; }
   $('plan').querySelectorAll('[data-week]').forEach(b => b.onclick = () => { wk = +b.dataset.week; ptab = 'week'; drawPlan(); window.scrollTo(0, 0); });
@@ -1689,6 +1712,11 @@ function applyEdits(plan){
     const was = d.items ? d.items.find(it => it.sport === 'Run').title : d.title;
     if (d.items){
       d.items = d.items.map(it => it.sport === 'Run' ? Object.assign({}, it, {title: 'Easy run', steps: ['Easy the whole way, same time or distance as planned', `Eased from: ${was}. No need to make it up.`], x: it.x ? Object.assign({}, it.x, {type: 'Easy', intensity: 'Easy'}) : it.x}) : it);
+    } else if (isDu() && d.sport !== 'Ride'){
+      const s = d.sport === 'Brick' ? bikeEasy(Math.max(30, Math.min(75, rnd5((d.mins || 45) * 0.8))), 1, 'E') : duRunEasy(Math.max(25, Math.min(50, rnd5((d.mins || 40) * 0.8))), false);
+      d.origTitle = was; d.title = s.title; d.kind = 'E'; d.role = 'E'; d.sport = d.sport === 'Brick' ? 'Ride' : 'Run';
+      d.hint = 'Swapped to an easy session. Hard sessions are not made up later; the plan carries on as written.';
+      d.steps = s.parts.map(p => p.t).concat([`Eased from: ${was}`]); d.struct = s.parts.map(p => p.s); d.mins = sessMins(s); d.sub = fmtMin(d.mins);
     } else if (d.sport === 'Ride'){
       const s = bikeEasy(Math.max(30, Math.min(75, rnd5((d.mins || 45) * 0.8))), 1, 'E');
       d.origTitle = was; d.title = 'Endurance ride'; d.kind = 'E'; d.role = 'E';
@@ -1708,9 +1736,11 @@ function applyEdits(plan){
     }
     d.eased = true;
   });
+  applyAway(plan);
   // Conflicts after edits: back-to-back hard days, strength the day before the long run
   plan.weeks.forEach((W, wi) => W.days.forEach((d, i) => {
     const prev = i ? W.days[i - 1] : wi ? plan.weeks[wi - 1].days[6] : null;
+    if (d.role === 'RACE' && d.warn) return;
     d.warn = '';
     if (!(d.movedFrom || (prev && prev.movedFrom))) return;
     if (prev && dayHard(d) && dayHard(prev) && d.role !== 'RACE') d.warn = `Hard days back to back (${DAYS[(prev.date.getDay() + 6) % 7]} and ${DAYS[(d.date.getDay() + 6) % 7]}). If you keep it, make one of them easy.`;
@@ -1719,6 +1749,79 @@ function applyEdits(plan){
   Object.entries(A.xsport || {}).forEach(([k, to]) => { const d = byDate[k]; if (d && canXS(d) && to !== srcSport(d)) applyXS(d, to); });
   xsWarnings(plan);
   return plan;
+}
+// =====================================================================
+// AWAY DAYS: dates you can't train, set during setup or any time from the plan.
+// Sessions on those days drop out and aren't made up later. The long session moves to the
+// nearest open day that week if one fits, otherwise it drops too. See RULES.md section 6.
+// =====================================================================
+function awaySet(){
+  const s = new Set();
+  (A.away || []).forEach(([a, b]) => { let d = parseDate(a); const e = parseDate(b || a); for (let i = 0; d <= e && i < 120; i++){ s.add(iso(d)); d = addDays(d, 1); } });
+  return s;
+}
+const AWAY_KEEP = ['date'];
+function moveSession(from, to){
+  const keep = {};
+  Object.keys(to).forEach(k => { if (!AWAY_KEEP.includes(k)) delete to[k]; });
+  Object.keys(from).forEach(k => { if (!AWAY_KEEP.includes(k)) keep[k] = from[k]; });
+  Object.assign(to, keep); to.movedFrom = from.date;
+}
+function makeAway(d){
+  Object.keys(d).forEach(k => { if (!AWAY_KEEP.includes(k)) delete d[k]; });
+  Object.assign(d, {role:'off', kind:'off', sport:'', title:'Away', miles:0, mins:0, sub:'', steps:[], struct:null, lift:null, away:true,
+    hint:'You marked this day as away. Nothing here is made up later; the plan carries on as written.'});
+}
+function applyAway(plan){
+  const away = awaySet(); if (!away.size) return;
+  const has = d => d.items || d.miles || d.mins;
+  const hard = d => d && ['Q', 'T', 'RACE'].includes(d.role);
+  plan.weeks.forEach(W => {
+    const off = d => away.has(iso(d.date));
+    W.days.forEach((d, i) => {
+      if (!off(d)) return;
+      if (d.role === 'RACE'){ d.warn = 'Race day is inside your away dates, so it stays on the plan.'; return; }
+      if (d.role === 'L' && has(d)){
+        let best = -1, score = 99;
+        W.days.forEach((x, j) => {
+          if (off(x) || !['off', 'E', 'R'].includes(x.role) || x.away || hard(W.days[j - 1]) || hard(W.days[j + 1])) return;
+          const sc = Math.abs(j - i) + (x.role === 'off' ? 0 : 0.5);
+          if (sc < score){ score = sc; best = j; }
+        });
+        const was = d.title;
+        if (best >= 0){ moveSession(d, W.days[best]); W.days[best].awayMoved = true; makeAway(d); }
+        else { makeAway(d); d.hint = `Your ${was.toLowerCase()} couldn't fit on another day this week without landing next to a hard day, so it's skipped. Two hard days in a row cost more than one missed long ${SW()}. You can still move it yourself if your week allows.`; }
+        return;
+      }
+      makeAway(d);
+    });
+  });
+}
+function awayCardHTML(inPlan){
+  const list = (A.away || []).map(([a, b], i) => `<li style="margin:4px 0">${esc(fmtAwayRange(a, b))} <button type="button" class="linkbtn" data-awaydel="${i}" style="background:none;border:0;padding:0 0 0 6px;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:14px">Remove</button></li>`).join('');
+  return `<h3>${inPlan ? 'Away or can\'t train?' : 'Days you can\'t train <span class="quiet">(optional)</span>'}</h3>
+    <p class="sub">Travel, work trips, or anything else. Sessions on those days drop out and aren't made up later. If your long ${SW()} falls on one, it moves to the nearest open day that week, or drops if none fits.</p>
+    ${list ? `<ul style="margin:8px 0;padding-left:20px;font-size:15px">${list}</ul>` : ''}
+    <label class="field">From <input type="date" data-awayfrom></label>
+    <label class="field">To <span class="quiet">(blank for one day)</span> <input type="date" data-awayto></label>
+    <p class="err" data-awayerr style="margin:4px 0"></p>
+    <div class="planbtns" style="margin-top:4px"><button type="button" data-awayadd>Add these days</button></div>`;
+}
+function fmtAwayRange(a, b){
+  const f = x => parseDate(x).toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'});
+  return !b || b === a ? f(a) : `${f(a)} to ${f(b)}`;
+}
+// Returns true when something changed
+function awayClick(e, box){
+  const del = e.target.closest('[data-awaydel]');
+  if (del){ A.away = (A.away || []).filter((_, i) => i !== +del.dataset.awaydel); return true; }
+  if (!e.target.closest('[data-awayadd]')) return false;
+  const a = box.querySelector('[data-awayfrom]').value, b = box.querySelector('[data-awayto]').value || a, err = t => { box.querySelector('[data-awayerr]').textContent = t; return false; };
+  if (!a) return err('Pick the first day you\'re away.');
+  if (b < a) return err('The last day needs to be on or after the first.');
+  if (Math.round((parseDate(b) - parseDate(a)) / 864e5) > 60) return err('That\'s more than 60 days. For a longer break, use "Missed some training?" when you\'re back, or build a new plan.');
+  A.away = [...(A.away || []), [a, b]].sort((x, y) => x[0] < y[0] ? -1 : 1);
+  return true;
 }
 // =====================================================================
 // RACE WEEK GUIDE: fueling, pacing, what to wear, logistics, and a send-off
@@ -1842,7 +1945,7 @@ function afterRaceClick(e){
     const to = nx.dataset.nextplan;
     Object.assign(A, {distance: to, startDate: iso(mon), timeline: 'weeks', weeks: 12, raceDate: '', bikeEventHrs: BIKE_D[to].event ? (A.bikeEventHrs || 4) : null,
       bikeVolume: String(Math.round(peak * 0.7 / 30) / 2), bikeLong: String(Math.round(Math.max(...P.weeks.flatMap(w => w.days.filter(x => x.role === 'L').map(x => x.mins || 0))) / 15) / 4),
-      bikeExp: A.bikeExp === 'new' ? 'some' : A.bikeExp, checkins: [], swaps: [], eased: [], xsport: {}, raceResult: null, built: false, ackTough: false});
+      bikeExp: A.bikeExp === 'new' ? 'some' : A.bikeExp, checkins: [], swaps: [], eased: [], xsport: {}, away: [], raceResult: null, built: false, ackTough: false});
     const f = lastCheck(c => c.ftp); if (f){ A.bikeFtpSrc = 'known'; A.bikeFtpVal = String(f.ftp); }
     save(); showQuiz();
     $('err').textContent = `Your next plan starts ${fmtDayShort(iso(mon))}, after a short recovery. Check the answers, then build it. Your finished plan is backed up on this device.`;
@@ -1857,7 +1960,7 @@ function afterRaceClick(e){
     Object.assign(A, {distance: to, startDate: iso(mon), timeline: 'weeks', weeks: to === 'RFull' ? 16 : to === 'RHalf' ? 12 : 10, raceDate: '',
       rowBenchKind: 'race', rowBenchDist: {R1k:'1,000 m', R2k:'2,000 m', R5k:'5,000 m', RHalf:'Half marathon', RFull:'Marathon'}[D],
       rowBenchTime: {h: h ? String(h) : '', m: String(m), s: String(sec).padStart(2, '0')}, rowVolume: String(Math.round(peak * 0.7)),
-      rowExp: A.rowExp === 'new' ? 'some' : A.rowExp, checkins: [], swaps: [], eased: [], xsport: {}, raceResult: null, built: false, ackTough: false});
+      rowExp: A.rowExp === 'new' ? 'some' : A.rowExp, checkins: [], swaps: [], eased: [], xsport: {}, away: [], raceResult: null, built: false, ackTough: false});
     save(); showQuiz();
     $('err').textContent = `Your ${ROW_D[D].name} result is your new benchmark, and the plan starts ${fmtDayShort(iso(mon))}, after your recovery. Check the answers, then build it. Your finished plan is backed up on this device.`;
     return;
@@ -1873,7 +1976,7 @@ function afterRaceClick(e){
       distance: nx.dataset.nextplan, startDate: iso(mon), timeline: 'weeks', weeks: nx.dataset.nextplan === 'Full' ? 18 : nx.dataset.nextplan === 'Half' ? 14 : 10, raceDate: '',
       benchKind: 'race', benchDist: D, benchTime: {h: h ? String(h) : '', m: String(m), s: String(sec).padStart(2, '0')}, goalTime: {h:'', m:'', s:''},
       volume: String(Math.round((A.units === 'km' ? vol * KM : vol) * 2) / 2), experience: A.experience === 'new' ? 'some' : A.experience,
-      checkins: [], swaps: [], eased: [], xsport: {}, raceResult: null, rwRepeats: [], canRun: '', built: false, ackTough: false, glossaryOk: true
+      checkins: [], swaps: [], eased: [], xsport: {}, away: [], raceResult: null, rwRepeats: [], canRun: '', built: false, ackTough: false, glossaryOk: true
     });
     save(); showQuiz();
     $('err').textContent = `Your ${RACE_NAME[D]} result is your new benchmark, and the plan starts ${fmtDayShort(iso(mon))}, after your recovery. Check the answers, add a race date or goal if you have one, then build it. Your finished plan is backed up on this device.`;
@@ -1972,7 +2075,7 @@ function checkinClick(e){
   reEdit(sv.closest('details.day'));
 }
 function dayEditHTML(d, i){
-  if (d.role === 'RACE') return '';
+  if (d.role === 'RACE' || d.away) return '';
   const W = P.weeks[wk];
   const k = iso(d.date);
   const edited = (A.swaps || []).some(p => p.includes(k)) || (A.eased || []).includes(k) || !!(A.xsport || {})[k];
@@ -2071,7 +2174,7 @@ const GLOSSARY = [
 ];
 const RPE_SCALE = [['1–2', 'Very easy. Walking, or the gentlest jog.'], ['3–4', 'Easy. You can talk in full sentences.'], ['5–6', 'Steady. You can talk, in shorter sentences.'], ['7', 'Comfortably hard. A few words at a time.'], ['8', 'Hard. You can hold it, but you want it to end.'], ['9', 'Very hard. Only a minute or two.'], ['10', 'All-out.']];
 function glossaryHTML(){
-  return `<dl style="margin:10px 0 0;font-size:15px">${(isRow() ? ROW_GLOSSARY : isBike() ? BIKE_GLOSSARY : GLOSSARY).map(([t, d]) => `<dt style="font-weight:600;margin-top:10px">${esc(t)}</dt><dd style="margin:2px 0 0">${esc(d)}</dd>`).join('')}</dl>
+  return `<dl style="margin:10px 0 0;font-size:15px">${(isDu() ? duGlossary() : isRow() ? ROW_GLOSSARY : isBike() ? BIKE_GLOSSARY : GLOSSARY).map(([t, d]) => `<dt style="font-weight:600;margin-top:10px">${esc(t)}</dt><dd style="margin:2px 0 0">${esc(d)}</dd>`).join('')}</dl>
     <h3 style="margin:16px 0 6px;font-size:16px">The effort scale</h3>
     <table class="overview">${RPE_SCALE.map(([n, d]) => `<tr><td style="width:56px"><b>${n}</b></td><td style="text-align:left">${esc(d)}</td></tr>`).join('')}</table>`;
 }
@@ -2136,11 +2239,11 @@ function tuneClick(e){
   save(); P = applyEdits(buildPlanAll()); drawPlan(); keepTune();
 }
 function keepTune(){ const t = $('tune'); if (t && A.tuneOpen){ t.open = true; } }
-function liftHint(t){
+function liftHint(t, d){
   const eq = {bw:'Bodyweight', db:'Dumbbells/kettlebells', bb:'Barbell'}[A.equipment] || '';
-  const w = SW();
+  const w = d && d.swappedTo ? XS_WORD[d.swappedTo] : d && d.sport ? ({Ride:'ride', Row:'row', Brick:'workout'}[d.sport] || 'run') : SW();
   if (t.includes('heavy')) return `${eq}. After your ${w}, ideally 6+ hours later. The first lift is the heavy one; the rest support it.${isRow() && A.rowBack === 'yes' ? ' With past back pain, use the swap for the main lift until it feels solid.' : ''}`;
-  if (t.includes('beginner')) return `${eq}. A light session after your run to learn the movements. One a week is plenty to start.`;
+  if (t.includes('beginner')) return `${eq}. A light session after your ${w} to learn the movements. One a week is plenty to start.`;
   if (t.includes('power')) return `${eq}. Fast, springy work for ${isMins() ? 'power and bone strength' : 'running power'}. Fresh legs matter more than fatigue here.`;
   if (t.includes('maintenance')) return `${eq}. One short session to hold your strength without adding fatigue.`;
   return `${eq}. Moderate effort, finish feeling like you had more in the tank.`;
@@ -2809,9 +2912,10 @@ function dayItems(d){
   const sub = d.sub !== undefined ? d.sub : d.miles ? (isNew() && mins ? `about ${mins} min · ${fmtDist(d.miles)}` : fmtDist(d.miles)) : '';
   if (d.sport === 'Row') out.push({cls:'row', sport:'Row', title: d.title, sub, hint: d.hint, steps: d.steps});
   else if (d.sport === 'Ride') out.push({cls:'bike', sport:'Bike', title: d.title, sub, hint: d.hint, steps: d.steps});
+  else if (d.sport === 'Brick') out.push({cls:'bike', sport:'Brick', title: d.title, sub, hint: d.hint, steps: d.steps});
   else if (d.role !== 'off' || d.miles) out.push({cls:'run', sport:'Run', title: d.title, sub, hint: d.hint, steps: d.steps});
   else if (d.title === 'Optional walk') out.push({cls:'other', sport:'Other', title: d.title, sub, hint: d.hint, steps: d.steps, optional: true});
-  if (d.lift) out.push({cls:'lift', sport:'Strength', title: d.lift, sub:'', hint: liftHint(d.lift), steps: d.liftSteps});
+  if (d.lift) out.push({cls:'lift', sport:'Strength', title: d.lift, sub:'', hint: liftHint(d.lift, d), steps: d.liftSteps});
   return out;
 }
 function planName(){ return A.mode === 'upload' ? (A.custom && A.custom.fileName ? A.custom.fileName.replace(/\.[^.]+$/, '') : 'My plan') : `${distLabel()} training plan`; }
@@ -2920,10 +3024,10 @@ function exportWatch(kind){
   const list = watchSessions(true);
   if (!list.length){ alertWatch(P.custom ? 'Uploaded plans don\'t have step-by-step targets, so there are no watch files to make. Calendar and Intervals.icu still work.' : 'No upcoming workouts to export.'); return; }
   const files = [];
-  list.forEach(({d, name, file}) => {
+  list.forEach(({d, name, file}) => withDay(d, () => {
     if (kind === 'fit') files.push({name: file + '.fit', data: fitWorkout(name, d.struct)});
     else { const z = isBike() ? zwoBike(name, (d.steps || []).join(' | '), d.struct) : zwoWorkout(name, (d.steps || []).join(' | '), d.struct); if (z) files.push({name: file + '.zwo', data: z}); }
-  });
+  }));
   if (!files.length){ alertWatch('.zwo files need training paces. Add a recent race or time trial on the benchmark screen.'); return; }
   files.push({name: 'README.txt', data: kind === 'fit'
     ? (isBike() ? 'Structured cycling workouts from Training Block Builder. Targets are watts from your FTP' + (BFTP ? '' : ' (or heart rate)') + '.\n\nGarmin and Wahoo bike computers: import in Garmin Connect, or send through Intervals.icu.\nIntervals.icu: drag them onto your calendar or into a workout library folder.\n' : isRow() ? 'Structured indoor rowing workouts from Training Block Builder. Targets are 500 m splits.\n\nIntervals.icu: drag them onto your calendar or into a workout library folder.\nGarmin: rowing workouts load on watches that support them; copy to GARMIN/NewFiles or import in Garmin Connect.\nConcept2 PM5: build the workouts in ErgData or on the monitor; it can\'t read .fit files.\n' : 'Structured run workouts from Training Block Builder.\n\nGarmin: copy the .fit files to the watch\'s GARMIN/NewFiles folder over USB, or import them in Garmin Connect on the web where import is offered.\nIntervals.icu: drag them onto your calendar or into a workout library folder; Intervals.icu can send them to Garmin.\nCoros and others: use the app\'s workout import.\n')
@@ -2951,7 +3055,7 @@ function icuEvents(weeks){
   const evs = [];
   P.weeks.forEach((W, wi) => W.days.forEach(d => {
     if (d.date < from || d.date >= end) return;
-    dayItems(d).forEach((it, i) => {
+    withDay(d, () => dayItems(d).forEach((it, i) => {
       if ((it.x && it.x.optional) || it.optional) return;
       const date = iso(d.date) + 'T00:00:00';
       const ev = {category: 'WORKOUT', start_date_local: date, type: ICU_TYPE[it.sport] || 'Run', name: it.title.slice(0, 80),
@@ -2960,8 +3064,9 @@ function icuEvents(weeks){
       if (it.sport === 'Bike' && !it.x && d.struct && d.role !== 'RACE'){ const w = bikeIcuText(d.struct); if (w) ev.description = [ev.description, w].join('\n\n'); }
       else if ((it.sport === 'Run' || it.sport === 'Row') && !it.x && d.struct){ ev.filename = 'workout.fit'; ev.file_contents_base64 = b64(fitWorkout(it.title.slice(0, 31), d.struct)); }
       else if (it.x && it.x.mins) ev.moving_time = it.x.mins * 60;
+      else if (it.sport === 'Brick' && d.mins) ev.moving_time = d.mins * 60;
       evs.push(ev);
-    });
+    }));
   }));
   return evs;
 }
@@ -3087,6 +3192,7 @@ function buildRunWalk(N, raceDate, pad){
 // Full plan: run-walk first if needed, then the regular plan for the weeks left
 function buildPlanAll(){
   if (isRow()) return buildRowPlan();
+  if (isDu()) return buildDuPlan();
   if (isBike()) return buildBikePlan();
   if (!needsRunWalk()) return buildPlan();
   Z = paceZones();
@@ -3154,7 +3260,7 @@ const ROW_FLOOR = {new:60, some:90, regular:120};
 const ROW_CAP = 60;   // minutes for any row other than the long row
 const ROW_SHARE = {1:1, 2:0.6, 3:0.4, 4:0.33, 5:0.28, 6:0.25, 7:0.22};
 const DEF_P2 = {new:150, some:135, regular:120};   // only for estimating minutes when there's no benchmark
-function distLabel(){ return isRow() ? (ROW_D[A.distance] || {label:'Rowing'}).label : isBike() ? (BIKE_D[A.distance] || {label:'Cycling'}).label : A.distance; }
+function distLabel(){ return isDu() ? (DU_D[A.distance] || {label:'Duathlon'}).label : isRow() ? (ROW_D[A.distance] || {label:'Rowing'}).label : isBike() ? (BIKE_D[A.distance] || {label:'Cycling'}).label : A.distance; }
 const paul = m => 5 * Math.log2(m / 2000);
 function splitOf(m, t){ return t / (m / 500); }
 function rowP2(){
@@ -3618,9 +3724,12 @@ const ROW_GLOSSARY = [
 // heart rate (% threshold HR), effort, and cadence, so it works on any setup.
 // Zones: Coggan's power levels. See RULES.md, "What about cycling?"
 // =====================================================================
-const isBike = () => A.sport === 'bike';
-const isMins = () => isRow() || isBike();   // plans counted in minutes, not miles
-const SW = () => isRow() ? 'row' : isBike() ? 'ride' : 'run';
+let DAYSP = null;   // in multisport plans: the sport of the day being exported or followed
+const isDu = () => A.sport === 'multi';
+const isBike = () => A.sport === 'bike' || (A.sport === 'multi' && DAYSP === 'Ride');
+const isMins = () => isRow() || A.sport === 'bike' || isDu();   // plans counted in minutes, not miles
+const SW = () => isRow() ? 'row' : isBike() || isDu() ? 'ride' : 'run';
+function withDay(d, fn){ const k = DAYSP; DAYSP = d && d.sport === 'Ride' ? 'Ride' : 'Run'; try { return fn(); } finally { DAYSP = k; } }
 const BIKE_D = {
   BFit:{label:'Raise my FTP', name:'FTP block', grp:'5K'},
   BLong:{label:'Century or gran fondo', name:'century / gran fondo', grp:'Half', event:true},
@@ -4079,6 +4188,330 @@ function mastersCheck(){
 }
 
 // =====================================================================
+// DUATHLON (run, bike, run). Patterned on free, published plans: 220 Triathlon's 4- and 8-week duathlon
+// plans and duathlon guides, and the session counts, weekly hours, and entry requirements published for
+// beginner, intermediate, and advanced duathlon plans. Runs use your running paces; rides use the cycling
+// zones; bricks (a ride straight into a run) carry the race-specific work. See RULES.md, "What about duathlon?"
+// =====================================================================
+const DU_D = {
+  DSprint:{label:'Sprint duathlon', short:'sprint', legs:'about 5 km run, 20 km bike, 2.5 km run', grp:'5K'},
+  DStd:{label:'Standard duathlon', short:'standard', legs:'about 10 km run, 40 km bike, 5 km run', grp:'10K'}
+};
+const DU_PHASE = {base:'Building the engine. Easy running and riding, with one hard run and one hard ride a week.', build:'Bricks start now: once a week, a ride goes straight into a run.', peak:'Race-specific work: brick repeats at race effort, and a race rehearsal of the whole run, bike, run.'};
+const DU_LVL = {new:'Beginner', some:'Intermediate', regular:'Advanced'};
+const DU_PEAK = {DSprint:{new:270, some:360, regular:480}, DStd:{new:330, some:450, regular:570}};   // weekly minutes at peak
+const DU_FLOOR = {new:150, some:240, regular:330};
+const DU_LR = {DSprint:{new:90, some:105, regular:120}, DStd:{new:120, some:150, regular:180}};     // long-ride caps (min)
+const DU_RUNCAP = {DSprint:{easy:45, long:60}, DStd:{easy:50, long:80}};
+const DU_RUN0 = {new:30, some:45, regular:55};   // longest run at the start: the entry requirement for each level
+// Race effort for each leg, by distance: hard but sustainable first run, a bike you can run off, and the same effort to finish
+const DU_RACE = {DSprint:{run:'10K', bike:'THR'}, DStd:{run:'T', bike:'SS'}};
+const duLvl = () => A.duExp || 'new';
+const rPart = (min, zone, label, kind = 'active') => ({t:`${label} ${fmtMin(min)} ${at(zone)}`, s:{kind, dur:{s:min * 60}, zone, name:ZONE_LABEL[zone] || 'Run'}, sec:min * 60});
+function rWU(min){ return {t:`Warm up: ${min} min easy running, then 4 × 20 s quick, relaxed strides`, s:{kind:'warmup', dur:{s:min * 60}, zone:'E', name:'Warm up'}, sec:min * 60 + 80}; }
+function rCD(min){ return {t:`Cool down: ${min} min easy jogging`, s:{kind:'cooldown', dur:{s:min * 60}, zone:'E', name:'Cool down'}, sec:min * 60}; }
+function rReps(n, sec, rest, zone){
+  return {t:`${n} × ${fmtDur(sec)} ${at(zone)}. ${fmtDur(rest)} easy jog between`,
+    s:{repeat:n, steps:[{kind:'active', dur:{s:sec}, zone, name:ZONE_LABEL[zone]}, {kind:'recovery', dur:{s:rest}, zone:'E', name:'Easy jog'}]}, sec:n * (sec + rest)};
+}
+function rHills(n, sec){
+  return {t:`${n} × ${sec} s up a moderate hill at a hard effort (8 out of 10), tall and quick. Walk or jog back down`,
+    s:{repeat:n, steps:[{kind:'active', dur:{s:sec}, zone:null, name:'Hill'}, {kind:'recovery', dur:{s:sec * 2}, zone:null, name:'Walk or jog down'}]}, sec:n * sec * 3};
+}
+const scaleN = (a, b, f, tp) => Math.max(2, Math.round((a + (b - a) * f) * (tp ? 0.6 : 1)));
+// The week's hard run (220's sessions: hills and fartlek early, 1 km-style reps at 10K pace, then race-pace work)
+function duRunQ(phase, f, k){
+  const D = A.distance, lv = duLvl(), nw = lv === 'new', adv = lv === 'regular', tp = phase === 'taper';
+  const n = (a, b) => scaleN(a + (adv ? 1 : 0), b + (adv ? 1 : 0), f, tp);
+  let title, parts;
+  if (phase === 'base'){
+    if (k % 2 && !nw){ title = 'Hill repeats'; parts = [rHills(n(6, 8), 60)]; }
+    else { title = 'Speed play (fartlek)'; parts = [rReps(nw ? n(4, 6) : n(6, 8), 60, nw ? 120 : 60, '10K')]; }
+  } else if (phase === 'build'){
+    title = 'Intervals'; parts = [rReps(nw ? n(3, 5) : n(4, 6), nw ? 180 : 240, 120, '10K')];
+  } else if (D === 'DSprint'){
+    title = nw ? 'Race-effort reps' : 'Sharp reps'; parts = nw ? [rReps(n(3, 4), 240, 120, '10K')] : [rReps(n(6, 8), 120, 90, '5K')];
+  } else {
+    title = 'Tempo reps'; parts = [rReps(nw ? n(2, 3) : n(3, 4), nw ? 360 : 480, 120, 'T')];
+  }
+  const out = {title, parts:[rWU(nw ? 10 : 15), ...parts, rCD(nw ? 5 : 10)]};
+  // Keep hard runs to about 75 minutes, the longest in the published plans' midweek sessions
+  const r = out.parts[1];
+  if (!A.expert && r.s.repeat > 2 && sessMins(out) > 75){
+    const st = r.s.steps, per = st[0].dur.s + st[1].dur.s, keep = Math.max(2, r.s.repeat - Math.ceil((sessMins(out) - 75) * 60 / per));
+    out.parts[1] = st[0].zone ? rReps(keep, st[0].dur.s, st[1].dur.s, st[0].zone) : rHills(keep, st[0].dur.s);
+  }
+  return out;
+}
+function duRunEasy(min, long){
+ long = long && min >= 40;
+  return {title: long ? 'Long run' : 'Easy run', parts:[rPart(min, 'E', 'Run')],
+    note: long ? 'Your longest run of the week. In a duathlon the run decides most of the race, so this one matters.' : ''};
+}
+function trans(){ return 'Set your run shoes next to the bike and change quickly. The transition is part of the race, so practice it.'; }
+// Bike-hard day. Base: tempo with short threshold surges (220's 3 × 12 + 3). Build on: a brick, a ride straight into a run.
+function duBikeT(phase, f){
+  if (duLvl() === 'new') return {title:'Tempo intervals', parts:[qWU(10), qReps(3, Math.round(6 + 3 * f) * 60, 240, 'TEMPO'), qCD(10)], note:''};
+  const r = Math.round(2 + f);
+  return {title:'Tempo with surges', parts:[qWU(15), {t:`${r} × (12 min at ${bt('TEMPO')}, then 3 min at ${bt('THR')}). 3 min easy between`,
+    s:{repeat:r, steps:[{kind:'active', dur:{s:720}, zone:'TEMPO', name:'Tempo'}, {kind:'active', dur:{s:180}, zone:'THR', name:'Threshold'}, {kind:'recovery', dur:{s:180}, zone:'REC', name:'Easy spin'}]}, sec:r * 1080}, qCD(10)],
+    note:'Indoors is best for hard efforts. Outside, only on a route with no car traffic and few stops.'};
+}
+function duBrick(phase, f){
+  const lv = duLvl(), D = A.distance, tp = phase === 'taper', R = DU_RACE[D];
+  if (lv === 'new' || tp){
+    const run = tp ? 10 : Math.round(10 + 5 * f);
+    return {title:'Brick: ride, then run', parts:[qWU(10), qReps(2, (tp ? 6 : Math.round(8 + 4 * f)) * 60, 240, 'TEMPO'), qSteady(10, 'END', 'Ride'),
+      {t:`Straight off the bike: run ${run} min, the first 5 at an easy, controlled effort, then ${at('steady').replace(/^at /, 'at ')}`, s:null, sec:run * 60}],
+      note:`Your legs will feel heavy for the first few minutes of the run. That's normal, and it's exactly what bricks train. ${trans()}`};
+  }
+  if (phase === 'peak'){
+    const reps = lv === 'regular' ? Math.round(4 + f) : Math.round(3 + f);
+    return {title:'Brick repeats', parts:[qWU(15), {t:`${reps} × (10 min ride at ${bt(R.bike)}, then a 6 min run ${at(R.run)}). Change between them as fast as you can; 2–3 min easy before the next round`, s:null, sec:reps * 1080}, qCD(5)],
+      note:`Race-specific work: hard riding straight into race-effort running. Hold the run pace from the first minute. ${trans()}`};
+  }
+  const run = Math.round(10 + 5 * f), reps = scaleN(4, 6, f, false);
+  return {title:'Brick: hard ride, then run', parts:[qWU(15), qReps(reps, 240, 180, 'THR'), qSteady(5, 'END', 'Ride'),
+    {t:`Straight off the bike: run ${run} min, the first 3–5 at a controlled effort, then ${at(R.run).replace(/^at /, 'at ')}`, s:null, sec:run * 60}],
+    note:`Don't sprint out of transition. The first few hundred meters off the bike always feel faster than they are. ${trans()}`};
+}
+// Race rehearsal: the whole run, bike, run sequence (220's week 7–8 sessions)
+function duRehearsal(lr, finish){
+  const D = A.distance, R = DU_RACE[D], sp = D === 'DSprint';
+  const r1 = sp ? 15 : 25, r2 = sp ? 10 : 15, b = Math.max(30, Math.min(sp ? 45 : 75, lr - r1 - r2 - 10));
+  const how = finish ? 'at race effort' : 'at a controlled race effort', bz = finish ? R.bike : sp ? 'SS' : 'TEMPO';
+  return {title: finish ? 'Finish: your own duathlon' : 'Race rehearsal: run, bike, run', parts:[
+    {t:'Warm up: 10 min easy running with 4 strides', s:null, sec:600},
+    {t:`Run ${r1} min ${how}: ${at(R.run).replace(/^at /, '')}. Start slower than feels right`, s:null, sec:r1 * 60},
+    {t:`Ride ${b} min, the middle ${Math.round(b / 2)} ${how}: ${bt(bz)}`, s:null, sec:b * 60},
+    {t:`Run ${r2} min ${how}. Easy for the first minute while your legs come around, then hold the effort to the end`, s:null, sec:r2 * 60}],
+    note: finish ? 'A time trial of the whole sequence. Note how each leg felt: it\'s the best guide to your race pacing.' : `Practice everything: shoes, transitions, what you eat and drink. Pick a route like your race course if you can. ${trans()}`};
+}
+function duRace(){
+  const D = A.distance, R = DU_RACE[D], d = DU_D[D], sp = D === 'DSprint';
+  return {title:`Race day: ${d.label.toLowerCase()}`, parts:[
+    {t:'Warm up: 10 min easy running with 4 strides, plus a few minutes of easy spinning if you can', s:null, sec:900},
+    {t:`Run 1 ${at(R.run).replace(/^at /, 'at ')}. Hard but sustainable, about ${sp ? 8 : 7} out of 10. Don't race the people around you; the first run is where most duathlons are lost`, s:null, sec:sp ? 1500 : 2700},
+    {t:`Transition 1: helmet on and buckled before you touch the bike`, s:null, sec:60},
+    {t:`Bike ${bt(R.bike).replace(/^/, 'at ')}. Ease off a little in the last few minutes and spin a light gear to get ready to run`, s:null, sec:sp ? 2400 : 4500},
+    {t:'Transition 2: rack the bike before you unbuckle your helmet', s:null, sec:60},
+    {t:'Run 2: the first 500–800 m will feel awkward. Settle in, then hold your effort to the line', s:null, sec:sp ? 900 : 1800}],
+    note:''};
+}
+function duOpeners(){ return {title:'Openers', parts:[qSteady(12, 'END', 'Ride'), qReps(2, 180, 120, DU_RACE[A.distance].bike), qSteady(5, 'REC', 'Spin')], note:'Short and sharp, per published pre-race sessions: just enough to feel ready.'}; }
+const DU_HINT = {
+  L:'Your long ride, at an easy endurance pace. Time in the saddle builds the engine for both sports.',
+  Q:'The week\'s hard run. Even pacing: the last rep should be as strong as the first.',
+  T:'The week\'s hard ride. Later in the plan it becomes a brick: a ride straight into a run.',
+  B:'A brick: a ride straight into a run. It trains your legs to run well off the bike.',
+  E:'Easy running. Most of your running should feel like this: you could hold a conversation.',
+  R:'Very easy spinning. It loosens you up after the long ride. Skip it if you\'re tired.',
+  off:'Rest. Recovery is when the training sinks in.',
+  TT:'A practice duathlon to finish the block. Use it to learn your pacing for race day.',
+  RACE:'Race day. Trust your training and enjoy it.',
+  OP:'A short ride with a few efforts to feel sharp tomorrow.'
+};
+function buildDuPlan(){
+  const notes = {}, N = planWeeks(), D = A.distance, lvl = duLvl(), n = +A.days, d = DU_D[D];
+  Z = paceZones(); BFTP = bikeFTP(); BLT = bikeLTHR();
+  const recent = Math.round((+A.duVolume || 0) * 60);
+  const start = A.expert ? Math.max(recent, 60) : Math.max(recent, DU_FLOOR[lvl]);
+  if (start > recent + 10) notes.floor = start;
+  const peakT = DU_PEAK[D][lvl], target = start >= peakT ? start * 1.05 : peakT;
+  const phases = phaseList(N, Math.max(0, Math.min(1, (target - start) / target)), d.grp);
+  const rampWeeks = phases.filter(p => p === 'base' || p === 'build').length;
+  const ramp = rampVolumes(start, target, rampWeeks, notes);
+  const peakVol = rampWeeks ? ramp.peak : Math.max(start, Math.min(target, start * 1.1));
+  const taperMult = {3:[0.8, 0.65, 0.45], 2:[0.75, 0.5], 1:[0.6]}[phases.filter(p => p === 'taper').length];
+  const layout = weekLayout();
+  const startDate = parseDate(A.startDate);
+  const raceDate = A.timeline === 'race' ? parseDate(A.raceDate) : null;
+  const lrPeak = DU_LR[D][lvl], lrCap = A.expert ? Infinity : lrPeak, cap = DU_RUNCAP[D];
+  const startLR = Math.max(45, start * 0.28, Math.round((+A.duLong || 0) * 60));
+  const longRunDay = (() => { const L = layout.indexOf('L'), cd = i => Math.min(Math.abs(i - L), 7 - Math.abs(i - L)); return [0, 1, 2, 3, 4, 5, 6].filter(i => layout[i] === 'E').sort((a, b) => cd(b) - cd(a) || a - b)[0]; })();
+  const pCount = {}, pSeen = {}; phases.forEach(p => pCount[p] = (pCount[p] || 0) + 1);
+  const strengthN = +A.strength || 0;
+  let ti = 0, bestLR = 0; const lrHist = [];
+  const weeks = phases.map((phase, w) => {
+    const k = pSeen[phase] = (pSeen[phase] || 0) + 1;
+    const f = pCount[phase] > 1 ? (k - 1) / (pCount[phase] - 1) : 1;
+    const cut = !!(ramp.cut && ramp.cut[w]);
+    const vol = phase === 'taper' ? peakVol * taperMult[ti++] : phase === 'peak' ? peakVol : ramp.levels[w];
+    const isLast = w === N - 1;
+    const brickWeek = phase !== 'base';
+    const sQ = duRunQ(phase, cut ? f * 0.5 : f, w + 1);
+    const sT = layout.includes('T') ? (brickWeek ? duBrick(phase, cut ? f * 0.5 : f) : duBikeT(phase, f)) : null;
+    const hardMins = sessMins(sQ) + (sT ? sessMins(sT) : 0);
+    let lr;
+    if (phase === 'taper') lr = Math.max(45, bestLR * taperMult[ti - 1]);
+    else {
+      const f2 = phase === 'peak' ? 1 : (rampWeeks ? (w + 1) / (rampWeeks + 1) : 1);
+      lr = Math.max(vol * 0.28, startLR + (lrPeak - startLR) * f2);
+      if (cut) lr *= 0.8;
+      lr = Math.min(lr, vol * (A.expert ? 1 : 0.45));
+      if (!A.expert){ const rm = Math.max(startLR, ...lrHist.slice(-4)); const step = Math.max(15, rm * 0.1); if (lr > rm + step){ lr = rm + step; notes.lrStep = true; } }
+      if (lr > lrCap){ lr = lrCap; notes.capped = true; }
+      lr = Math.max(lr, 45); bestLR = Math.max(bestLR, lr); lrHist.push(lr);
+    }
+    lr = rnd5(lr);
+    // Race rehearsal replaces the long ride on alternate peak weeks (every peak week for beginners), not in cutback or race weeks
+    const rehearse = phase === 'peak' && !cut && (lvl === 'new' ? k === pCount.peak : k % 2 === 1) && !(raceDate && isLast);
+    const eIdx = [0, 1, 2, 3, 4, 5, 6].filter(i => ['E', 'R'].includes(layout[i]));
+    let rest = Math.max(0, vol - lr - hardMins), over = 0;
+    const wsum = eIdx.reduce((t, i) => t + (layout[i] === 'R' ? 0.6 : i === longRunDay && phase !== 'taper' ? 1.4 : 1), 0) || 1;
+    const eMin = {};
+    eIdx.forEach(i => {
+      // Runs grow about 5 minutes a week from the entry point (30 min for beginners), up to the distance's cap
+      const isLR = i === longRunDay && phase !== 'taper', grow = DU_RUN0[lvl] + 5 * w;
+      const c = layout[i] === 'R' ? 45 : A.expert ? Infinity : Math.min(isLR ? cap.long : cap.easy, isLR ? grow : grow - 5);
+      let mm = Math.max(layout[i] === 'R' ? 30 : 25, rest * (layout[i] === 'R' ? 0.6 : isLR ? 1.4 : 1) / wsum);
+      if (mm > c){ over += mm - c; mm = c; }
+      eMin[i] = rnd5(mm);
+    });
+    const days = [];
+    for (let j = 0; j < 7; j++){
+      const date = addDays(startDate, w * 7 + j), wd = (date.getDay() + 6) % 7;
+      let role = layout[wd], s = null, kind = role, sport = '';
+      if (role === 'L'){ if (rehearse){ s = duRehearsal(lr, false); sport = 'Brick'; kind = 'B'; } else { s = bikeLong(lr, phase); sport = 'Ride'; } }
+      else if (role === 'Q'){ s = sQ; sport = 'Run'; }
+      else if (role === 'T'){ s = sT; sport = brickWeek ? 'Brick' : 'Ride'; kind = brickWeek ? 'B' : 'T'; }
+      else if (role === 'E'){ s = duRunEasy(eMin[wd], wd === longRunDay && phase !== 'taper'); sport = 'Run'; }
+      else if (role === 'R'){ s = bikeEasy(eMin[wd], w + 1, 'R'); sport = 'Ride'; }
+      if (raceDate && isLast){
+        const toRace = Math.round((raceDate - date) / 864e5);
+        if (toRace === 0){ role = kind = 'RACE'; s = duRace(); sport = 'Brick'; }
+        else if (toRace < 0 || toRace === 2){ role = kind = 'off'; s = null; sport = ''; }
+        else if (toRace === 1){ role = 'E'; kind = 'OP'; s = duOpeners(); sport = 'Ride'; }
+        else if (role === 'L'){ role = kind = 'E'; s = bikeEasy(45, 1, 'E'); sport = 'Ride'; }
+      } else if (!raceDate && isLast && role === 'L'){ kind = 'TT'; s = duRehearsal(lr, true); sport = 'Brick'; }
+      const day = {date, role, kind, sport: s ? sport : '', title: s ? s.title : 'Rest', miles: 0, lift: null};
+      if (s){
+        day.mins = sessMins(s); day.load = day.mins / 10;
+        day.steps = s.parts.map(p => p.t).filter(Boolean).concat(s.note ? [s.note] : []);
+        day.struct = sport === 'Brick' ? null : s.parts.map(p => p.s);
+        day.sub = fmtMin(rnd5(day.mins));
+        day.hint = DU_HINT[kind] || DU_HINT[role] || '';
+      } else { day.hint = DU_HINT.off; day.steps = []; }
+      days.push(day);
+    }
+    let sCount = phase === 'peak' ? Math.min(1, strengthN) : phase === 'taper' ? (isLast ? 0 : Math.min(1, strengthN)) : strengthN;
+    const dayBeforeLong = days.findIndex((x, i) => days[i + 1] && days[i + 1].role === 'L');
+    const order = [...days.keys()].sort((a, b) => { const r = x => ({Q:0, T:1, E:2, off:3, R:4}[x] ?? 9); return r(days[a].role) - r(days[b].role); });
+    const used = [];
+    for (const i of order){
+      if (sCount <= 0) break;
+      const x = days[i];
+      if (['L', 'RACE'].includes(x.role) || x.kind === 'OP' || i === dayBeforeLong || used.some(u => Math.abs(u - i) < 2)) continue;
+      x.lift = used.length === 0 ? (phase === 'peak' || phase === 'taper' ? 'Strength: maintenance' : 'Strength: heavy day') : used.length === 1 ? 'Strength: moderate day' : 'Strength: power day';
+      x.liftSteps = liftSteps(x.lift, phase, f, cut);
+      used.push(i); sCount--;
+    }
+    const total = days.reduce((t, x) => t + (x.role === 'RACE' ? 0 : x.mins || 0), 0);
+    const runM = days.reduce((t, x) => t + (x.sport === 'Run' && x.role !== 'RACE' ? x.mins : 0), 0);
+    return {phase, days, total, sumText: `${fmtMin(rnd5(total))} of training, about ${fmtMin(rnd5(runM))} running`, cut};
+  });
+  notes.lrMax = Math.max(...weeks.flatMap(W => W.days.filter(x => x.role === 'L' && x.sport === 'Ride').map(x => x.mins || 0)), 0);
+  return {weeks, notes, N, du: true, pace: 0, start, target, peakVol};
+}
+function duNotes(){
+  const N = P.notes, out = [], D = A.distance, d = DU_D[D], lv = duLvl();
+  out.push(`A ${DU_LVL[lv].toLowerCase()} ${d.short} duathlon plan (${d.legs}), patterned on free, published duathlon plans: about three runs and two or three rides a week, one rest day or more, and bricks from the build phase on.`);
+  out.push('The run decides most duathlons, so the hard run each week is the session to protect. The ride builds the engine for both.');
+  out.push('Bricks are a ride straight into a run. Expect heavy legs for the first few minutes; that\'s the point. Practice your transitions in them.');
+  out.push('Hard rides: do them indoors unless you have a route with no car traffic and few interruptions. Long rides are fine outside; just ride safely.');
+  if (!Z) out.push('No running benchmark, so runs show effort and plain descriptions. Add a recent race or time trial in Edit answers to get paces.');
+  if (hasPower() && !BFTP) out.push('No FTP yet, so ride targets show % FTP and effort. Do a 20-minute test early on, or enter a result in Edit answers, to get watts.');
+  out.push('Watch files cover the single-sport days. Bricks and race rehearsals are text only: do them as two activities, or use your watch\'s multisport mode.');
+  if (N.floor) out.push(`Week 1 starts at about ${fmtMin(rnd5(N.floor))}, a bit above your recent training, because this plan needs a minimum base.`);
+  if (N.outkick) out.push(`Your timeline can't safely reach this plan's usual peak of about ${fmtMin(rnd5(N.outkick.target))} a week. It tops out near ${fmtMin(rnd5(N.outkick.peak))}.`);
+  else if (N.compressed) out.push('Short timeline: volume steps up every 2 weeks with no cutback weeks. Back off if you feel run down.');
+  out.push(`Runs start from the entry point for your level and grow about 5 minutes a week, so your legs adapt to the impact. Riding carries more of the early volume.`);
+  return out;
+}
+function duRaceGuideHTML(){
+  const D = A.distance, d = DU_D[D]; if (!d) return '';
+  const R = DU_RACE[D];
+  return `<details class="card notes" id="raceguide" open style="margin-top:16px"><summary>Race week guide</summary>
+    <h3 style="margin:12px 0 6px;font-size:16px">This week</h3>
+    <ul><li>Trust the taper. Feeling restless or a little flat is normal; the fitness is already there.</li>
+      <li><b>Nothing new on race day:</b> same bike setup, shoes, clothes, food, and drink you trained with.</li>
+      <li>Walk through transition the day before or that morning: where you come in, where your bike is, where you leave.</li></ul>
+    <h3 style="margin:16px 0 6px;font-size:16px">Gear</h3>
+    <ul><li>Bike checked: tires pumped, chain lubed, brakes and shifting working. Helmet is required.</li>
+      <li>Elastic laces make shoe changes fast. ${D === 'DSprint' ? 'On a short course, riding in your run shoes is fine and saves a change.' : ''}</li>
+      <li>Race number on a belt you can spin from back (bike) to front (run).</li></ul>
+    <h3 style="margin:16px 0 6px;font-size:16px">Fueling</h3>
+    <ul><li>A normal, carb-based meal 2–3 hours before.</li>
+      <li>${D === 'DSprint' ? 'A bottle on the bike is plenty.' : 'A bottle on the bike with some carbs, and take a few sips early in the ride rather than late.'}</li></ul>
+    <h3 style="margin:16px 0 6px;font-size:16px">Pacing</h3>
+    <ul><li><b>Run 1:</b> ${at(R.run).replace(/^at /, '')}. Hard but sustainable. Going out too fast here costs you on the second run.</li>
+      <li><b>Bike:</b> ${bt(R.bike)}. Spin a lighter gear in the last few minutes to get ready to run.</li>
+      <li><b>Run 2:</b> the first 500–800 m feel awkward. Settle in, then hold your effort to the line.</li></ul>
+    <p class="flag" style="margin-top:12px"><b>You can do hard things.</b> You showed up week after week to get here, and race day is the fun part. Whatever happens out there, we're proud of you.</p></details>`;
+}
+function duGlossary(){ const seen = new Set(); return [...DU_GLOSSARY_OWN, ...GLOSSARY.filter(g => !/Run-walk|Float/.test(g[0])), ...BIKE_GLOSSARY].filter(([t]) => !seen.has(t) && seen.add(t)); }
+const DU_GLOSSARY_OWN = [
+  ['Duathlon', 'A run, then a bike, then a second, shorter run, with the clock running through the changes between them.'],
+  ['Brick', 'A ride straight into a run, with as little break as possible. It trains your legs to run well off the bike.'],
+  ['Transition (T1, T2)', 'The changes between sports: T1 is run to bike, T2 is bike to run. They count toward your time, so practice them.'],
+  ['Race rehearsal', 'The whole run, bike, run sequence at a controlled race effort, to practice pacing, gear, and transitions.']
+];
+function duGoalHTML(){
+  if (!A.multiType) A.multiType = 'du';
+  return choices('multiType', [{v:'du', label:'Duathlon', sub:'Run, bike, run'}], 'two') + '<div style="margin-top:12px"></div>' +
+    choices('distance', Object.entries(DU_D).map(([v, x]) => ({v, label:x.label, sub:x.legs[0].toUpperCase() + x.legs.slice(1)})), 'two') +
+    `<p class="quiet" style="margin:10px 0 0">Sprint and standard distances.</p>`;
+}
+function duStartHTML(){
+  const lv = A.duExp;
+  return `<div class="card"><h3>Your level</h3>
+    ${choices('duExp', [
+      {v:'new', label:'Beginner', sub:'First duathlon, or new to structured training'},
+      {v:'some', label:'Intermediate', sub:'Done a race or two; can ride 1 hour and run 45 minutes'},
+      {v:'regular', label:'Advanced', sub:'A year or more of racing, and training consistently for the last 6–8 weeks'}
+    ])}
+    <p class="quiet" style="margin:10px 0 0"><b>Why we ask:</b> it sets how many hard sessions you get and how high the plan builds. If you're between two, pick the lower one.</p></div>
+    <div class="card"><h3>Can you run 30 minutes and ride 45 minutes, each without stopping?</h3>
+    <p class="sub">On separate days, at an easy pace. This is the starting point published beginner duathlon plans ask for.</p>
+    ${choices('duCan', [{v:'yes', label:'Yes'}, {v:'no', label:'Not yet'}], 'two')}
+    ${A.duCan === 'no' ? `<p class="flag"><b>Start with one sport first.</b> Duathlon plans assume you can already do both. A running plan starts with run-walk and gets you to 30 minutes; a cycling plan builds your riding. Come back when both feel comfortable.</p>
+      <div class="planbtns"><button type="button" data-duswitch="run">Build a running plan</button><button type="button" data-duswitch="bike">Build a cycling plan</button></div>` : ''}</div>
+    <div class="card"><h3>Recent training</h3>
+    <p class="sub">Averages over the last 4 weeks, running and riding together. 0 is fine.</p>
+    <label class="field">Hours per week <input type="number" inputmode="decimal" min="0" step="0.5" data-field="duVolume" value="${esc(A.duVolume)}" placeholder="e.g. 4"></label>
+    <label class="field">Longest ride (hours) <input type="number" inputmode="decimal" min="0" step="0.25" data-field="duLong" value="${esc(A.duLong)}" placeholder="e.g. 1"></label>
+    <div style="margin-top:10px">${choices('units', [{v:'mi', label:'Miles'}, {v:'km', label:'Kilometers'}], 'two')}</div>
+    <p class="quiet" style="margin:10px 0 0">Units are for running paces.</p></div>`;
+}
+function duStartCheck(){
+  if (!A.duExp) return 'Pick your level.';
+  if (!A.duCan) return 'Answer whether you can run 30 minutes and ride 45 minutes.';
+  if (A.duCan === 'no' && !A.expert) return 'Duathlon plans start from running 30 minutes and riding 45. Build a running or cycling plan first.';
+  if (A.duVolume === '' || isNaN(+A.duVolume) || +A.duVolume < 0) return 'Enter your recent training hours per week (0 is fine).';
+  if (!A.expert && +A.duVolume > 25) return 'That looks like more than 25 hours a week. Check the number; it\'s in hours.';
+  if (A.duLong !== '' && (isNaN(+A.duLong) || +A.duLong < 0 || +A.duLong > 24)) return 'Enter your longest recent ride in hours, like 1.5.';
+  return '';
+}
+function duBenchHTML(){
+  return `<div class="card"><h3>Running: a recent result</h3>
+    ${choices('benchKind', [{v:'race', label:'Recent result', sub:'Race or time trial'}, {v:'aspire', label:'Best guess', sub:'Labeled aspirational'}, {v:'none', label:'Skip', sub:'Train by feel'}])}
+    ${A.benchKind !== 'none' ? `<div style="margin-top:8px">
+      <label class="field">Distance <select data-field="benchDist">${['1 mile', '5K', '10K', 'Half', 'Full'].map(x => `<option ${A.benchDist === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+      <label class="field">Time ${timeInputs('benchTime')}</label></div>` : ''}
+    <p class="quiet" style="margin:10px 0 0">Sets your running paces. A recent 5K or 10K works best.</p></div>
+    <div class="card"><h3>Running threshold heart rate <span class="quiet">(optional)</span></h3>
+    <label class="field">Threshold HR (bpm) <input type="number" inputmode="numeric" data-field="lthr" value="${esc(A.lthr)}" placeholder="e.g. 171"></label></div>
+    <h3 style="margin:18px 0 8px">Riding</h3>${bikeBenchHTML()}`;
+}
+function duBenchCheck(){
+  if (A.lthr !== '' && (isNaN(+A.lthr) || (!A.expert && (+A.lthr < 120 || +A.lthr > 210)))) return 'Threshold HR is usually between 120 and 210 bpm. Check the number, or leave it blank.';
+  const t = A.benchTime;
+  if ([t.m, t.s].some(v => v !== '' && (isNaN(+v) || +v > 59)) || (t.h !== '' && isNaN(+t.h))) return 'Times use hours, minutes (0–59) and seconds (0–59).';
+  if (A.benchKind !== 'none' && !secs(A.benchTime)) return 'Enter your running time, or choose Skip.';
+  return bikeBenchCheck();
+}
+
+// =====================================================================
 // CROSS-SPORT SWAPS: do a planned session as a run, ride, or row instead. Same effort, adjusted time.
 // Research: swapping 20–50% of running for cycling held running fitness for weeks (2026 meta-analysis of
 // 7 trials), but not fully, and not for running economy or tissue tolerance. See RULES.md.
@@ -4088,7 +4521,7 @@ const srcSport = d => d.sport === 'Row' ? 'Row' : d.sport === 'Ride' ? 'Ride' : 
 // Time multipliers at the same effort: riding takes about 1.5× as long (often 3–4× the distance) for a similar load.
 const XS_FACTOR = {Run:{Ride:1.5, Row:1}, Row:{Ride:1.5, Run:1}, Ride:{Run:0.67, Row:0.67}};
 const XS_CAP = {Run:{easy:60, long:90}, Row:{easy:45, long:60}, Ride:{easy:90, long:180}};
-const canXS = d => !d.items && !P.custom && ['E', 'R', 'L', 'Q', 'T'].includes(d.role) && !['TT', 'CHK', 'RACE', 'SH', 'OP'].includes(d.kind) && (d.miles || d.mins);
+const canXS = d => !d.items && !P.custom && !isDu() && ['E', 'R', 'L', 'Q', 'T'].includes(d.role) && !['TT', 'CHK', 'RACE', 'SH', 'OP'].includes(d.kind) && (d.miles || d.mins);
 function srcMins(d){ return Math.round(d.mins || (d.miles * ((P && P.pace) || 10))); }
 const RACE_RPE = {'5K':'8–9', '10K':'8', Half:'6–7', Full:'5–6', R1k:'9', R2k:'8–9', R5k:'8', RHalf:'6–7', RFull:'5–6'};
 function effortOf(zone, src, st){
@@ -4217,6 +4650,7 @@ function followDur(st){ return st.dur.s ? fmtSecs(st.dur.s) : st.dur.m ? (isRow(
 async function wakeOn(){ try { if (navigator.wakeLock) FW.lock = await navigator.wakeLock.request('screen'); } catch(e){} }
 function openFollow(d){
   if (!d || !d.struct) return;
+  if (isDu()) DAYSP = d.sport === 'Ride' ? 'Ride' : 'Run';
   FW = {d, steps: followSteps(d), i: 0, left: null, timer: null, lock: null};
   let el = $('follow'); if (!el){ el = document.createElement('div'); el.id = 'follow'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Workout, one step at a time'); document.body.appendChild(el); el.addEventListener('click', followClick); }
   el.hidden = false; wakeOn(); drawFollow();
@@ -4225,7 +4659,7 @@ function openFollow(d){
 function followVis(){ if (FW && document.visibilityState === 'visible') wakeOn(); }
 function closeFollow(){
   if (!FW) return; clearInterval(FW.timer); try { FW.lock && FW.lock.release(); } catch(e){}
-  FW = null; $('follow').hidden = true; document.removeEventListener('visibilitychange', followVis);
+  FW = null; DAYSP = null; $('follow').hidden = true; document.removeEventListener('visibilitychange', followVis);
 }
 function drawFollow(){
   const {steps, i} = FW, st = steps[i], t = followTarget(st), nx = steps[i + 1];

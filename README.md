@@ -32,7 +32,7 @@ Once it's opened once, it works without a connection.
 - Answer seven quick questions and get a week-by-week plan for a 5K, 10K, half, or marathon, with real workouts and training paces or heart-rate targets.
 - Masters version: athletes 50 and up can choose a plan built on Joe Friel's *Fast After 50*: two hard days a week with more recovery between them, a lighter week every third week, and intensity kept.
 - Rides too: pick Cycling to raise your FTP or train for a century, gravel event, time trial, or crit. Indoor-first, with every target in watts, heart rate, effort, and cadence so it works on a smart trainer, a spin bike, or with nothing at all.
-- Rows too: pick Indoor rowing for a 1,000 m, 2,000 m, 5,000 m, half marathon, or marathon row, or a no-race fitness block. Target splits per 500 m and stroke rates come from any recent result, with back-friendly long rows and strength for bone health.
+- Rows too: pick Indoor rowing for a 1,000 m, 2,000 m, 5,000 m, half marathon, or marathon row, or a no-race fitness block. Target splits per 500 m and stroke rates come from any recent result, heart-rate ranges come from a max you've actually seen (never an age formula) or else the talk test, with back-friendly long rows and strength for bone health.
 - New to running? If you can't run 30 minutes yet, it starts with a run-walk phase and explains running terms in plain words.
 - Adds strength training matched to your equipment (bodyweight, dumbbells/kettlebells, or barbell), placed around your hard runs and long run.
 - Plans for heat: a warm race gets heat-adaptation work and race-day guidance.
@@ -41,6 +41,7 @@ Once it's opened once, it works without a connection.
 **Fits your life**
 
 - Move a session to another day in the week, or swap a hard workout for an easy run when the day goes sideways.
+- Can't run, ride, or row today? Do any session as one of the others: same effort, adjusted time (a ride runs about 1.5 times as long as the run it replaces), with cautions for a sport you may not be used to and a flag if swaps start to pile up.
 - Missed a few days, a week, or more? It tells you what to keep, what to skip, and can push your plan back.
 - After the race, enter your time: it becomes your new benchmark, and the app suggests recovery and a different next challenge.
 - Follow your own plan instead: upload the template, any spreadsheet (.xlsx or .csv), or a plan written as a table in a document (.docx, or a Google Doc downloaded as Markdown). Run, bike, swim, brick, and strength all work. Add a Workout steps column in Intervals.icu workout text and those sessions arrive in Intervals.icu (and on your watch) as structured workouts.

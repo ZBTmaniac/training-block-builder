@@ -44,7 +44,7 @@ async def fresh(browser, url):
     return pg, errs
 
 async def sweep(browser, url):
-    print('Plan sweep (running, rowing, cycling)')
+    print('Plan sweep (running, rowing, cycling, duathlon)')
     pg, errs = await fresh(browser, url)
     r = await pg.evaluate(SWEEP_JS)
     for sport, n in r['counts'].items(): print(f'  {sport}: {n} plans')
@@ -52,7 +52,7 @@ async def sweep(browser, url):
     import fitparse
     bad = 0
     for sport, files in r['fits'].items():
-        want = {'run': 'running', 'row': 'rowing', 'bike': 'cycling'}[sport]
+        want = {'run': 'running', 'row': 'rowing', 'bike': 'cycling', 'du_run': 'running', 'du_bike': 'cycling'}[sport]
         for b64 in files:
             try:
                 ff = fitparse.FitFile(io.BytesIO(base64.b64decode(b64)))
@@ -79,6 +79,12 @@ FLOWS = {
          ('select', '[data-field="rowBenchDist"]', '2,000 m'), ('fill', '[data-time="rowBenchTime"][data-part="m"]', '8'), ('fill', '[data-time="rowBenchTime"][data-part="s"]', '40'), ('click', '#next'),
          ('click', '[data-name="days"][data-val="4"]'), ('click', '#next'),
          ('click', '[data-name="strength"][data-val="2"]'), ('click', '[data-name="equipment"][data-val="db"]'), ('click', '#next'), ('click', '#next')],
+ 'du': [('click', '[data-name="sport"][data-val="multi"]'), ('click', '[data-name="distance"][data-val="DSprint"]'), ('click', '#next'),
+        ('click', '[data-name="duExp"][data-val="new"]'), ('click', '[data-name="duCan"][data-val="yes"]'), ('fill', '[data-field="duVolume"]', '3'), ('click', '#next'),
+        ('click', '[data-name="timeline"][data-val="length"]'), ('select', '[data-field="weeks"]', '12'), ('click', '#next'),
+        ('click', '[data-name="benchKind"][data-val="none"]'), ('click', '[data-name="bikeGear"][data-val="feel"]'), ('click', '#next'),
+        ('click', '[data-name="days"][data-val="5"]'), ('click', '#next'),
+        ('click', '[data-name="strength"][data-val="1"]'), ('click', '[data-name="equipment"][data-val="bw"]'), ('click', '#next'), ('click', '#next')],
  'bike': [('click', '[data-name="sport"][data-val="bike"]'), ('click', '[data-name="distance"][data-val="BGravel"]'), ('click', '[data-name="bikeEventHrs"][data-val="5"]'), ('click', '#next'),
           ('click', '[data-name="bikeExp"][data-val="some"]'), ('fill', '[data-field="bikeVolume"]', '4'), ('fill', '[data-field="bikeLong"]', '2'), ('click', '#next'),
           ('click', '[data-name="timeline"][data-val="length"]'), ('select', '[data-field="weeks"]', '12'), ('click', '#next'),

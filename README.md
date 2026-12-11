@@ -31,6 +31,7 @@ Once it's opened once, it works without a connection.
 
 - Answer seven quick questions and get a week-by-week plan for a 5K, 10K, half, or marathon, with real workouts and training paces or heart-rate targets.
 - Masters version: athletes 50 and up can choose a plan built on Joe Friel's *Fast After 50*: two hard days a week with more recovery between them, a lighter week every third week, and intensity kept.
+- Duathlons too: pick Multisport for a sprint or standard duathlon at beginner, intermediate, or advanced level, patterned on free, published plans, with bricks, race rehearsals, and a race-week guide.
 - Rides too: pick Cycling to raise your FTP or train for a century, gravel event, time trial, or crit. Indoor-first, with every target in watts, heart rate, effort, and cadence so it works on a smart trainer, a spin bike, or with nothing at all.
 - Rows too: pick Indoor rowing for a 1,000 m, 2,000 m, 5,000 m, half marathon, or marathon row, or a no-race fitness block. Target splits per 500 m and stroke rates come from any recent result, heart-rate ranges come from a max you've actually seen (never an age formula) or else the talk test, with back-friendly long rows and strength for bone health.
 - New to running? If you can't run 30 minutes yet, it starts with a run-walk phase and explains running terms in plain words.
@@ -41,6 +42,7 @@ Once it's opened once, it works without a connection.
 **Fits your life**
 
 - Move a session to another day in the week, or swap a hard workout for an easy run when the day goes sideways.
+- Away for a few days? Mark the dates during setup or from the plan. Those sessions drop out, and your long session moves to another day that week if one fits.
 - Can't run, ride, or row today? Do any session as one of the others: same effort, adjusted time (a ride runs about 1.5 times as long as the run it replaces), with cautions for a sport you may not be used to and a flag if swaps start to pile up.
 - Missed a few days, a week, or more? It tells you what to keep, what to skip, and can push your plan back.
 - After the race, enter your time: it becomes your new benchmark, and the app suggests recovery and a different next challenge.

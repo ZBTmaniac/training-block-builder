@@ -3,6 +3,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:   # lets you run the tests by hand from the Actions tab
 # Read-only: the tests only need to read the code. Nothing here can push, comment, or change settings.
 permissions:
   contents: read

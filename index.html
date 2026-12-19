@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Content security policy: the page may run only its own script (by hash; run tests/csp.py --fix after editing it) and may connect only to itself and intervals.icu. GitHub Pages can't send headers, so it lives here. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3yNKueHrfB7BfRH8awt7Se7PjnsjOwkE+AioteweFYY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://intervals.icu; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LycIfR4CzCmY3yxHQ3GbovN6D6Z4pUkk5h4pHL1RP9Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://intervals.icu; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -82,6 +82,19 @@ h1{font-family:var(--display);font-weight:700;font-size:44px;line-height:.95;let
 .choice span{display:block;font-size:13px;color:var(--muted)}
 .choice[aria-pressed="true"]{border:2px solid var(--run);padding:11px 13px;background:var(--surface)}
 .choices.row .choice[aria-pressed="true"]{padding:11px 3px}
+/* first screen: a switch for the sport, cards for the goal */
+.qhead{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:17px}
+.qnum{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px;font-weight:700;flex:none}
+.split{border:0;border-top:1px solid var(--line);margin:20px 0}
+.pick .hint{margin:8px 0 0;font-size:14px}
+.choices.seg{display:flex;gap:4px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.choices.seg .choice{flex:1 1 0;min-width:0;text-align:center;border:0;background:transparent;border-radius:9px;padding:10px 4px}
+.choices.seg .choice b{font-size:15px}
+.choices.seg .choice[aria-pressed="true"]{border:0;padding:10px 4px;background:var(--ink);color:var(--bg)}
+.choices.seg .choice[aria-pressed="true"] span{color:inherit;opacity:.8}
+.subpick{margin:10px 0 0 14px;padding-left:12px;border-left:2px solid var(--line)}
+.subpick p{margin:0 0 6px;font-size:14px}
+.subpick .choices.seg .choice{padding:8px 4px}
 
 label.field{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 label.field:last-child{border-bottom:none}
@@ -225,7 +238,7 @@ details.day summary::-webkit-details-marker{display:none}
 </div></nav>
 
 <script>
-const APP_VERSION = '0.20.0';   // shown in the plan view; bump with each release
+const APP_VERSION = '0.20.1';   // shown in the plan view; bump with each release
 // ---------- state ----------
 const KEY = 'tbb-answers-v1';
 const DEFAULTS = {
@@ -356,8 +369,8 @@ function daySelect(name){
 const SCREENS = [
   {
     title:'What are you training for?',
-    lead:'Pick a sport and a goal. You can build another plan any time.',
-    render: () => choices('sport', [{v:'run', label:'Running'}, {v:'bike', label:'Cycling', sub:'Indoors first'}, {v:'row', label:'Indoor rowing', sub:'Rowing machine'}, {v:'multi', label:'Multisport', sub:'Duathlon or triathlon'}], 'two') + '<div style="margin-top:12px"></div>' + (isDu() ? duGoalHTML() : isBike() ? choices('distance', [
+    lead:'First pick a sport, then a goal in that sport. You can build another plan any time.',
+    render: () => sportPickHTML() + goalHeadHTML() + (isDu() ? duGoalHTML() : isBike() ? choices('distance', [
       {v:'BFit', label:'Raise my FTP', sub:'No event, a bigger engine'}, {v:'BLong', label:'Century or gran fondo', sub:'Long and steady'},
       {v:'BGravel', label:'Gravel event', sub:'Long, with sustained efforts'}, {v:'BTT', label:'Time trial', sub:'Up to about an hour'},
       {v:'BCrit', label:'Crit or road race', sub:'Repeated surges'}
@@ -368,7 +381,7 @@ const SCREENS = [
     ], 'two') : choices('distance', [
       {v:'5K', label:'5K', sub:'3.1 mi'}, {v:'10K', label:'10K', sub:'6.2 mi'},
       {v:'Half', label:'Half marathon', sub:'13.1 mi'}, {v:'Full', label:'Marathon', sub:'26.2 mi'}
-    ], 'two')) + `<p class="quiet" style="margin:12px 0 0"><a href="${RULES_URL}" target="_blank" rel="noopener">How plans are built, with sources</a> · <a href="https://github.com/ZBTmaniac/training-block-builder/issues/new?template=feedback.yml" target="_blank" rel="noopener">Send feedback</a> <span class="quiet">(posts are public)</span></p><div class="card" style="margin-top:16px"><h3>Already have a plan?</h3>
+    ], 'two')) + `</section><hr class="split"><p class="quiet" style="margin:0 0 16px"><a href="${RULES_URL}" target="_blank" rel="noopener">How plans are built, with sources</a> · <a href="https://github.com/ZBTmaniac/training-block-builder/issues/new?template=feedback.yml" target="_blank" rel="noopener">Send feedback</a> <span class="quiet">(posts are public)</span></p><div class="card" style="margin-top:16px"><h3>Already have a plan?</h3>
       <p class="sub">Upload it from a spreadsheet and use this app to follow it, add strength, and export it.</p>
       <button type="button" class="choice" data-upload="1"><b>Upload my own plan</b><span>Excel or CSV</span></button></div>
       <div class="card"><h3>Moving to a new phone or browser?</h3>
@@ -4630,10 +4643,24 @@ const DU_GLOSSARY_OWN = [
   ['Transition (T1, T2)', 'The changes between sports: T1 is run to bike, T2 is bike to run. They count toward your time, so practice them.'],
   ['Race rehearsal', 'The whole run, bike, run sequence at a controlled race effort, to practice pacing, gear, and transitions.']
 ];
+// First screen: sport (and, for multisport, which race) is a compact switch, set apart from the goal cards below it,
+// so the two groups don't read as one list of equal options.
+const SPORT_HINT = {run:'5K to marathon.', bike:'Indoors first.', row:'On a rowing machine.'};
+function sportPickHTML(){
+  const multi = isDu();
+  if (multi && !A.multiType) A.multiType = 'du';
+  return `<section class="pick" aria-labelledby="q-sport"><h3 class="qhead" id="q-sport"><span class="qnum" aria-hidden="true">1</span>Which sport?</h3>` +
+    choices('sport', [{v:'run', label:'Running'}, {v:'bike', label:'Cycling'}, {v:'row', label:'Rowing'}, {v:'multi', label:'Multisport'}], 'seg') +
+    (multi ? `<div class="subpick"><p class="quiet" id="q-multi">Which kind of race?</p>` +
+      choices('multiType', [{v:'du', label:'Duathlon', sub:'Run, bike, run'}, {v:'tri', label:'Triathlon', sub:'Swim, bike, run'}], 'seg') + '</div>'
+      : SPORT_HINT[A.sport] ? `<p class="quiet hint">${SPORT_HINT[A.sport]}</p>` : '') + '</section><hr class="split">';
+}
+function goalHeadHTML(){
+  const q = isDu() ? 'Which distance?' : isBike() ? 'Which goal?' : isRow() ? 'Which distance or goal?' : 'Which distance?';
+  return `<section class="pick" aria-labelledby="q-goal"><h3 class="qhead" id="q-goal"><span class="qnum" aria-hidden="true">2</span>${q}</h3>`;
+}
 function duGoalHTML(){
-  if (!A.multiType) A.multiType = 'du';
-  return choices('multiType', [{v:'du', label:'Duathlon', sub:'Run, bike, run'}, {v:'tri', label:'Triathlon', sub:'Swim, bike, run'}], 'two') + '<div style="margin-top:12px"></div>' +
-    choices('distance', Object.entries(msD()).map(([v, x]) => ({v, label:x.label, sub:x.legs[0].toUpperCase() + x.legs.slice(1)})), 'two') +
+  return choices('distance', Object.entries(msD()).map(([v, x]) => ({v, label:x.label, sub:x.legs[0].toUpperCase() + x.legs.slice(1)})), 'two') +
     (isTri() ? `<p class="quiet" style="margin:10px 0 0">Sprint and Olympic distances.</p>${swimCautionHTML()}` : `<p class="quiet" style="margin:10px 0 0">Sprint and standard distances.</p>`);
 }
 function duStartHTML(){

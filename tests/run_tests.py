@@ -192,6 +192,37 @@ RACE_WEEKS_JS = """() => {
   return bad;
 }"""
 
+FIRST_SCREEN_JS = """() => {
+  // The sport is a compact switch, numbered 1, and the goal cards sit below a divider under their own numbered heading,
+  // so the two groups don't read as one list. Multisport's race type joins the sport switch, never the goal cards.
+  const bad = [], scr = document.getElementById('screen');
+  for (const [sp, mt] of [['run'], ['bike'], ['row'], ['multi', 'du'], ['multi', 'tri']]){
+    scr.querySelector(`[data-name="sport"][data-val="${sp}"]`).click();
+    if (mt) scr.querySelector(`[data-name="multiType"][data-val="${mt}"]`).click();
+    const tag = mt || sp, sport = scr.querySelector('[data-name="sport"]').closest('section'), goal = scr.querySelector('[data-name="distance"]').closest('section');
+    if (!sport || !goal || sport === goal) bad.push(`${tag}: sport and goal are not separate sections`);
+    else {
+      if (!/Which sport\\?/.test(sport.querySelector('h3').textContent)) bad.push(`${tag}: no "Which sport?" heading`);
+      if (!/^2Which /.test(goal.querySelector('h3').textContent)) bad.push(`${tag}: goal heading is "${goal.querySelector('h3').textContent}"`);
+      if (!sport.querySelector('.choices.seg [data-name="sport"]')) bad.push(`${tag}: sport is not a switch`);
+      if (goal.querySelector('.choices.seg')) bad.push(`${tag}: goal cards look like the sport switch`);
+      if (mt && !sport.querySelector('[data-name="multiType"]')) bad.push(`${tag}: race type is not with the sport`);
+      if (!(sport.nextElementSibling && sport.nextElementSibling.matches('hr.split'))) bad.push(`${tag}: no divider between sport and goal`);
+    }
+    if (document.documentElement.scrollWidth > 392) bad.push(`${tag}: page is ${document.documentElement.scrollWidth}px wide`);
+  }
+  return bad;
+}"""
+
+async def first_screen(browser, url):
+    print('First screen keeps sport and goal apart')
+    pg, errs = await fresh(browser, url)
+    bad = await pg.evaluate(FIRST_SCREEN_JS)
+    for b in bad[:5]: fail(f'first screen: {b}')
+    if not bad: print('  ok')
+    if errs: fail('first screen page errors: ' + ' | '.join(errs[:3]))
+    await pg.close()
+
 async def race_weeks(browser, url):
     print('Race-date plan length matches setup')
     pg, errs = await fresh(browser, url)
@@ -226,6 +257,7 @@ async def main():
         browser = await p.chromium.launch()
         hashes = await sweep(browser, url)
         await flows(browser, url)
+        await first_screen(browser, url)
         await race_weeks(browser, url)
         await hostile.run(browser, url, fresh, fail)
         await browser.close()

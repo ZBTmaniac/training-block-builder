@@ -5,15 +5,20 @@ Builds thousands of plans in a real browser (Playwright + Chromium) and checks t
   python tests/run_tests.py            run everything
   python tests/run_tests.py --update   accept today's plans as the new baseline (after an intended change)
 
-Two kinds of checks:
+After editing index.html, run python tests/csp.py --fix so the page's security policy allows the new script.
+
+Three kinds of checks:
   1. Rules that must always hold (no crashes, no "undefined" in text, race on race day,
      watch files that a real FIT parser can read, the main flows click through).
   2. A baseline of every sampled plan. Any change to a plan shows up as a difference, so
      changes to one sport can't quietly change another. If the change was intended, rerun
      with --update and commit tests/baseline.json.
+  3. Hostile input (tests/hostile.py): uploads, backups, share links, and Intervals.icu replies
+     built to inject HTML, plus oversized files and the privacy buttons.
 """
 import asyncio, base64, functools, http.server, io, json, os, sys, threading
 from playwright.async_api import async_playwright
+import csp, hostile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -38,6 +43,8 @@ async def fresh(browser, url):
     pg = await browser.new_page(viewport={'width': 390, 'height': 844})
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
+    # the content security policy must never block the app itself
+    pg.on('console', lambda m: errs.append(m.text) if 'Content Security Policy' in m.text and 'example.com' not in m.text else None)
     await pg.clock.install(time=FIXED_NOW)
     await pg.goto(url); await pg.evaluate('localStorage.clear()'); await pg.reload()
     pg.set_default_timeout(900000)
@@ -135,11 +142,16 @@ def compare(hashes):
     else: print('  If these changes were intended, run: python tests/run_tests.py --update')
 
 async def main():
+    print('Content security policy')
+    err = csp.check()
+    if err: fail(err)
+    else: print('  matches the script')
     url = serve()
     async with async_playwright() as p:
         browser = await p.chromium.launch()
         hashes = await sweep(browser, url)
         await flows(browser, url)
+        await hostile.run(browser, url, fresh, fail)
         await browser.close()
     compare(hashes)
     print(f'\n{len(failures)} failure(s)' if failures else '\nAll checks passed')

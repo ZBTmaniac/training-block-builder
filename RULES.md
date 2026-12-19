@@ -16,8 +16,10 @@ The rules follow the order a plan is built in:
 8. [What about indoor rowing?](#8-what-about-indoor-rowing)
 9. [What about cycling?](#9-what-about-cycling)
 10. [What about masters athletes?](#10-what-about-masters-athletes)
-11. [Glossary](#glossary)
-12. [References](#references)
+11. [What about duathlon?](#11-what-about-duathlon)
+12. [How is your data kept private?](#12-how-is-your-data-kept-private)
+13. [Glossary](#glossary)
+14. [References](#references)
 
 ---
 
@@ -376,6 +378,40 @@ Duathlon (run, bike, run) is the only multisport option. The plans follow the st
 - Weekly volume uses the same step-up ramp as the other sports, with cutback weeks and a short taper. Day before the race: openers, a short ride with two 3-minute efforts.
 - Watch files cover single-sport days with the right sport; bricks, rehearsals, and race day are text only.
 
+---
+
+## 12. How is your data kept private?
+
+These aren't training rules, but they decide what the app will accept and what it will contact. They follow OWASP's guidance on cross-site scripting, file uploads, and browser storage.
+
+### What stays on the device?
+
+- Everything: answers, plans, check-ins, uploaded files, and the Intervals.icu key are saved only in this browser. There's no account, server, tracking, or outside code.
+- The page carries a content security policy that lets it run only its own script and connect only to itself (to check for updates) and intervals.icu. GitHub Pages can't send security headers, so the policy lives in a `<meta>` tag.
+
+### What does the app accept from outside?
+
+Four things reach the page from outside: uploaded files and pasted tables, restored backups, shared setup links, and Intervals.icu replies.
+
+- **All outside text is escaped** before it's shown, so it can never act as part of the page.
+- **Uploads:** files over 5 MB, sheets over 2,500 rows, more than 5,000 sessions, or spreadsheets that unpack to more than 25 MB are turned away with a message. Damaged spreadsheets and Word files get a message instead of an error.
+- **Backups and share links:** only fields the app knows are kept, each must have the expected shape (dates as dates, numbers as numbers, settings from a short list or without markup characters), and anything else falls back to its default. A backup must still build a plan, or it's refused and the current plan is kept. Backups over 5 MB are refused.
+- **Intervals.icu:** replies are never shown, only the app's own status messages. A backup can bring back only workout IDs this app creates, so "Remove sent" can never delete anything else from your calendar.
+- If what's saved on the device is ever damaged, the app offers to restore a backup or erase everything instead of showing a blank page.
+
+### How is the Intervals.icu key handled?
+
+- It's saved only on the device, sent only to intervals.icu, and never put in backups, exports, or share links.
+- **Forget my key** removes it from the device. Intervals.icu gives each account one key, and regenerating it in Developer Settings cuts off every app that uses the old one, so do that if a device is lost.
+
+### How do you erase everything?
+
+**Erase everything on this device** (on the first screen and in Export & sync) removes the plan, answers, check-ins, automatic backup, and Intervals.icu key. It doesn't touch backup files or downloads you saved, workouts already sent to Intervals.icu, or other websites' data. It's meant for shared and borrowed devices.
+
+### Feedback is public
+
+Feedback posts are public GitHub issues. The app says so next to every feedback link. Security problems go through GitHub's private report form instead (see `SECURITY.md`).
+
 ## Glossary
 
 The app explains workout terms in plain words inside every plan (Whole plan → Running words). These are the terms used in this document.
@@ -495,6 +531,15 @@ The app explains workout terms in plain words inside every plan (Whole plan → 
 - [Mutton et al., run vs combined cycle/run training on VO2 max and running performance, MSSE (1993)](https://coachsci.sdsu.edu/csa/vol11/mutton.htm)
 - [transfer of training effects between cycling, running, and swimming, Sports Med (1994)](https://pubmed.ncbi.nlm.nih.gov/7871294/)
 - How much time to ride in place of a run: [Rouvy, does cycling help with running](https://rouvy.com/blog/does-cycling-help-with-running); limits of the research: [Roadman Cycling, can cycling replace a long run](https://roadmancycling.com/blog/cycling-replace-long-run-marathon)
+
+### Data privacy
+
+- [OWASP, Cross Site Scripting Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html): escape outside text before putting it in a page.
+- [OWASP, File Upload Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html): limit file size and type, and treat file contents as untrusted.
+- [OWASP, HTML5 Security Cheat Sheet: local storage](https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html#local-storage): treat saved data as untrusted, and don't share an origin's storage carelessly.
+- [MDN, Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP), including setting it with a `<meta>` tag and allowing an inline script by its hash.
+- [Intervals.icu forum, API access](https://forum.intervals.icu/t/api-access-to-intervals-icu/609): the key is created, cleared, and regenerated in Settings, Developer Settings.
+- [GitHub Docs, Security hardening for GitHub Actions](https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions): pin actions to a full commit SHA and give workflows the least permissions they need.
 
 ### Duathlon
 

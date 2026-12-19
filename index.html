@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<!-- Content security policy: the page may run only its own script (by hash; run tests/csp.py --fix after editing it) and may connect only to itself and intervals.icu. GitHub Pages can't send headers, so it lives here. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UrV8Dy2WSoc7oIiPduDAhG6V852TaNYNvBBxNUXStfw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://intervals.icu; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -168,6 +170,8 @@ details.day summary::-webkit-details-marker{display:none}
 .notes summary::-webkit-details-marker{display:none}
 .notes summary::after{content:" ▾";color:var(--muted)}
 .planbtns{display:flex;gap:10px;margin:18px 0 0}
+.planbtns[hidden]{display:none}
+.privacy summary{cursor:pointer}
 .planbtns button{flex:1;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600}
 .overview{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 .overview td{padding:6px 0;border-bottom:1px solid var(--line)}
@@ -221,7 +225,7 @@ details.day summary::-webkit-details-marker{display:none}
 </div></nav>
 
 <script>
-const APP_VERSION = '0.18.0';   // shown in the plan view; bump with each release
+const APP_VERSION = '0.19.0';   // shown in the plan view; bump with each release
 // ---------- state ----------
 const KEY = 'tbb-answers-v1';
 const DEFAULTS = {
@@ -236,13 +240,84 @@ const DEFAULTS = {
   sport:'run', age:'', masters:null, bikeExp:null, bikeVolume:'', bikeLong:'', bikeGear:null, bikeFtpSrc:'known', bikeFtpVal:'', bikeLthr:'', bikeEventHrs:null, rowExp:null, rowVolume:'', rowBack:null, rowBenchKind:'race', rowBenchDist:'2,000 m', rowBenchTime:{h:'',m:'',s:''}, rowMaxHr:'', multiType:null, duExp:null, duCan:null, duVolume:'', duLong:'',
   heat:'', heatVsTraining:'', canRun:'', rwRepeats:[], glossaryOk:false, tuneStyle:'steady', tuneCap:70, tuneOpen:false, swaps:[], eased:[], xsport:{}, away:[], checkins:[], raceResult:null, palette:'std'
 };
+// ---------- outside input: answers can arrive from a backup file or a shared link, so check every field ----------
+// Only known fields are kept, each must have the expected shape, and setting values can't hold markup characters.
+// Anything that fails falls back to its default. Free text (uploaded plan titles, check-in notes) is escaped when shown.
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
+const safeStr = (v, max = 80) => typeof v === 'string' && v.length <= max && !/[<>"'`&\u0000-\u001f]/.test(v);
+const okScalar = v => v === null || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || safeStr(v);
+const inRange = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+const txt = (v, max) => typeof v === 'string' ? v.slice(0, max) : typeof v === 'number' && Number.isFinite(v) ? String(v) : '';
+const isoOr = (v, d = '') => typeof v === 'string' && ISO_RE.test(v) ? v : d;
+// Own copies of these lists: this runs before the rest of the script defines DAYS, SPORTS, and friends
+const CLEAN_DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const CLEAN_SPORTS = ['Run', 'Bike', 'Swim', 'Row', 'Brick', 'Strength', 'Other', 'Rest'];
+const CLEAN_TYPES = ['Easy', 'Quality', 'Tempo', 'Long', 'Recovery', 'Race', 'Rest'];
+const CLEAN_INTENSITIES = ['Easy', 'Moderate', 'Hard'];
+const UPLOAD_MAX_SESSIONS = 5000;
+const ANSWER_EXTRA = ['built', 'lastBackup'];
+function cleanTime(t){ const o = {h: '', m: '', s: ''}; if (isObj(t)) for (const k of ['h', 'm', 's']) if (/^\d{0,3}$/.test(String(t[k] ?? ''))) o[k] = String(t[k] ?? ''); return o; }
+function cleanCheckin(c){
+  if (!isObj(c) || !ISO_RE.test(c.date)) return null;
+  const o = {date: c.date};
+  for (const k of ['t5k', 'lthr', 'ftp', 'p2', 'maxHr']) if (inRange(c[k], -10000, 100000)) o[k] = c[k];
+  for (const k of ['label', 'effect']) if (typeof c[k] === 'string') o[k] = c[k].slice(0, 600);
+  return o;
+}
+function cleanCustom(c){
+  if (!isObj(c) || !Array.isArray(c.sessions)) return null;
+  const strs = (a, n, max) => Array.isArray(a) ? a.slice(0, n).map(x => txt(x, max)).filter(Boolean) : [];
+  const sessions = c.sessions.slice(0, UPLOAD_MAX_SESSIONS).filter(isObj).map(x => {
+    const o = {row: inRange(x.row, 0, 1e6) ? Math.round(x.row) : 0, week: inRange(x.week, 1, 104) ? Math.round(x.week) : 1, day: inRange(x.day, 0, 6) ? Math.round(x.day) : 0,
+      sport: CLEAN_SPORTS.includes(x.sport) ? x.sport : 'Other', type: CLEAN_TYPES.includes(x.type) ? x.type : '', intensity: CLEAN_INTENSITIES.includes(x.intensity) ? x.intensity : '',
+      title: txt(x.title, 200) || 'Session', steps: strs(x.steps, 60, 2000), miles: inRange(x.miles, 0, 200) ? x.miles : 0, mins: inRange(x.mins, 0, 1440) ? x.mins : 0, swimDist: txt(x.swimDist, 40)};
+    if (x.optional === true) o.optional = true;
+    if (typeof x.workout === 'string' && x.workout) o.workout = x.workout.slice(0, 4000);
+    return o;
+  });
+  if (!sessions.length) return null;
+  const strength = {};
+  if (isObj(c.strength)) Object.keys(c.strength).slice(0, 500).forEach(k => { const v = c.strength[k];
+    if (isObj(v) && inRange(v.week, 1, 104) && !/^(__proto__|constructor|prototype)$/.test(k)) strength[k.slice(0, 120)] = {week: Math.round(v.week), name: txt(v.name, 120) || 'A', lines: strs(v.lines, 60, 600)}; });
+  return {fileName: txt(c.fileName, 200) || 'plan', weeks: Math.max(1, ...sessions.map(x => x.week)), sessions, strength,
+    problems: strs(c.problems, 500, 600), warnings: strs(c.warnings, 500, 600), placement: strs(c.placement, 500, 600), ...(c.grid === true ? {grid: true} : {}), ...(c.ranges === true ? {ranges: true} : {})};
+}
+function cleanAnswers(o){
+  if (!isObj(o)) return null;
+  const A2 = Object.assign({}, DEFAULTS);
+  for (const k of [...Object.keys(DEFAULTS), ...ANSWER_EXTRA]){
+    if (!Object.prototype.hasOwnProperty.call(o, k)) continue;
+    const v = o[k], d = DEFAULTS[k];
+    if (k === 'custom') A2.custom = cleanCustom(v);
+    else if (k === 'startDate' || k === 'raceDate' || k === 'lastBackup') A2[k] = isoOr(v, k === 'startDate' ? d : '');
+    else if (k === 'benchTime' || k === 'goalTime' || k === 'rowBenchTime') A2[k] = cleanTime(v);
+    else if (k === 'checkins') A2.checkins = Array.isArray(v) ? v.slice(0, 400).map(cleanCheckin).filter(Boolean) : [];
+    else if (k === 'away') A2.away = Array.isArray(v) ? v.slice(0, 200).filter(p => Array.isArray(p) && p.length === 2 && ISO_RE.test(p[0]) && ISO_RE.test(p[1])).map(p => [p[0], p[1]]) : [];
+    else if (k === 'swaps') A2.swaps = Array.isArray(v) ? v.slice(0, 1000).filter(p => Array.isArray(p) && p.length === 2 && ISO_RE.test(p[0]) && ISO_RE.test(p[1])).map(p => [p[0], p[1]]) : [];
+    else if (k === 'eased') A2.eased = Array.isArray(v) ? v.slice(0, 1000).filter(x => ISO_RE.test(x)) : [];
+    else if (k === 'rwRepeats') A2.rwRepeats = Array.isArray(v) ? v.slice(0, 200).filter(x => Number.isInteger(x) && x >= 0 && x < 200) : [];
+    else if (k === 'xsport'){ A2.xsport = {}; if (isObj(v)) Object.keys(v).slice(0, 1000).forEach(x => { if (ISO_RE.test(x) && safeStr(v[x], 20)) A2.xsport[x] = v[x]; }); }
+    else if (k === 'raceResult') A2.raceResult = isObj(v) ? (v.done === true ? {done: true} : inRange(v.secs, 1, 360000) ? {secs: v.secs, date: isoOr(v.date)} : null) : null;
+    else if (k === 'units') A2.units = v === 'km' ? 'km' : 'mi';
+    else if (k === 'sport') A2.sport = ['run', 'row', 'bike', 'multi'].includes(v) ? v : 'run';
+    else if (k === 'mode') A2.mode = v === 'upload' ? 'upload' : 'gen';
+    else if (k === 'palette') A2.palette = v === 'cb' ? 'cb' : 'std';
+    else if (k === 'longDay' || k === 'qualityDay') A2[k] = CLEAN_DAYS.includes(v) ? v : d;
+    else if (k === 'weeks') A2.weeks = inRange(+v, 1, 104) && v !== '' && v !== null ? v : d;
+    else if (!isObj(d) && !Array.isArray(d) && okScalar(v)) A2[k] = v;
+  }
+  if (A2.mode === 'upload' && !A2.custom) A2.mode = 'gen';
+  return A2;
+}
 let A = load();
 let idx = 0;
 
 function load(){
-  try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(KEY)) || {}); }
+  try { return cleanAnswers(JSON.parse(localStorage.getItem(KEY))) || Object.assign({}, DEFAULTS); }
   catch(e){ return Object.assign({}, DEFAULTS); }
 }
+
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(A)); } catch(e){} }
 
 // ---------- helpers ----------
@@ -292,12 +367,13 @@ const SCREENS = [
     ], 'two') : choices('distance', [
       {v:'5K', label:'5K', sub:'3.1 mi'}, {v:'10K', label:'10K', sub:'6.2 mi'},
       {v:'Half', label:'Half marathon', sub:'13.1 mi'}, {v:'Full', label:'Marathon', sub:'26.2 mi'}
-    ], 'two')) + `<p class="quiet" style="margin:12px 0 0"><a href="${RULES_URL}" target="_blank" rel="noopener">How plans are built, with sources</a> · <a href="https://github.com/ZBTmaniac/training-block-builder/issues/new?template=feedback.yml" target="_blank" rel="noopener">Send feedback</a></p><div class="card" style="margin-top:16px"><h3>Already have a plan?</h3>
+    ], 'two')) + `<p class="quiet" style="margin:12px 0 0"><a href="${RULES_URL}" target="_blank" rel="noopener">How plans are built, with sources</a> · <a href="https://github.com/ZBTmaniac/training-block-builder/issues/new?template=feedback.yml" target="_blank" rel="noopener">Send feedback</a> <span class="quiet">(posts are public)</span></p><div class="card" style="margin-top:16px"><h3>Already have a plan?</h3>
       <p class="sub">Upload it from a spreadsheet and use this app to follow it, add strength, and export it.</p>
       <button type="button" class="choice" data-upload="1"><b>Upload my own plan</b><span>Excel or CSV</span></button></div>
       <div class="card"><h3>Moving to a new phone or browser?</h3>
       <p class="sub">Restore the backup file you saved from this app and pick up where you left off.</p>
-      <button type="button" class="choice" data-restore="1"><b>Restore from a backup</b><span>A .json file saved from Training Block Builder</span></button></div>`,
+      <button type="button" class="choice" data-restore="1"><b>Restore from a backup</b><span>A .json file saved from Training Block Builder</span></button></div>
+      <details class="card privacy"><summary><h3 style="display:inline">Is my data private?</h3></summary>${privacyHTML()}</details>`,
     check: () => isDu() && !A.multiType ? 'Pick a type of multisport.' : isDu() && !DU_D[A.distance] ? 'Pick a distance to continue.' : !A.distance ? (isBike() ? 'Pick a goal to continue.' : 'Pick a distance to continue.') : isBike() && BIKE_D[A.distance].event && !A.bikeEventHrs ? 'Pick about how long your event will take.' : ''
   },
   {
@@ -1468,8 +1544,9 @@ function buildPlan(){
 
 // ---------- plan view ----------
 let P = null, wk = 0;
+function buildCurrent(){ return applyEdits(A.mode === 'upload' && A.custom ? buildCustomPlan() : buildPlanAll()); }
 function showPlan(){
-  P = applyEdits(A.mode === 'upload' && A.custom ? buildCustomPlan() : buildPlanAll());
+  P = buildCurrent();
   $('quiz').hidden = true; $('quizbar').hidden = true; $('plan').hidden = false; $('tabbar').hidden = false; ptab = 'week';
   const today = new Date(); today.setHours(0,0,0,0);
   const off = Math.floor((today - parseDate(A.startDate)) / (7 * 864e5));
@@ -1630,7 +1707,7 @@ function drawPlan(){
       <div class="choices two" role="group" aria-label="Color palette">
         <button type="button" class="choice" data-palette="std" aria-pressed="${A.palette !== 'cb'}"><b>Standard colors</b></button>
         <button type="button" class="choice" data-palette="cb" aria-pressed="${A.palette === 'cb'}"><b>Color-blind friendly</b></button></div></div>
-    <p class="quiet" style="margin:12px 0"><a href="${RULES_URL}" target="_blank" rel="noopener">How plans are built, with sources</a> · <a href="https://github.com/ZBTmaniac/training-block-builder/issues/new?template=feedback.yml" target="_blank" rel="noopener">Send feedback</a> · Version ${APP_VERSION} · Not medical advice: listen to your body and adjust.</p>
+    <p class="quiet" style="margin:12px 0"><a href="${RULES_URL}" target="_blank" rel="noopener">How plans are built, with sources</a> · <a href="https://github.com/ZBTmaniac/training-block-builder/issues/new?template=feedback.yml" target="_blank" rel="noopener">Send feedback</a> <span class="quiet">(posts are public)</span> · Version ${APP_VERSION} · Not medical advice: listen to your body and adjust.</p>
     </div>
     <div data-pane="take" id="pane-take" role="tabpanel" aria-labelledby="tab-take" ${ptab === 'take' ? '' : 'hidden'}>
     <p class="phase">${P.custom ? esc(planName()) : `${esc(distLabel())} plan · ${P.N} weeks`}</p>
@@ -1652,6 +1729,7 @@ function drawPlan(){
           <li><b>Fitbit and Pixel Watch:</b> they don't accept workouts from other apps yet. Use the big-print view, or rebuild a key session in the Fitbit app.</li></ul></details></div>
     ${icuCard()}
     ${keepCard()}
+    <div class="card privacy"><h3>Is my data private?</h3>${privacyHTML()}</div>
     </div>`;
   $('pprev').onclick = () => { if (wk > 0){ wk--; drawPlan(); } };
   $('pnext').onclick = () => { if (wk < P.N - 1){ wk++; drawPlan(); } };
@@ -1663,7 +1741,7 @@ function drawPlan(){
   if ($('makegen')) $('makegen').onclick = () => showQuiz('gen');
   if ($('xfit')) $('xfit').onclick = () => exportWatch('fit');
   if ($('xzwo')) $('xzwo').onclick = () => exportWatch('zwo');
-  $('icusend').onclick = icuSend; $('icudel').onclick = () => icuRemove(false);
+  $('icusend').onclick = icuSend; $('icudel').onclick = () => icuRemove(false); if ($('icuforget')) $('icuforget').onclick = icuForget;
   $('xics').onclick = exportICS; $('xpdf').onclick = exportPDF; $('xxlsx').onclick = exportXLSX;
   $('missed').onclick = missedClick;
   if ($('awaycard')) $('awaycard').onclick = e => { if (awayClick(e, $('awaycard'))){ save(); P = applyEdits(buildPlanAll()); drawPlan(); const c = $('awaycard'); if (c) c.scrollIntoView({block:'nearest'}); } };
@@ -2308,7 +2386,7 @@ function readCSV(text){
       else if (c === '"') q = false;
       else cell += c;
     } else if (c === '"' && cell === '') q = true;
-    else if (c === delim){ row.push(cell); cell = ''; }
+    else if (c === delim){ if (row.length < 300) row.push(cell); cell = ''; }   // columns past 300 aren't part of a plan
     else if (c === '\n' || c === '\r'){
       if (c === '\r' && text[i + 1] === '\n') i++;
       row.push(cell); rows.push(row); row = []; cell = '';
@@ -2317,23 +2395,39 @@ function readCSV(text){
   if (cell !== '' || row.length){ row.push(cell); rows.push(row); }
   return rows;
 }
+// Limits on outside files, so a huge or booby-trapped file gets a clear message instead of freezing the phone
+const UPLOAD_MAX_BYTES = 5e6, UNZIP_MAX_BYTES = 25e6, UNZIP_MAX_FILES = 2000, UPLOAD_MAX_ROWS = 2500;
+const TOO_BIG = 'That file is too big for a training plan. Trim it to the plan itself and try again.';
 async function inflateRaw(bytes){
   if (typeof DecompressionStream === 'undefined') throw new Error('This browser can\'t open .xlsx files. Save the sheet as CSV and upload that instead.');
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  const parts = []; let total = 0;
+  for (;;){   // stop early on a "zip bomb" that unpacks to far more than any plan
+    const {done, value} = await reader.read(); if (done) break;
+    total += value.length;
+    if (total > UNZIP_MAX_BYTES){ reader.cancel().catch(() => {}); throw new Error(TOO_BIG); }
+    parts.push(value);
+  }
+  const out = new Uint8Array(total); let o = 0; parts.forEach(x => { out.set(x, o); o += x.length; });
+  return out;
 }
 async function unzip(buf){
   const u8 = new Uint8Array(buf), dv = new DataView(buf);
   let e = u8.length - 22;
   while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
-  if (e < 0) throw new Error('That file doesn\'t look like a real .xlsx file.');
+  const notZip = 'That file doesn\'t look like a real .xlsx or .docx file. Save it again from Excel, Word, or Google, or use CSV.';
+  if (e < 0) throw new Error(notZip);
   const count = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true);
-  const files = {}, dec = new TextDecoder();
+  if (count > UNZIP_MAX_FILES) throw new Error(TOO_BIG);
+  const files = Object.create(null), dec = new TextDecoder();
   for (let i = 0; i < count; i++){
+    if (p + 46 > u8.length || dv.getUint32(p, true) !== 0x02014b50) throw new Error(notZip);
     const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
     const nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
     const name = dec.decode(u8.subarray(p + 46, p + 46 + nlen));
+    if (off + 30 > u8.length) throw new Error(notZip);
     const start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true);
+    if (start + csize > u8.length || (method !== 0 && method !== 8)) throw new Error(notZip);
     files[name] = {method, data: u8.subarray(start, start + csize)};
     p += 46 + nlen + xlen + clen;
   }
@@ -2345,7 +2439,7 @@ async function unzip(buf){
   };
 }
 const xmlDoc = t => new DOMParser().parseFromString(t, 'application/xml');
-function colIdx(ref){ const m = /^([A-Z]+)/.exec(ref); let n = 0; for (const ch of m[1]) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; }
+function colIdx(ref){ const m = /^([A-Z]{1,3})\d/.exec(ref); if (!m) return -1; let n = 0; for (const ch of m[1]) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; }
 async function readXLSX(buf){
   const z = await unzip(buf);
   const wb = xmlDoc(await z.text('xl/workbook.xml') || '');
@@ -2364,13 +2458,15 @@ async function readXLSX(buf){
     const rows = [];
     for (const r of xmlDoc(x).getElementsByTagName('row')){
       const ri = (+r.getAttribute('r') || rows.length + 1) - 1, row = [];
+      if (!(ri >= 0 && ri < 20000)) throw new Error(TOO_BIG);   // row numbers far past any plan would make a giant table
       for (const c of r.getElementsByTagName('c')){
         const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
         let val = '';
         if (t === 's') val = ss[+(v && v.textContent)] ?? '';
         else if (t === 'inlineStr') val = [...c.getElementsByTagName('t')].map(n => n.textContent).join('');
         else if (v) val = t === 'str' || t === 'b' || t === 'e' ? v.textContent : (isNaN(+v.textContent) ? v.textContent : +v.textContent);
-        row[colIdx(c.getAttribute('r') || 'A1')] = val;
+        const ci = colIdx(c.getAttribute('r') || 'A1'); if (ci < 0 || ci > 300) continue;   // past column KN: not part of a plan
+        row[ci] = val;
       }
       rows[ri] = row;
     }
@@ -2430,7 +2526,7 @@ function parseUpload(sheets, fileName){
   const rows = sheets[planSheet], H = planHead.keys;
   const col = k => H.indexOf(k);
   const headerUnit = col('distance') >= 0 ? unitOf(rows[planHead.row][col('distance')]) : null;
-  if (rows.length - planHead.row > 2500) return {fatal: 'That file has more than 2,500 rows. Trim it to the plan itself and try again.'};
+  if (rows.length - planHead.row > UPLOAD_MAX_ROWS) return {fatal: 'That file has more than 2,500 rows. Trim it to the plan itself and try again.'};
   const sessions = [];
   let seenAnything = false;
   for (let i = planHead.row + 1; i < rows.length; i++){
@@ -2577,6 +2673,7 @@ function inferSession(text, day){
   return {day, sport, type, intensity, title: title.charAt(0).toUpperCase() + title.slice(1), miles: Math.round(miles * 10) / 10, mins: Math.round(mins), swimDist: ''};
 }
 function parseGrid(rows, g, fileName){
+  if (rows.length - g.row > UPLOAD_MAX_ROWS) return {fatal: 'That file has more than 2,500 rows. Trim it to the plan itself and try again.'};
   const problems = [], warnings = [], sessions = [];
   let fallbackWeek = 0, anyRange = false;
   for (let i = g.row + 1; i < rows.length; i++){
@@ -2602,6 +2699,7 @@ function parseGrid(rows, g, fileName){
     }
   }
   if (!sessions.length) return {fatal: 'We found a weekly grid but no training in it.'};
+  if (sessions.length > UPLOAD_MAX_SESSIONS) return {fatal: TOO_BIG};
   // The longest run of each week is the long run
   const weeksN = Math.max(...sessions.map(x => x.week));
   for (let w = 1; w <= weeksN; w++){
@@ -2753,7 +2851,8 @@ function pasteRows(text){
 }
 async function handleFile(file){
   if (!file) return;
-  const seq = ++upSeq;                               // ignore results from an older file that finishes later
+  const seq = ++upSeq;
+  if ((file.pasted ? file.text.length : file.size) > UPLOAD_MAX_BYTES){ UP = null; UPF.file = null; UPF.error = TOO_BIG; UPF.busy = false; drawUpload(); return; }                               // ignore results from an older file that finishes later
   UPF.file = file; UPF.busy = true; UPF.error = ''; drawUpload();
   let parsed = null, error = '';
   try {
@@ -3086,7 +3185,7 @@ async function icuSend(){
   const status = t => { $('icustatus').textContent = t; };
   ICU.key = $('icukey').value.trim(); ICU.athlete = $('icuath').value.trim() || '0'; ICU.weeks = +$('icuweeks').value;
   if (!ICU.key){ status('Paste your Intervals.icu API key first.'); return; }
-  icuSave(ICU);
+  icuSave(ICU); if ($('icuforgetrow')) $('icuforgetrow').hidden = false;
   const evs = icuEvents(ICU.weeks);
   if (!evs.length){ status('Nothing to send in that window.'); return; }
   status(`Sending ${evs.length} workouts…`);
@@ -3114,6 +3213,43 @@ async function icuRemove(confirmed){
     status(`Removed the ${ICU.sent.length} workouts this app sent.`); ICU.sent = []; icuSave(ICU);
   } catch (e){ status(e instanceof TypeError ? 'Couldn\'t reach Intervals.icu from this browser.' : e.message); }
 }
+function icuForget(){
+  ICU.key = ''; icuSave(ICU);
+  if ($('icukey')) $('icukey').value = '';
+  if ($('icuforgetrow')) $('icuforgetrow').hidden = true;
+  $('icustatus').textContent = 'Your key is forgotten on this device. To cut it off everywhere, regenerate it in Intervals.icu under Settings, then Developer Settings.';
+}
+
+// ---------- Is my data private? Erase everything on this device ----------
+const STORE_KEYS = [KEY, ICU_KEY, 'tbb-backup-auto'];   // every key this app saves; other sites on github.io keep theirs
+function privacyHTML(){
+  return `<ul class="quiet" style="margin:8px 0 0;padding-left:18px">
+      <li><b>Everything stays on this device.</b> There's no account and no server. Your answers, plan, check-ins, and uploaded files are kept only in this browser.</li>
+      <li><b>The app talks only to itself and Intervals.icu.</b> It checks its own site for updates, and it contacts intervals.icu only when you tap Send or Remove. The page blocks every other connection, and it loads no ads, trackers, or outside code.</li>
+      <li><b>Your Intervals.icu key stays here.</b> It's sent only to intervals.icu and never put in backups, exports, or share links. Tap Forget my key to remove it.</li>
+      <li><b>Share links</b> carry only your race, dates, days, and strength choices. <b>Backup files</b> hold your whole plan, so keep them somewhere private.</li>
+      <li><b>Feedback posts are public</b> on GitHub. Leave out your name, health details, and your key.</li>
+      <li><b>On a shared or borrowed device</b>, erase everything when you're done. Saved backup files, downloads, and workouts already sent to Intervals.icu aren't touched, so delete those yourself if you need to.</li></ul>
+    <div class="erasebox"><div class="planbtns" style="margin-top:10px"><button type="button" data-erase="ask">Erase everything on this device</button></div><p class="flag" data-erasemsg role="status" hidden></p></div>`;
+}
+function eraseEverything(){
+  STORE_KEYS.forEach(k => { try { localStorage.removeItem(k); } catch(e){} });
+  A = Object.assign({}, DEFAULTS); ICU = {}; P = null; uploadMode = false; UP = null;
+  history.replaceState(null, '', location.pathname);
+  $('plan').hidden = true; $('tabbar').hidden = true; $('quiz').hidden = false; $('quizbar').hidden = false; $('next').disabled = false;
+  idx = 0; render(); window.scrollTo(0, 0);   // no save(): nothing is written back until the next answer
+  $('err').textContent = 'Everything this app saved on this device is erased.';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-erase]'); if (!b) return;
+  const box = b.closest('.erasebox'), msg = box.querySelector('[data-erasemsg]');
+  if (b.dataset.erase === 'ask'){
+    msg.hidden = false;
+    msg.innerHTML = `<b>Erase your plan, answers, check-ins, automatic backup, and Intervals.icu key from this device?</b> This can't be undone. Save a backup file first if you might want the plan back.
+      <span class="planbtns" style="display:flex;margin-top:8px"><button type="button" data-erase="ok">Yes, erase it all</button><button type="button" data-erase="no">Keep everything</button></span>`;
+  } else if (b.dataset.erase === 'no'){ msg.hidden = true; msg.textContent = ''; }
+  else if (b.dataset.erase === 'ok') eraseEverything();
+});
 function icuCard(){
   return `<div class="card"><h3>Send to Intervals.icu</h3>
     <p class="sub">Puts your workouts on your Intervals.icu calendar. From there it can send them to your Garmin watch.</p>
@@ -3122,10 +3258,13 @@ function icuCard(){
     <label class="field">Send <select id="icuweeks">${[[1,'1 week'],[2,'2 weeks'],[4,'4 weeks'],[104,'Whole plan']].map(([v, l]) => `<option value="${v}" ${(+ICU.weeks || 2) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     <p class="quiet" style="margin:4px 0 0">Counts from today, or from your plan's start date if that's later.</p>
     <div class="planbtns" style="margin-top:8px"><button id="icusend">Send workouts</button><button id="icudel">Remove sent</button></div>
+    <div class="planbtns" id="icuforgetrow" style="margin-top:8px" ${ICU.key ? '' : 'hidden'}><button id="icuforget">Forget my key</button></div>
     <p id="icustatus" class="quiet" style="margin:8px 0 0" role="status"></p>
     <details style="margin-top:8px"><summary class="quiet" style="cursor:pointer">Where do I find my key? Is it safe?</summary>
       <p class="quiet" style="margin:8px 0 0">On intervals.icu, open Settings and scroll to Developer Settings to create an API key. Your athlete ID is shown there too; leave it blank to use your own account.</p>
-      <p class="quiet" style="margin:8px 0 0">The key is saved only on this device and sent only to intervals.icu. It gives full access to your Intervals.icu account, so don't use this on a shared device. To send workouts to Garmin, turn on "Upload planned workouts" in Intervals.icu's Garmin settings.</p>
+      <p class="quiet" style="margin:8px 0 0">The key is saved only on this device and sent only to intervals.icu. It's never put in backups, exports, or share links. It gives full access to your Intervals.icu account, so treat it like a password: tap <b>Forget my key</b> when you're done on a shared device.</p>
+      <p class="quiet" style="margin:8px 0 0">Intervals.icu gives each account one key. If you lose this device or think the key got out, regenerate it in Developer Settings. That cuts off every app using the old key, so paste the new one into any other apps you use.</p>
+      <p class="quiet" style="margin:8px 0 0">To send workouts to Garmin, turn on "Upload planned workouts" in Intervals.icu's Garmin settings.</p>
       <p class="quiet" style="margin:8px 0 0">Sending again updates the same workouts instead of duplicating them. "Remove sent" deletes only the workouts this app added.</p></details></div>`;
 }
 
@@ -4962,21 +5101,40 @@ function saveBackupFile(){
   A.lastBackup = stamp; save();
 }
 function autoBackup(){ try { localStorage.setItem(AUTO_KEY, JSON.stringify(backupData())); } catch(e){} }
+const BACKUP_MAX_BYTES = 5e6;
+const ICU_SENT_RE = /^tbb-\d{4}-\d{2}-\d{2}-\d{1,3}$/, ICU_ATH_RE = /^i?\d{1,12}$/;
+// The plan must still build and draw from these answers; if it can't, the caller keeps what was there before
+function answersWork(a){
+  const keep = A, keepP = P;
+  try { A = a; if (a.built){ P = buildCurrent(); } return true; }
+  catch(e){ return false; }
+  finally { A = keep; P = keepP; }
+}
 function applyBackup(b){
-  if (!b || b.app !== 'training-block-builder' || !b.answers || typeof b.answers !== 'object') return 'That file isn\'t a Training Block Builder backup.';
-  A = Object.assign({}, DEFAULTS, b.answers); save();
-  if (b.icu){ const cur = icuLoad(); icuSave(Object.assign({}, cur, {athlete: cur.athlete || b.icu.athlete || '', sent: [...new Set([...(cur.sent || []), ...(b.icu.sent || [])])]})); ICU = icuLoad(); }
+  if (!isObj(b) || b.app !== 'training-block-builder' || !isObj(b.answers)) return 'That file isn\'t a Training Block Builder backup.';
+  const a = cleanAnswers(b.answers);
+  if (!a || !answersWork(a)) return 'That backup couldn\'t be opened. It may be damaged, or from a newer version of the app. Your current plan wasn\'t changed.';
+  A = a; save();
+  if (isObj(b.icu)){   // only this app's own workout IDs, so "Remove sent" can never delete anything else
+    const cur = icuLoad(), sent = Array.isArray(b.icu.sent) ? b.icu.sent.filter(x => typeof x === 'string' && ICU_SENT_RE.test(x)).slice(0, 5000) : [];
+    const ath = typeof b.icu.athlete === 'string' && ICU_ATH_RE.test(b.icu.athlete) ? b.icu.athlete : '';
+    icuSave(Object.assign({}, cur, {athlete: cur.athlete || ath, sent: [...new Set([...(cur.sent || []), ...sent])]})); ICU = icuLoad();
+  }
   return '';
 }
 function pickRestore(){
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
   inp.onchange = async () => {
     const f = inp.files[0]; if (!f) return;
+    if (f.size > BACKUP_MAX_BYTES){ keepMsg('That file is too big to be a backup from this app.'); return; }
     let b; try { b = JSON.parse(await f.text()); } catch(e){ b = null; }
-    const err = applyBackup(b);
+    const prev = A, err = applyBackup(b);
     if (err){ keepMsg(err); return; }
-    if (A.built) showPlan(); else { idx = 0; render(); }
-    keepMsg(`Restored your plan from ${b.savedAt ? new Date(b.savedAt).toLocaleDateString() : 'your backup'}.`);
+    const show = () => { if (A.built) showPlan(); else { idx = 0; render(); } };
+    try { show(); }
+    catch(e){ A = prev; save(); try { show(); } catch(e2){} keepMsg('That backup couldn\'t be opened. Your current plan wasn\'t changed.'); return; }
+    const when = new Date(b.savedAt);
+    keepMsg(`Restored your plan from ${b.savedAt && !isNaN(when) ? when.toLocaleDateString() : 'your backup'}.`);
   };
   inp.click();
 }
@@ -4998,11 +5156,13 @@ async function copyShare(){
   } catch(e){ if (!e || e.name !== 'AbortError') keepMsg(url); }
 }
 function readSharedSetup(){
-  const m = location.hash.match(/^#setup=([\w-]+)/); if (!m) return null;
+  const m = location.hash.match(/^#setup=([\w-]{1,4000})$/); if (!m) return null;
   try {
     const b = m[1].replace(/-/g, '+').replace(/_/g, '/');
     const o = JSON.parse(decodeURIComponent(escape(atob(b + '==='.slice((b.length + 3) % 4)))));
-    const out = {}; SHARE_FIELDS.forEach(k => { if (o[k] !== undefined) out[k] = o[k]; });
+    if (!isObj(o)) return null;
+    const c = cleanAnswers(o), out = {};   // same checks as a backup, then keep only the setup fields
+    SHARE_FIELDS.forEach(k => { if (Object.prototype.hasOwnProperty.call(o, k)) out[k] = c[k]; });
     return out;
   } catch(e){ return null; }
 }
@@ -5075,7 +5235,18 @@ function applyPalette(){ document.documentElement.dataset.palette = A.palette ==
 applyPalette();
 document.addEventListener('click', e => { const b = e.target.closest('button[data-palette]'); if (!b) return; A.palette = b.dataset.palette; save(); applyPalette(); drawPlan(); });
 const SHARED = readSharedSetup();
-if (SHARED) openSharedSetup(SHARED); else if (A.built) showPlan(); else render();
+// If saved answers can't be drawn (damaged storage, or an old bad backup), offer a way out instead of a blank page
+function startUp(){ if (SHARED) openSharedSetup(SHARED); else if (A.built) showPlan(); else render(); }
+try { startUp(); }
+catch(e){
+  $('plan').hidden = true; $('tabbar').hidden = true; $('quiz').hidden = false; $('quizbar').hidden = true;
+  $('step').textContent = ''; $('progress').innerHTML = '';
+  $('screen').innerHTML = `<h1>Your saved plan couldn't be opened</h1>
+    <p class="lead">Something saved on this device is damaged. Restore a backup file, or erase what's saved here and start again.</p>
+    <div class="card"><button type="button" class="choice" data-restore="1"><b>Restore from a backup</b><span>A .json file saved from Training Block Builder</span></button>
+    <div class="erasebox"><div class="planbtns" style="margin-top:10px"><button type="button" data-erase="ask">Erase everything on this device</button></div><p class="flag" data-erasemsg role="status" hidden></p></div>
+    <p id="keepmsg" class="flag" role="status" hidden></p></div>`;
+}
 setTimeout(checkForUpdate, 4000);
 
 if ('serviceWorker' in navigator) {

@@ -91,7 +91,13 @@ Backup files never include your Intervals.icu API key. A shared plan link carrie
 
 When a new version is published, the app shows a banner. Updating keeps your plan, and the app saves a copy on your device first in case anything goes wrong.
 
-If you use **Send to Intervals.icu**, your API key is saved only on your device and sent only to intervals.icu. The key gives full access to your Intervals.icu account, so don't save it on a shared device.
+If you use **Send to Intervals.icu**, your API key is saved only on your device and sent only to intervals.icu. The key gives full access to your Intervals.icu account, so tap **Forget my key** when you're done on a shared device. If you lose a device, regenerate the key in Intervals.icu (Settings → Developer Settings); that cuts off the old one everywhere.
+
+The page has a content security policy that lets it connect only to itself and intervals.icu, and it loads no outside code. Text from uploaded files, backups, and shared links is always checked and escaped before it's shown, and oversized or damaged files are turned away with a message.
+
+**Erase everything on this device** (on the first screen under "Is my data private?", and in Export & sync) removes your plan, answers, check-ins, automatic backup, and Intervals.icu key. Use it on shared or borrowed devices. It doesn't touch backup files you saved or workouts already sent to Intervals.icu.
+
+Found a security or privacy problem? Please report it privately, not in a public issue. See [SECURITY.md](SECURITY.md).
 
 ## Feedback
 
@@ -130,6 +136,8 @@ It's a single-page web app with no build step and no dependencies.
 
 ## Testing changes
 
-Every pull request runs `tests/run_tests.py` on GitHub. It builds about 1,400 running, rowing, and cycling plans in a real browser and checks that nothing crashes, no plan text says "undefined", races land on race day, watch files open in a FIT parser, and the setup flow clicks through on a phone-sized screen. It also compares every plan with `tests/baseline.json`, so a change to one sport can't quietly change another.
+Every pull request runs `tests/run_tests.py` on GitHub. It builds about 1,900 running, rowing, cycling, and duathlon plans in a real browser and checks that nothing crashes, no plan text says "undefined", races land on race day, watch files open in a FIT parser, and the setup flow clicks through on a phone-sized screen. It also compares every plan with `tests/baseline.json`, so a change to one sport can't quietly change another. `tests/hostile.py` feeds in uploads, backups, share links, and Intervals.icu replies built to break the page, and checks the privacy buttons.
+
+The page's content security policy allows its one script by hash, so **after any edit to `index.html`, run `python tests/csp.py --fix`**. The tests fail until you do, because a stale hash would stop the app from running.
 
 To run it yourself: `pip install playwright fitparse`, `python -m playwright install chromium`, then `python tests/run_tests.py`. If a change to plans is intended, run `python tests/run_tests.py --update` and commit the new baseline with it.

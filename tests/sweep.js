@@ -172,10 +172,32 @@
     if ((done !== 'no' || coach === 'yes') && ow) add('tri: open-water swims added when not needed', tag);
     if (tl === 'race' && !all.some(d => d.role === 'RACE' && d.sport === 'Brick')) add('tri: no race day', tag);
     if (P.weeks.some(W => W.phase !== 'base' && W.phase !== 'taper' && !W.days.some(d => d.sport === 'Brick'))) add('tri: build or peak week without a brick', tag);
-    const sw = P.weeks.map(W => Math.max(0, ...W.days.map(d => d.swimDist || 0)));
+    const sw = P.weeks.map(W => Math.max(0, ...W.days.map(d => d.kind === 'CHK' ? 0 : d.swimDist || 0)));
     sw.forEach((x, i) => { if (i && P.weeks[i].phase !== 'taper' && x > sw.slice(0, i).reduce((a, b) => Math.max(a, b), 0) * 1.25 + 300) add('tri: swim session jumped too fast', `${tag} w${i + 1}`); });
     if (swim[0] === 'no' && +swim[1] < 100 && coach === 'no' && !noteList().some(t => /coach or adult lessons/.test(t))) add('tri: under 100 without the coach or lessons advice', tag);
     if (!noteList().some(t => /heart health/.test(t))) add('tri: no heart-check advice', tag);
+  }
+
+  // Triathlon swim paces from CSS: entered directly, from test times, and from a check-in on the plan's test day
+  for (const D of ['TSprint', 'TOly'])
+  for (const pool of ['25y', '25m'])
+  for (const [src, css, t4, t2] of [['know', {h: '', m: '1', s: '55'}, null, null], ['test', null, {h: '', m: '8', s: '20'}, {h: '', m: '3', s: '56'}], ['none', null, null, null]])
+  for (const wks of [8, 12, 16]){
+    const tag = `css ${D} ${pool} ${src} length${wks}`, blank = {h: '', m: '', s: ''};
+    const setup = {sport: 'multi', multiType: 'tri', distance: D, duExp: 'some', duVolume: '6', duLong: '1.5', days: 6, units: 'mi', triPool: pool, triSwimCan: 'yes', triSwimDist: '',
+      triCoach: 'no', triOpen: 'pool', triCan: 'yes', triCssSrc: src, triCss: css || blank, tri400: t4 || blank, tri200: t2 || blank, bikeGear: 'feel', benchKind: 'none',
+      benchTime: blank, goalTime: blank, lthr: '', timeline: 'length', weeks: wks};
+    check('tri', tag, setup);
+    const all = P.weeks.flatMap(W => W.days), tests = all.filter(d => d.kind === 'CHK');
+    if (src === 'know' && !all.some(d => (d.steps || []).some(t => t.includes('1:55 per 100')))) add('tri: known CSS not shown as a pace', tag);
+    if (src === 'test' && !all.some(d => (d.steps || []).some(t => t.includes('2:12 per 100')))) add('tri: CSS from test times not shown as a pace', tag);
+    if (src === 'none' && all.some(d => d.kind !== 'CHK' && (d.steps || []).some(t => / per 100 /.test(t)))) add('tri: swim paces without a CSS', tag);
+    if (tests.length !== (wks >= 16 ? 2 : wks >= 10 ? 1 : 0)) add('tri: wrong number of CSS tests', `${tag}: ${tests.length}`);
+    if (tests.some(d => d.sport !== 'Swim' || !/400/.test(d.steps.join(' ')))) add('tri: CSS test is not a swim with a 400', tag);
+    if (tests.length){
+      check('tri', tag + ' checked-in', Object.assign({}, setup, {checkins: [{date: iso(tests[0].date), css: 100, label: 'test'}]}));
+      if (!P.weeks.flatMap(W => W.days).some(d => (d.steps || []).some(t => t.includes('1:40 per 100')))) add('tri: CSS check-in did not update swim paces', tag);
+    }
   }
 
   // Triathlon masters (Friel's 5+2): the hard ride becomes easy, two days between the hard run and the long ride

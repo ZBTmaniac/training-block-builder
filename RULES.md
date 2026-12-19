@@ -26,7 +26,7 @@ The rules follow the order a plan is built in:
 - **Goal:** race distance (5K, 10K, half, marathon) and an optional goal time.
 - **Experience:** new to running, trained before, or train regularly. For new runners and anyone below the plan's starting floor: how long you can run right now without stopping.
 - **Recent volume:** weekly miles or kilometers.
-- **Timeline:** a race date or a plan length, and a start date. Race-date plans also ask about race-day weather.
+- **Timeline:** a race date or a plan length, and a start date. Race-date plans also ask about race-day weather. A race-date plan runs from the start date through the week that holds race day, so a Monday start with a race 12 weeks later on a Monday makes a 13-week plan. Setup, the review screen, and the plan all show that same number of weeks.
 - **Current fitness:** a recent race or time trial, or a best guess (labeled as such). Optional threshold heart rate, tested or a watch estimate.
 - **Your week:** run days (3–6; 3 is flagged), long run day and hard workout day.
 - **Strength:** days per week and equipment.

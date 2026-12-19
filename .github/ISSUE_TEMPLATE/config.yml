@@ -1,1 +1,5 @@
 blank_issues_enabled: true
+contact_links:
+  - name: Report a security or privacy problem privately
+    url: https://github.com/ZBTmaniac/training-block-builder/security/advisories/new
+    about: Issues are public. Use this private form for anything that could put someone's data or account at risk.

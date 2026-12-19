@@ -3,13 +3,21 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:   # lets you run the tests by hand from the Actions tab
+# Read-only: the tests only need to read the code. Nothing here can push, comment, or change settings.
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      # Actions are pinned to exact commits, so a moved or hijacked tag can't change what runs.
+      # To update one, look up the new release's commit on its GitHub releases page and change both the SHA and the comment.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Install Playwright and a FIT parser

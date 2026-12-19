@@ -1,7 +1,7 @@
 // Runs inside the app page. Builds a sample of plans for each sport, checks rules that must
 // always hold, and returns a fingerprint of each plan for the baseline comparison.
 () => {
-  const out = {counts: {}, issues: {}, ex: {}, hashes: {}, fits: {run: [], row: [], bike: [], du_run: [], du_bike: []}};
+  const out = {counts: {}, issues: {}, ex: {}, hashes: {}, fits: {run: [], row: [], bike: [], du_run: [], du_bike: [], tri_run: [], tri_bike: []}};
   const add = (k, d) => { out.issues[k] = (out.issues[k] || 0) + 1; (out.ex[k] = out.ex[k] || []).length < 3 && out.ex[k].push(d); };
   const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
   const START = '2026-12-14';
@@ -43,7 +43,7 @@
     try { evs = icuEvents(400); } catch (e){ add(`${sport}: Intervals.icu export threw`, `${tag}: ${e.message}`); }
     try {
       const ws = watchSessions(false);
-      ws.forEach(w => withDay(w.d, () => { const f = fitWorkout(w.name, w.d.struct), key = sport === 'du' ? (w.d.sport === 'Ride' ? 'du_bike' : 'du_run') : sport;
+      ws.forEach(w => withDay(w.d, () => { const f = fitWorkout(w.name, w.d.struct), key = sport === 'du' || sport === 'tri' ? sport + (w.d.sport === 'Ride' ? '_bike' : '_run') : sport;
         if (out.fits[key].length < 12 && out.counts[sport] % 7 === 1) out.fits[key].push(b64(f)); }));
       if (sport !== 'row') ws.forEach(w => withDay(w.d, () => { isBike() ? zwoBike(w.name, '', w.d.struct) : zwoWorkout(w.name, '', w.d.struct); }));
     } catch (e){ add(`${sport}: watch export threw`, `${tag}: ${e.message}`); }
@@ -134,11 +134,64 @@
     if (P.weeks.some(W => W.phase !== 'base' && W.phase !== 'taper' && W.days.some(d => d.role === 'T') && !W.days.some(d => d.sport === 'Brick'))) add('du: build or peak week without a brick', tag);
   }
 
+  // Duathlon below the starting point: a warning, never a refusal, and the runs start shorter
+  for (const D of ['DSprint', 'DStd'])
+  for (const lvl of ['new', 'some']){
+    const tag = `${D} ${lvl} cannot-yet length12`;
+    check('du', tag, {sport: 'multi', multiType: 'du', distance: D, duExp: lvl, duCan: 'no', duVolume: '1', duLong: '', days: 5, units: 'mi', bikeGear: 'feel', benchKind: 'none',
+      benchTime: {h: '', m: '', s: ''}, goalTime: {h: '', m: '', s: ''}, lthr: '', timeline: 'length', weeks: 12});
+    if (duStartCheck()) add('du: below the minimum still refuses a plan', tag);
+    if (P.weeks[0].days.some(d => d.sport === 'Run' && d.role === 'E' && d.mins > 21)) add('du: below the minimum, first-week run over 20 min', tag);
+    if (!noteList().some(t => /starting point/.test(t))) add('du: below the minimum without a note', tag);
+  }
+
+  // Triathlon: every swim answer, pool, coach, open water, and the ride and run starting point
+  for (const D of ['TSprint', 'TOly'])
+  for (const lvl of ['new', 'some', 'regular'])
+  for (const swim of [['yes', ''], ['no', '0'], ['no', '150'], ['no', '600']])
+  for (const pool of ['25y', '50m'])
+  for (const days of [5, 6])
+  for (const [coach, open, done, can] of [['no', 'open', 'no', 'yes'], ['yes', 'pool', null, 'no'], ['no', 'unsure', 'yes', 'yes']])
+  for (const [tl, wks] of [['length', 8], ['length', 16], ['race', 12]]){
+    const tag = `${D} ${lvl} swim=${swim[0] === 'yes' ? 'race' : swim[1]} ${pool} ${days}d coach=${coach} ${open}/${done} can=${can} ${tl}${wks}`;
+    check('tri', tag, {sport: 'multi', multiType: 'tri', distance: D, duExp: lvl, duVolume: lvl === 'new' ? '2' : '6', duLong: lvl === 'new' ? '' : '1.5', days, units: 'mi',
+      triPool: pool, triSwimCan: swim[0], triSwimDist: swim[1], triSwimOk: 'yes', triCoach: coach, triOpen: open, triOpenDone: done, triCan: can,
+      bikeGear: lvl === 'new' ? 'feel' : 'trainer', bikeFtpSrc: 'known', bikeFtpVal: lvl === 'new' ? '' : '220', bikeLthr: '', benchKind: lvl === 'new' ? 'none' : 'race', benchDist: '5K',
+      benchTime: {h: '', m: lvl === 'new' ? '' : '24', s: lvl === 'new' ? '' : '00'}, goalTime: {h: '', m: '', s: ''}, lthr: '', timeline: tl, weeks: wks, raceDate: raceOn(wks)});
+    const all = P.weeks.flatMap(W => W.days), u = pool === '25y' ? 'yd' : 'm';
+    if (all.some(d => d.role !== 'off' && !['Swim', 'Run', 'Ride', 'Brick'].includes(d.sport))) add('tri: session without a sport', tag);
+    if (all.some(d => (d.sport === 'Brick' || d.sport === 'Swim') && d.struct)) add('tri: swim or brick has watch steps', tag);
+    const train = P.weeks.filter((W, i) => !(tl === 'race' && i === P.N - 1));
+    if (train.some(W => W.days.filter(d => d.sport === 'Swim').length < 2)) add('tri: a training week with fewer than 2 swims', tag);
+    if (train.some(W => !W.days.some(d => d.role === 'off'))) add('tri: a week with no rest day', tag);
+    if (coach === 'yes' && all.some(d => d.sport === 'Swim' && d.kind !== 'C')) add('tri: coach chosen but a set swim workout', tag);
+    if (coach === 'no' && all.some(d => d.sport === 'Swim' && d.kind !== 'OW' && (!d.swimDist || !d.sub.includes(` ${u} `)))) add('tri: swim without a distance in the pool unit', tag);
+    if (all.some(d => d.sport === 'Swim' && d.swimDist && (d.steps || []).some(t => /× (\d+) /.test(t) && pool === '50m' && +t.match(/× (\d+) /)[1] % 50))) add('tri: a repeat that is not whole lengths of a 50 m pool', tag);
+    const ow = all.filter(d => d.kind === 'OW').length;
+    if (open !== 'pool' && done === 'no' && coach === 'no' && wks >= 12 && !ow) add('tri: never swum open water but no open-water swims', tag);
+    if ((done !== 'no' || coach === 'yes') && ow) add('tri: open-water swims added when not needed', tag);
+    if (tl === 'race' && !all.some(d => d.role === 'RACE' && d.sport === 'Brick')) add('tri: no race day', tag);
+    if (P.weeks.some(W => W.phase !== 'base' && W.phase !== 'taper' && !W.days.some(d => d.sport === 'Brick'))) add('tri: build or peak week without a brick', tag);
+    const sw = P.weeks.map(W => Math.max(0, ...W.days.map(d => d.swimDist || 0)));
+    sw.forEach((x, i) => { if (i && P.weeks[i].phase !== 'taper' && x > sw.slice(0, i).reduce((a, b) => Math.max(a, b), 0) * 1.25 + 300) add('tri: swim session jumped too fast', `${tag} w${i + 1}`); });
+    if (swim[0] === 'no' && +swim[1] < 100 && coach === 'no' && !noteList().some(t => /coach or adult lessons/.test(t))) add('tri: under 100 without the coach or lessons advice', tag);
+    if (!noteList().some(t => /heart health/.test(t))) add('tri: no heart-check advice', tag);
+  }
+
+  // Triathlon masters (Friel's 5+2): the hard ride becomes easy, two days between the hard run and the long ride
+  for (const D of ['TSprint', 'TOly'])
+  for (const days of [5, 6])
+  for (const [tl, wks] of [['length', 12], ['race', 16]])
+    check('tri', `masters ${D} ${days}d ${tl}${wks}`, {sport: 'multi', multiType: 'tri', distance: D, duExp: 'some', duVolume: '5', duLong: '1.5', days, qualityDay: 'Wed', age: '58', masters: 'yes', units: 'mi',
+      triPool: '25m', triSwimCan: 'yes', triSwimDist: '', triCoach: 'no', triOpen: 'pool', triCan: 'yes', bikeGear: 'feel', benchKind: 'none', benchTime: {h: '', m: '', s: ''}, goalTime: {h: '', m: '', s: ''}, lthr: '',
+      timeline: tl, weeks: wks, raceDate: raceOn(wks)});
+
   // Away days: Fri–Sun of week 2 in every sport. Those days drop; the long session moves only to a day with no hard neighbor
   for (const [sport, setup] of [['run', {distance: 'Half', experience: 'some', volume: '20', benchKind: 'none', canRun: ''}],
     ['row', {distance: 'R5k', rowExp: 'some', rowVolume: '120', rowBack: 'no', rowBenchKind: 'none'}],
     ['bike', {distance: 'BGravel', bikeExp: 'some', bikeVolume: '5', bikeGear: 'trainer', bikeFtpSrc: 'known', bikeFtpVal: '230', bikeEventHrs: 5}],
-    ['du', {sport: 'multi', multiType: 'du', distance: 'DStd', duExp: 'some', duCan: 'yes', duVolume: '5', bikeGear: 'feel', benchKind: 'none'}]])
+    ['du', {sport: 'multi', multiType: 'du', distance: 'DStd', duExp: 'some', duCan: 'yes', duVolume: '5', bikeGear: 'feel', benchKind: 'none'}],
+    ['tri', {sport: 'multi', multiType: 'tri', distance: 'TOly', duExp: 'some', duVolume: '5', triPool: '25m', triSwimCan: 'yes', triCoach: 'no', triOpen: 'pool', triCan: 'yes', bikeGear: 'feel', benchKind: 'none'}]])
   for (const days of [4, 5]){
     const away = [iso(addDays(parseDate(START), 11)), iso(addDays(parseDate(START), 13))];
     check(sport, `away ${days}d`, Object.assign({sport, days, units: 'mi', timeline: 'length', weeks: 12, away: [away], goalTime: {h: '', m: '', s: ''}, benchTime: {h: '', m: '', s: ''}}, setup));

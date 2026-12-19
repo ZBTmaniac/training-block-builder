@@ -2,7 +2,7 @@
 
 These rules drive the generated plans and the checks on uploaded plans. They come from widely used training plans and coaching books, plus published research where we use specific numbers. References are at the end, and unfamiliar terms are in the [Glossary](#glossary).
 
-The guiding principle: **flag, don't forbid.** When something looks risky or ambitious, the app explains why and suggests fixes, and you always get the plan you choose. Expert mode turns the safety caps off entirely.
+The guiding principle: **flag, don't forbid.** When something looks risky or ambitious, the app explains why and suggests fixes, and you always get the plan you choose. That includes the multisport starting points: below them, the app recommends a shorter race or a single-sport plan first, then builds the plan you picked. Expert mode turns the safety caps off entirely.
 
 The rules follow the order a plan is built in:
 
@@ -17,9 +17,10 @@ The rules follow the order a plan is built in:
 9. [What about cycling?](#9-what-about-cycling)
 10. [What about masters athletes?](#10-what-about-masters-athletes)
 11. [What about duathlon?](#11-what-about-duathlon)
-12. [How is your data kept private?](#12-how-is-your-data-kept-private)
-13. [Glossary](#glossary)
-14. [References](#references)
+12. [What about triathlon?](#12-what-about-triathlon)
+13. [How is your data kept private?](#13-how-is-your-data-kept-private)
+14. [Glossary](#glossary)
+15. [References](#references)
 
 ---
 
@@ -356,13 +357,13 @@ Every sport offers an optional masters version for ages 50 and up. It's off unle
 
 ## 11. What about duathlon?
 
-Duathlon (run, bike, run) is the only multisport option. The plans follow the structure of free, published duathlon plans and guides rather than our own coaching choices. Where a source is a paid plan, we used only its public description (sessions per week, weekly hours, and who it's for), not its workouts.
+Duathlon is run, bike, run. The plans follow the structure of free, published duathlon plans and guides rather than our own coaching choices. Where a source is a paid plan, we used only its public description (sessions per week, weekly hours, and who it's for), not its workouts.
 
 ### What does it ask you?
 
 - **Distance:** sprint (about 5 km run, 20 km bike, 2.5 km run) or standard (about 10 km, 40 km, 5 km). Longer duathlons aren't offered.
 - **Level:** beginner, intermediate, or advanced, described by the entry requirements published plans list: beginner plans assume you can ride 40–50 minutes and run 30–40; intermediate plans start from riding an hour; advanced plans ask for a year of racing and 6–8 weeks of consistent training.
-- **The minimum:** can you run 30 minutes and ride 45 minutes, each without stopping? If not, the app points you to a running plan (which starts with run-walk) or a cycling plan first. It doesn't build a duathlon plan from zero.
+- **The starting point:** can you run 30 minutes and ride 45 minutes, each without stopping? If not, the app recommends a running plan (which starts with run-walk) or a cycling plan first, with buttons for both. If you go ahead, it still builds the duathlon plan: runs start at 20 minutes instead of 30, walk breaks are fine, and the plan notes say so. (Until version 0.20, this was a hard stop.)
 - A running result for paces, your bike setup and FTP for ride targets, training days (4 to 6), long ride day, and hard run day.
 
 ### What fills each week?
@@ -380,7 +381,65 @@ Duathlon (run, bike, run) is the only multisport option. The plans follow the st
 
 ---
 
-## 12. How is your data kept private?
+## 12. What about triathlon?
+
+Triathlon is swim, bike, run, at sprint or Olympic distance only. Plans follow free, published plans: Lance Watson's 8-week beginner sprint plan for *Triathlete*, Taren Gesell's beginner sprint plan, Gale Bernhardt's 12-week swim plans, and 220 Triathlon's Olympic plans. For paid plans (USA Triathlon, Thrive Triathlon, and Bernhardt's TrainingPeaks plans) we used only the public description: weeks, hours, and who the plan is for. Rides, runs, and bricks are the duathlon sessions for the same bike and run distance.
+
+### Why is the app careful about the swim?
+
+- **Most triathlon deaths happen in the swim.** 90 of 135 deaths and cardiac arrests in U.S. triathlons from 1985 to 2016 were in the swim, the rate rose with age, and USA Triathlon's own review found deaths "were not confined to inexperienced triathletes" (Harris et al., 2017; USA Triathlon, 2012).
+- So picking triathlon shows a caution first: swimming is technique-heavy and lessons or a coach make a big difference (USA Triathlon, U.S. Masters Swimming); open water carries real risk; and see a doctor for a physical focused on heart health, which the notes stress more from age 50.
+- We present lessons and coaching as what coaching bodies advise, not as research: we found no study that measures their effect on triathlon swims.
+- Where to send people: U.S. Masters Swimming's adult learn-to-swim instructor search. Total Immersion's free course was left out because it needs a 25 m swim to start.
+
+### What does it ask you?
+
+- **Distance:** sprint (750 m swim, 20 km bike, 5 km run) or Olympic (1,500 m, 40 km, 10 km), the World Triathlon standard distances. Race swims vary, so you can enter your race's swim in meters.
+- **Level:** beginner, intermediate, or advanced, worded like duathlon. A beginner picking Olympic sees a recommendation to do a sprint first: published plans do take beginners to an Olympic, but over 16 weeks or more (Thrive, 220 Triathlon).
+- **Pool:** 25 yards, 25 meters, or 50 meters. Swims are written in that unit.
+- **The swim check** (decided December 19, 2026):
+  1. "Can you complete your goal race's swim distance today?" Yes: the usual plan.
+  2. Not yet: how far can you comfortably swim without stopping?
+  3. At or above the race's minimum but short of its distance: a plan that starts lighter and builds the swim. Minimums: 100 yards or meters for sprint (Watson's starting point) and 400 m for Olympic (Thrive's). Building the swim inside the plan is published practice: Bernhardt's Olympic swim plan goes from 50 to 1,500 in 12 weeks.
+  4. Under Olympic's 400 m but 100 or more: the app recommends a sprint for comfort and safety, then builds the Olympic plan if you go ahead.
+  5. Under 100: the app strongly suggests a swim coach or adult lessons and asks you to confirm twice, once on the setup screen and once on its own page before the plan is built. It still builds the plan, with very short swims. The published floor is Bernhardt's 50; nothing published starts lower.
+- **"I have a swim coach":** swim days become "swim with your coach" sessions with no set workout.
+- **Open water:** is the race swim in open water, and have you swum in open water before? If the race is open water (or you're not sure) and you haven't, the plan adds open-water swims with a buddy near the end, because race day must not be your first open-water swim (USA Triathlon).
+- **Riding and running:** can you ride 20 minutes and run 10 (sprint, Watson), or ride 60 and run or run-walk 30 (Olympic, Thrive), each without stopping? If not, the app recommends a sprint or a single-sport plan first, then builds the plan with shorter starts and walk breaks.
+- **Weeks:** sprint plans flag fewer than 8 weeks (Watson), Olympic fewer than 12 (USA Triathlon), and Olympic for beginners fewer than 16 (Thrive, 220 Triathlon). A flag, not a stop.
+- Then the same as duathlon: recent hours, longest ride, a running result, your bike setup, training days (5 or 6), long ride day, and hard run day.
+
+### What fills each week?
+
+- **Two swims a week**, the number published plans agree on for a first race (Bernhardt, USA Triathlon coach Marty Gaal, USA Triathlon's sprint guide), spaced apart, the first usually the day after the long ride.
+- **5 days:** two swims, the long ride, the hard run, and the hard ride that becomes a brick: one standalone run and a brick run, rising to two runs, as in Watson's plan. **6 days** add an easy or long run. Expert mode allows 3 to 7; on 7, a third, easy swim.
+- At least one rest day, a lighter week every fourth week (every third for masters), and a short taper, like the other sports.
+- **Bricks** from the build phase, a ride straight into a run (Watson from about week 4; Gesell weekly in the last 4 to 6 weeks). Beginners do an easy-to-tempo ride and a short, controlled run.
+- **Hard run:** the duathlon hard run. Beginners, and anyone below the riding and running starting point, run easy with strides in the base phase instead.
+- **Long ride and runs:** like duathlon. Runs start at 20, 30, or 45 minutes for sprint (30, 45, or 55 for Olympic) by level, 10 below the starting point, and grow about 5 minutes a week.
+- **Masters:** the hard ride becomes an easy ride, or an easy brick from the build phase, so the week keeps Friel's two hard days.
+- **Peak weekly time** by level: sprint about 3.75, 5.5, and 7 hours; Olympic about 6, 8, and 10 hours (Bernhardt's beginner sprint tops out at 3.75 hours, USA Triathlon's and Thrive's beginner Olympic at about 6, 220's Olympic at 6 to 8). Weeks start from at least 2.5 hours for beginners, as Bernhardt's beginner sprint plan does.
+
+### What fills a swim?
+
+- **Shape:** warm-up, drills, a main set of repeats with short rests, and an easy cool-down (Gaal's beginner session).
+- **Technique and speed swim:** drills (catch-up and 6-kick switch from USA Triathlon, one-arm from Active.com), kick, and 50s or 100s at 6–7 out of 10 (5 for beginners in the base phase), with 15–30 seconds' rest. Open-water racers swap kick for sighting practice from the build phase.
+- **Endurance swim:** repeats at 4–5 out of 10. Repeats are at most half of what you can swim without stopping, so they grow as you do; that estimate grows about a third a week from your answer, which matches Bernhardt's 50 to 1,500 in 12 weeks. Late in the build and in the peak, it includes a straight swim toward your race distance (Bernhardt's steady straight swims). Plans without a race finish with a swim of the race distance.
+- **How much:** the endurance swim grows from your starting point toward about twice the sprint distance (USA Triathlon: be able to swim about twice the race distance in the pool) or up to 2,000–3,000 for Olympic (Bernhardt: one swim that builds toward 1,500–2,000), by no more than about 10% or 100 a week. Swim volume and shoulder pain go together, and big jumps are the thing to avoid (Feijen et al., 2020). Under 100, steps are 50.
+- **Effort:** out of 10, with breathing as the guide, as Bernhardt sets beginner zones. Critical Swim Speed and T-time tests weren't added: the CSS formula needs its own source first.
+- **Whole lengths only:** repeats are multiples of 50 in a 50 m pool, and 25s only in 25 yard or meter pools. Distances stay in your pool's unit; a 25 m length is about 9% longer than 25 yards.
+- **No paddles:** regular paddle use was the clearest shoulder-injury risk in amateur triathletes (Schorn et al., 2018).
+- **Open-water swims:** 20 to 40 minutes with a buddy, never alone (a lifeguard isn't a buddy), a bright cap and tow buoy, walking in slowly because cold water shock lasts 1 to 3 minutes, floating on your back if in trouble, sighting, and swimming parallel to shore (U.S. Masters Swimming, USA Triathlon, Royal Life Saving Society UK). They replace the technique swim in up to three of the last weeks before the taper.
+
+### Race week and exports
+
+- Race week: openers the day before, rest two days before, as in duathlon. The race guide adds the swim: start at the back or side, how cold water feels, how to signal for help and rest on a kayak without being disqualified, and wetsuit rules (USA Triathlon: allowed at 78°F or below, no age-group awards up to 84°F, banned above; World Triathlon age-group: banned at 22°C and above for swims up to 1,500 m).
+- Bike and run pacing match the duathlon of the same distance.
+- Watch files cover ride and run days. Swims, bricks, and race day are text only; Intervals.icu gets swims as Swim events with their planned time.
+
+---
+
+## 13. How is your data kept private?
 
 These aren't training rules, but they decide what the app will accept and what it will contact. They follow OWASP's guidance on cross-site scripting, file uploads, and browser storage.
 
@@ -547,3 +606,13 @@ The app explains workout terms in plain words inside every plan (Whole plan → 
 - [220 Triathlon, how to train for a duathlon: sample week and first-run pacing](https://220triathlon.com/?p=6083); [12-step guide to mastering duathlon](https://www.220triathlon.com/training/12-step-guide-to-mastering-duathlon/)
 - Session counts, hours, and entry requirements from published plan descriptions: [beginner sprint duathlon (3 bike, 4 run including bricks, 2 rest days; ride 40–50 and run 30–40 minutes to start)](https://www.trainingpeaks.com/training-plans/other/duathlon/tp-580079/beginner-sprint-duathlon-22-week-plan-free-coach-email-access-hr-based-reusable-with-sc); [intermediate standard duathlon (3 rides, 3 runs, a day off; ride an hour to start)](https://www.trainingpeaks.com/training-plans/other/duathlon/tp-155268/myprocoach-intermediate-duathlon-10-40-5km-5-8-hrs-wk-free-email-access-to-coach); [advanced standard duathlon (a year of racing, 6–8 weeks of consistent training)](https://www.trainingpeaks.com/training-plans/other/duathlon/tp-636/duathlon-10k-40k-5k-intermediate-plan-8-10-hrs-wk); [beginner standard duathlon (3–4 rides and 3–4 runs a week)](https://www.trainingpeaks.com/training-plans/other/duathlon/tp-396395/beginner-8-weeks-duathlon-standard-3-6-hours-per-week)
 - Bricks: [USA Triathlon, bike-run brick training](https://usatriathlon.org/member-resources/bike-run-brick-training); [TrainingPeaks, using brick workouts](https://trainingpeaks.com/blog/using-brick-workouts-in-triathlon-training)
+
+### Triathlon
+
+- Plans: [Lance Watson, 8-week sprint triathlon plan for beginners, Triathlete](https://www.triathlete.com/training/getting-started/8-week-sprint-triathlon-training-plan-beginners); [Taren Gesell, a beginner's sprint triathlon training plan, Active.com](https://www.active.com/triathlon/articles/a-beginners-sprint-triathlon-training-plan); [Gale Bernhardt, 12-week swim plan for Olympic-distance triathlons](https://www.active.com/triathlon/articles/12-week-swim-workout-plan-for-olympic-distance-triathlons-881389) and [for sprint triathlons](https://www.active.com/swimming/articles/12-week-swim-workout-plan-for-sprint-triathlons); [Bernhardt, how to jump from sprint to Olympic](https://www.active.com/triathlon/articles/how-to-jump-from-sprint-to-olympic-distance-triathlons); [220 Triathlon, free beginner plans](https://www.220triathlon.com/training/training-plans/training-plan-for-triathlon-beginners), [3-month Olympic plan](https://www.220triathlon.com/wp-content/uploads/sites/4/2025/08/220_Trainingplan_02_3MonthOlympic.pdf), and [6-month Olympic plan for beginners](https://www.220triathlon.com/training/training-plans/free-six-month-olympic-distance-triathlon-training-plan-for-beginners); [BeginnerTriathlete.com plans](https://beginnertriathlete.com/mobile/trainingplans-list.html)
+- Paid plans, public descriptions only: [Bernhardt, beginner sprint](https://trainingpeaks.com/training-plans/triathlon/sprint/tp-74/triathlon-sprint-triathlon-race-plan-beginner-2-5-to-3-75-hrs-wk) and [beginner Olympic](https://www.trainingpeaks.com/training-plans/triathlon/olympic/tp-80/triathlon-olympic-triathlon-race-plan-beginner-2-75-to-7-0-hrs-wk); [USA Triathlon, beginner sprint](https://trainingpeaks.com/training-plans/triathlon/sprint/tp-51412/usa-triathlon-sprint-distance-beginner-12-week-plan) and [beginner Olympic](https://www.trainingpeaks.com/training-plans/triathlon/olympic/tp-51411/usat-olympic-distance-beginner-12-week-plan); [Thrive Triathlon, my first Olympic](https://www.trainingpeaks.com/training-plans/triathlon/olympic/tp-696852/my-first-olympic-triathlon-16-week-beginner-plan-about-6-hours-a-week-strength-i)
+- Swim training: [Marty Gaal, how often should I be swimming, USA Triathlon](https://www.usatriathlon.org/articles/training-tips/how-often-should-i-be-swimming); [training for a sprint triathlon: swimming tips, USA Triathlon](https://www.usatriathlon.org/articles/training-tips/training-for-a-sprint-triathlon-swimming-tips-to-get-you-race-ready); [refining your swim stroke, USA Triathlon](https://www.usatriathlon.org/training-tips/refining-your-swim-stroke); [open-water training for triathletes, USA Triathlon](https://www.usatriathlon.org/articles/training-tips/the-what-why-and-how-of-open-water-swimming-training-for-triathletes); [novice swim training for triathletes, U.S. Masters Swimming](https://www.usms.org/fitness-and-training/triathlon/triathlon-guide/-/media/USMS/PDFs/eBooks/Novice%20Swim%20Training%20for%20Triathletes); [a beginner's guide to swim training and zones, TrainingPeaks](https://www.trainingpeaks.com/blog/a-beginners-guide-to-swim-training/)
+- Safety: [Harris et al., death and cardiac arrest in U.S. triathlon participants, 1985–2016 (summary)](https://www.healio.com/news/cardiology/20170918/death-cardiac-arrest-not-rare-during-triathlons); [USA Triathlon fatality incidents study (2012)](https://law.marquette.edu/assets/sports-law/pdf/USATFinalReport_24OCT12.pdf); [Moon et al., deaths in triathletes and immersion pulmonary oedema](https://pmc.ncbi.nlm.nih.gov/articles/PMC5117085); [U.S. Masters Swimming, open-water safety tips](https://www.usms.org/fitness-and-training/articles-and-videos/articles/safety-tips-for-open-water-swimming); [USA Triathlon, feel good about open-water swimming](https://usatriathlon.org/articles/training-tips/feel-good-about-open-water-swimming); [Royal Life Saving Society UK, safer open-water swimming](https://www.rlss.org.uk/top-tips-for-safer-open-water-swimming)
+- Wetsuits and distances: [USA Triathlon wetsuit rules](https://help.usatriathlon.org/can-i-wear-a-wet-suit-for-the-swim); [World Triathlon competition rules 2024](https://www.triathlon.org/uploads/docs/World-Triathlon_Competition-Rules_2024_20240416.pdf)
+- Shoulders: [Schorn et al., shoulder injuries in amateur triathletes, PLoS ONE (2018)](https://pmc.ncbi.nlm.nih.gov/articles/PMC5983428/); [Feijen et al., swim volume and shoulder pain, J Athl Train (2020)](https://pubmed.ncbi.nlm.nih.gov/31935141/)
+- Learning to swim: [U.S. Masters Swimming, learn to swim](https://www.usms.org/learntoswim) and [find an adult instructor](https://www.usms.org/alts/altsinstrsearch.php)

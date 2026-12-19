@@ -51,7 +51,7 @@ async def fresh(browser, url):
     return pg, errs
 
 async def sweep(browser, url):
-    print('Plan sweep (running, rowing, cycling, duathlon)')
+    print('Plan sweep (running, rowing, cycling, duathlon, triathlon)')
     pg, errs = await fresh(browser, url)
     r = await pg.evaluate(SWEEP_JS)
     for sport, n in r['counts'].items(): print(f'  {sport}: {n} plans')
@@ -59,7 +59,7 @@ async def sweep(browser, url):
     import fitparse
     bad = 0
     for sport, files in r['fits'].items():
-        want = {'run': 'running', 'row': 'rowing', 'bike': 'cycling', 'du_run': 'running', 'du_bike': 'cycling'}[sport]
+        want = {'run': 'running', 'row': 'rowing', 'bike': 'cycling', 'du_run': 'running', 'du_bike': 'cycling', 'tri_run': 'running', 'tri_bike': 'cycling'}[sport]
         for b64 in files:
             try:
                 ff = fitparse.FitFile(io.BytesIO(base64.b64decode(b64)))
@@ -92,6 +92,31 @@ FLOWS = {
         ('click', '[data-name="benchKind"][data-val="none"]'), ('click', '[data-name="bikeGear"][data-val="feel"]'), ('click', '#next'),
         ('click', '[data-name="days"][data-val="5"]'), ('click', '#next'),
         ('click', '[data-name="strength"][data-val="1"]'), ('click', '[data-name="equipment"][data-val="bw"]'), ('click', '#next'), ('click', '#next')],
+ 'tri': [('click', '[data-name="sport"][data-val="multi"]'), ('click', '[data-name="multiType"][data-val="tri"]'), ('click', '[data-name="distance"][data-val="TOly"]'), ('click', '#next'),
+         ('click', '[data-name="duExp"][data-val="some"]'), ('click', '[data-name="triPool"][data-val="25y"]'), ('click', '[data-name="triSwimCan"][data-val="no"]'),
+         ('fill', '[data-field="triSwimDist"]', '300'), ('click', '[data-name="triCoach"][data-val="no"]'), ('click', '[data-name="triOpen"][data-val="open"]'), ('click', '[data-name="triOpenDone"][data-val="no"]'),
+         ('click', '[data-name="triCan"][data-val="yes"]'), ('fill', '[data-field="duVolume"]', '5'), ('click', '#next'),
+         ('click', '[data-name="timeline"][data-val="length"]'), ('select', '[data-field="weeks"]', '16'), ('click', '#next'),
+         ('click', '[data-name="benchKind"][data-val="none"]'), ('click', '[data-name="bikeGear"][data-val="trainer"]'), ('fill', '[data-field="bikeFtpVal"]', '210'), ('click', '#next'),
+         ('click', '[data-name="days"][data-val="6"]'), ('click', '#next'),
+         ('click', '[data-name="strength"][data-val="1"]'), ('click', '[data-name="equipment"][data-val="bw"]'), ('click', '#next'), ('click', '#next')],
+ # under 100 without stopping: confirm on the setup screen, then again on its own page, before the plan is built
+ 'tri-under-100': [('click', '[data-name="sport"][data-val="multi"]'), ('click', '[data-name="multiType"][data-val="tri"]'), ('click', '[data-name="distance"][data-val="TSprint"]'), ('click', '#next'),
+         ('click', '[data-name="duExp"][data-val="new"]'), ('click', '[data-name="triPool"][data-val="25m"]'), ('click', '[data-name="triSwimCan"][data-val="no"]'),
+         ('fill', '[data-field="triSwimDist"]', '25'), ('click', '[data-name="triCoach"][data-val="no"]'), ('click', '[data-name="triOpen"][data-val="pool"]'),
+         ('click', '[data-name="triCan"][data-val="yes"]'), ('fill', '[data-field="duVolume"]', '1'), ('click', '#next'), ('expect_err', 'Confirm you want'),
+         ('click', '[data-name="triSwimOk"][data-val="yes"]'), ('click', '#next'),
+         ('click', '[data-name="timeline"][data-val="length"]'), ('select', '[data-field="weeks"]', '12'), ('click', '#next'),
+         ('click', '[data-name="benchKind"][data-val="none"]'), ('click', '[data-name="bikeGear"][data-val="feel"]'), ('click', '#next'),
+         ('click', '[data-name="days"][data-val="5"]'), ('click', '#next'),
+         ('click', '[data-name="strength"][data-val="0"]'), ('click', '#next'), ('click', '#next'),
+         ('expect_text', 'Before you start swimming'), ('click', '#ackbox'), ('click', '#next')],
+ 'du-below-minimum': [('click', '[data-name="sport"][data-val="multi"]'), ('click', '[data-name="distance"][data-val="DSprint"]'), ('click', '#next'),
+        ('click', '[data-name="duExp"][data-val="new"]'), ('click', '[data-name="duCan"][data-val="no"]'), ('fill', '[data-field="duVolume"]', '1'), ('click', '#next'),
+        ('click', '[data-name="timeline"][data-val="length"]'), ('select', '[data-field="weeks"]', '12'), ('click', '#next'),
+        ('click', '[data-name="benchKind"][data-val="none"]'), ('click', '[data-name="bikeGear"][data-val="feel"]'), ('click', '#next'),
+        ('click', '[data-name="days"][data-val="5"]'), ('click', '#next'),
+        ('click', '[data-name="strength"][data-val="0"]'), ('click', '#next'), ('click', '#next')],
  'bike': [('click', '[data-name="sport"][data-val="bike"]'), ('click', '[data-name="distance"][data-val="BGravel"]'), ('click', '[data-name="bikeEventHrs"][data-val="5"]'), ('click', '#next'),
           ('click', '[data-name="bikeExp"][data-val="some"]'), ('fill', '[data-field="bikeVolume"]', '4'), ('fill', '[data-field="bikeLong"]', '2'), ('click', '#next'),
           ('click', '[data-name="timeline"][data-val="length"]'), ('select', '[data-field="weeks"]', '12'), ('click', '#next'),
@@ -110,6 +135,11 @@ async def flows(browser, url):
                 if st[0] == 'click': await pg.click(st[1])
                 elif st[0] == 'fill': await pg.fill(st[1], st[2])
                 elif st[0] == 'select': await pg.select_option(st[1], st[2])
+                elif st[0] == 'expect_err':
+                    t = await pg.text_content('#err')
+                    if st[1] not in (t or ''): fail(f'{sport}: expected the message "{st[1]}", got "{t}"')
+                elif st[0] == 'expect_text':
+                    if st[1] not in (await pg.text_content('#screen') or ''): fail(f'{sport}: expected the page "{st[1]}"')
             await pg.wait_for_selector('details.day', timeout=5000)
             # every tab renders, the first workout opens in the big-print view, and it closes again
             for tab in ['plan', 'take', 'week']: await pg.evaluate(f"setTab('{tab}')")
@@ -140,6 +170,9 @@ RACE_WEEKS_JS = """() => {
     du: {sport: 'multi', multiType: 'du', distance: 'DSprint', duExp: 'some', duCan: 'yes', duVolume: '5', duLong: '1.5', days: 5, units: 'mi',
       bikeGear: 'trainer', bikeFtpSrc: 'known', bikeFtpVal: '220', bikeLthr: '', benchKind: 'race', benchDist: '5K', benchTime: {h: '', m: '24', s: '00'},
       goalTime: {h: '', m: '', s: ''}, lthr: ''},
+    tri: {sport: 'multi', multiType: 'tri', distance: 'TOly', duExp: 'some', duVolume: '5', duLong: '1.5', days: 6, units: 'mi', triPool: '25m', triSwimCan: 'no',
+      triSwimDist: '500', triCoach: 'no', triOpen: 'open', triOpenDone: 'no', triCan: 'yes', bikeGear: 'trainer', bikeFtpSrc: 'known', bikeFtpVal: '220', bikeLthr: '',
+      benchKind: 'none', benchDist: '5K', benchTime: {h: '', m: '', s: ''}, goalTime: {h: '', m: '', s: ''}, lthr: ''},
   };
   for (const sport in SETUPS){
     for (const start of ['2026-12-14', '2026-12-16', '2026-12-20'])

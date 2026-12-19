@@ -221,7 +221,7 @@ details.day summary::-webkit-details-marker{display:none}
 </div></nav>
 
 <script>
-const APP_VERSION = '0.18.0';   // shown in the plan view; bump with each release
+const APP_VERSION = '0.18.1';   // shown in the plan view; bump with each release
 // ---------- state ----------
 const KEY = 'tbb-answers-v1';
 const DEFAULTS = {
@@ -494,8 +494,8 @@ function heatSlowdown(){
 }
 function timelineNote(){
   if (A.timeline!=='race' || !A.raceDate || !A.startDate) return '';
-  const w = weeksBetween(A.startDate, A.raceDate);
-  return w >= 3 ? `<p class="quiet" style="margin:10px 0 0">That's a ${w}-week plan.</p>` : '';
+  // The plan counts the week that holds race day, so show planWeeks(), not the gap in whole weeks.
+  return weeksBetween(A.startDate, A.raceDate) >= 3 ? `<p class="quiet" style="margin:10px 0 0">That's a ${planWeeks()}-week plan.</p>` : '';
 }
 function strengthNote(){
   if (A.strength === null) return '';
@@ -508,7 +508,7 @@ function strengthNote(){
 }
 function reviewRows(){
   if (isDu()){
-    const when = A.timeline==='race' ? `Race ${A.raceDate} (${weeksBetween(A.startDate,A.raceDate)} wks)` : `${A.weeks} weeks`;
+    const when = A.timeline==='race' ? `Race ${A.raceDate} (${planWeeks()} wks)` : `${A.weeks} weeks`;
     const eq = {bw:'Bodyweight', db:'Dumbbells / kettlebells', bb:'Barbell / gym'}[A.equipment];
     const f = bikeFTP();
     return [
@@ -522,7 +522,7 @@ function reviewRows(){
     ];
   }
   if (isBike()){
-    const when = A.timeline==='race' && A.distance !== 'BFit' ? `Race ${A.raceDate} (${weeksBetween(A.startDate,A.raceDate)} wks)` : `${A.weeks} weeks`;
+    const when = A.timeline==='race' && A.distance !== 'BFit' ? `Race ${A.raceDate} (${planWeeks()} wks)` : `${A.weeks} weeks`;
     const eq = {bw:'Bodyweight', db:'Dumbbells / kettlebells', bb:'Barbell / gym'}[A.equipment];
     const f = bikeFTP();
     return [
@@ -536,7 +536,7 @@ function reviewRows(){
     ];
   }
   if (isRow()){
-    const when = A.timeline==='race' && A.distance !== 'RFit' ? `Race ${A.raceDate} (${weeksBetween(A.startDate,A.raceDate)} wks)` : `${A.weeks} weeks`;
+    const when = A.timeline==='race' && A.distance !== 'RFit' ? `Race ${A.raceDate} (${planWeeks()} wks)` : `${A.weeks} weeks`;
     const eq = {bw:'Bodyweight', db:'Dumbbells / kettlebells', bb:'Barbell / gym'}[A.equipment];
     return [
       ['Sport', 'Indoor rowing', 0], ['Goal', distLabel(), 0],
@@ -551,7 +551,7 @@ function reviewRows(){
   }
   const exp = {new:'New to running', some:"I've trained before", regular:'I train regularly'}[A.experience];
   const eq = {bw:'Bodyweight', db:'Dumbbells / kettlebells', bb:'Barbell / gym'}[A.equipment];
-  const when = A.timeline==='race' ? `Race ${A.raceDate} (${weeksBetween(A.startDate,A.raceDate)} wks)` : `${A.weeks} weeks`;
+  const when = A.timeline==='race' ? `Race ${A.raceDate} (${planWeeks()} wks)` : `${A.weeks} weeks`;
   const bench = A.benchKind==='none' ? 'Skipped' : `${A.benchDist} ${fmtTime(A.benchTime)}${A.benchKind==='aspire'?' (aspirational)':''}`;
   return [
     ['Goal', A.distance, 0],

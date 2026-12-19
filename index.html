@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Content security policy: the page may run only its own script (by hash; run tests/csp.py --fix after editing it) and may connect only to itself and intervals.icu. GitHub Pages can't send headers, so it lives here. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SyjlfFmAGNu68UQBEH+z1GXfS0xUFfbYoA18jupRXB8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://intervals.icu; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3yNKueHrfB7BfRH8awt7Se7PjnsjOwkE+AioteweFYY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://intervals.icu; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -225,7 +225,7 @@ details.day summary::-webkit-details-marker{display:none}
 </div></nav>
 
 <script>
-const APP_VERSION = '0.19.0';   // shown in the plan view; bump with each release
+const APP_VERSION = '0.20.0';   // shown in the plan view; bump with each release
 // ---------- state ----------
 const KEY = 'tbb-answers-v1';
 const DEFAULTS = {
@@ -238,6 +238,7 @@ const DEFAULTS = {
   lthr:'', lthrSource:'test', effort:'pace',
   mode:'gen', custom:null,
   sport:'run', age:'', masters:null, bikeExp:null, bikeVolume:'', bikeLong:'', bikeGear:null, bikeFtpSrc:'known', bikeFtpVal:'', bikeLthr:'', bikeEventHrs:null, rowExp:null, rowVolume:'', rowBack:null, rowBenchKind:'race', rowBenchDist:'2,000 m', rowBenchTime:{h:'',m:'',s:''}, rowMaxHr:'', multiType:null, duExp:null, duCan:null, duVolume:'', duLong:'',
+  triPool:null, triSwimRace:'', triSwimCan:null, triSwimDist:'', triSwimOk:null, triCoach:null, triOpen:null, triOpenDone:null, triCan:null,
   heat:'', heatVsTraining:'', canRun:'', rwRepeats:[], glossaryOk:false, tuneStyle:'steady', tuneCap:70, tuneOpen:false, swaps:[], eased:[], xsport:{}, away:[], checkins:[], raceResult:null, palette:'std'
 };
 // ---------- outside input: answers can arrive from a backup file or a shared link, so check every field ----------
@@ -356,7 +357,7 @@ const SCREENS = [
   {
     title:'What are you training for?',
     lead:'Pick a sport and a goal. You can build another plan any time.',
-    render: () => choices('sport', [{v:'run', label:'Running'}, {v:'bike', label:'Cycling', sub:'Indoors first'}, {v:'row', label:'Indoor rowing', sub:'Rowing machine'}, {v:'multi', label:'Multisport', sub:'Duathlon: run, bike, run'}], 'two') + '<div style="margin-top:12px"></div>' + (isDu() ? duGoalHTML() : isBike() ? choices('distance', [
+    render: () => choices('sport', [{v:'run', label:'Running'}, {v:'bike', label:'Cycling', sub:'Indoors first'}, {v:'row', label:'Indoor rowing', sub:'Rowing machine'}, {v:'multi', label:'Multisport', sub:'Duathlon or triathlon'}], 'two') + '<div style="margin-top:12px"></div>' + (isDu() ? duGoalHTML() : isBike() ? choices('distance', [
       {v:'BFit', label:'Raise my FTP', sub:'No event, a bigger engine'}, {v:'BLong', label:'Century or gran fondo', sub:'Long and steady'},
       {v:'BGravel', label:'Gravel event', sub:'Long, with sustained efforts'}, {v:'BTT', label:'Time trial', sub:'Up to about an hour'},
       {v:'BCrit', label:'Crit or road race', sub:'Repeated surges'}
@@ -374,12 +375,12 @@ const SCREENS = [
       <p class="sub">Restore the backup file you saved from this app and pick up where you left off.</p>
       <button type="button" class="choice" data-restore="1"><b>Restore from a backup</b><span>A .json file saved from Training Block Builder</span></button></div>
       <details class="card privacy"><summary><h3 style="display:inline">Is my data private?</h3></summary>${privacyHTML()}</details>`,
-    check: () => isDu() && !A.multiType ? 'Pick a type of multisport.' : isDu() && !DU_D[A.distance] ? 'Pick a distance to continue.' : !A.distance ? (isBike() ? 'Pick a goal to continue.' : 'Pick a distance to continue.') : isBike() && BIKE_D[A.distance].event && !A.bikeEventHrs ? 'Pick about how long your event will take.' : ''
+    check: () => isDu() && !A.multiType ? 'Pick a type of multisport.' : isDu() && !msD()[A.distance] ? 'Pick a distance to continue.' : !A.distance ? (isBike() ? 'Pick a goal to continue.' : 'Pick a distance to continue.') : isBike() && BIKE_D[A.distance].event && !A.bikeEventHrs ? 'Pick about how long your event will take.' : ''
   },
   {
     title:'Where are you starting?',
     lead:'This sets your starting volume. Plans build from where you are now, not where you want to be.',
-    render: () => isDu() ? duStartHTML() : isBike() ? bikeStartHTML() : isRow() ? rowStartHTML() : `
+    render: () => isTri() ? triStartHTML() : isDu() ? duStartHTML() : isBike() ? bikeStartHTML() : isRow() ? rowStartHTML() : `
       <div class="card"><h3>Running experience</h3>
       ${choices('experience', [
         {v:'new', label:'New to running', sub:'Little or no regular running yet'},
@@ -399,6 +400,7 @@ const SCREENS = [
           <p class="quiet" style="margin:8px 0 0">Walk briskly for 5 minutes to warm up. Then run at a pace where you could still talk, and stop when you need to walk. The time on your watch is your answer. No need to push: this is about where to start, not a test you can fail.</p></details>
       </div>` : ''}`,
     check: () => {
+      if (isTri()) return triStartCheck();
       if (isDu()) return duStartCheck();
       if (isBike()) return bikeStartCheck();
       if (isRow()) return rowStartCheck();
@@ -419,7 +421,7 @@ const SCREENS = [
         ${A.timeline==='race'
           ? `<label class="field">Race date <input type="date" data-field="raceDate" value="${esc(A.raceDate)}"></label>`
           : `<label class="field">Weeks <select data-field="weeks">${[6,8,10,12,14,16,18,20].map(w=>`<option ${+A.weeks===w?'selected':''}>${w}</option>`).join('')}</select></label>`}
-      </div>${timelineNote()}</div>${A.timeline === 'race' && !isMins() ? heatCard() : ''}<div class="card" data-awaybox>${awayCardHTML(false)}</div>`; },
+      </div>${timelineNote()}${triWeeksFlag()}</div>${A.timeline === 'race' && !isMins() ? heatCard() : ''}<div class="card" data-awaybox>${awayCardHTML(false)}</div>`; },
     check: () => {
       if (!A.startDate) return 'Pick a start date.';
       if (A.timeline==='race'){
@@ -434,8 +436,8 @@ const SCREENS = [
   },
   {
     title:'How fast are you now?',
-    get lead(){ return isDu() ? 'A recent run and your bike setup set your targets. No result yet? Skip it and train by effort.' : isBike() ? 'Your setup and a recent test set your targets. No test yet? Skip it; the plan starts with one. Plans of 10+ weeks include check-ins that update them.' : isRow() ? 'A recent result on the rowing machine sets your target splits. Plans of 10+ weeks include check-in tests that update them.' : 'A recent result sets your training paces. No recent race? Use a time you think you could run today. Plans of 10+ weeks include check-ins that update it.'; },
-    render: () => isDu() ? duBenchHTML() : isBike() ? bikeBenchHTML() : isRow() ? rowBenchHTML() : `
+    get lead(){ return isTri() ? 'A recent run and your bike setup set your targets. Swims go by effort, so there\'s nothing to test. No run result yet? Skip it and train by effort.' : isDu() ? 'A recent run and your bike setup set your targets. No result yet? Skip it and train by effort.' : isBike() ? 'Your setup and a recent test set your targets. No test yet? Skip it; the plan starts with one. Plans of 10+ weeks include check-ins that update them.' : isRow() ? 'A recent result on the rowing machine sets your target splits. Plans of 10+ weeks include check-in tests that update them.' : 'A recent result sets your training paces. No recent race? Use a time you think you could run today. Plans of 10+ weeks include check-ins that update it.'; },
+    render: () => isTri() ? triBenchHTML() : isDu() ? duBenchHTML() : isBike() ? bikeBenchHTML() : isRow() ? rowBenchHTML() : `
       <div class="card"><h3>Your benchmark</h3>
       ${choices('benchKind', [{v:'race',label:'Recent result',sub:'Race or time trial'},{v:'aspire',label:'Best guess',sub:'Labeled aspirational'},{v:'none',label:'Skip',sub:'Train by feel'}])}
       ${A.benchKind!=='none' ? `<div style="margin-top:8px">
@@ -469,15 +471,15 @@ const SCREENS = [
   },
   {
     title:'How many days a week?',
-    get lead(){ return isDu() ? 'Count training days. Each day has one session, and a brick (a ride straight into a run) counts as one. Published duathlon plans use 4 to 6.' : isBike() ? 'Count riding days only. 4 or 5 works well for most goals.' : isRow() ? 'Count rowing days only. Most rowing plans use 3 or 4.' : 'Count running days only. We recommend 4 to 6.'; },
+    get lead(){ return isTri() ? 'Count training days. Each day has one session, and a brick (a ride straight into a run) counts as one. Published triathlon plans use 5 or 6: two swims, two rides, and one or two runs.' : isDu() ? 'Count training days. Each day has one session, and a brick (a ride straight into a run) counts as one. Published duathlon plans use 4 to 6.' : isBike() ? 'Count riding days only. 4 or 5 works well for most goals.' : isRow() ? 'Count rowing days only. Most rowing plans use 3 or 4.' : 'Count running days only. We recommend 4 to 6.'; },
     render: () => isMins() ? `
-      <div class="card">${choices('days', (A.expert ? [1,2,3,4,5,6,7] : isDu() ? [4,5,6] : isBike() ? [3,4,5,6] : [3,4,5]).map(n => ({v:n, label:String(n)})), 'row')}
+      <div class="card">${choices('days', (A.expert ? (isTri() ? [3,4,5,6,7] : [1,2,3,4,5,6,7]) : isTri() ? [5,6] : isDu() ? [4,5,6] : isBike() ? [3,4,5,6] : [3,4,5]).map(n => ({v:n, label:String(n)})), 'row')}
       ${+A.days===3 && ['RHalf','RFull'].includes(A.distance) ? `<p class="flag"><b>Heads up:</b> Concept2's half and full marathon plans use 4 sessions a week. On 3, the long row carries more of the load. You can still go with 3.</p>` : ''}
       </div>
       <div class="card"><h3>Your week</h3>
       <label class="field">Long ${SW()} day ${daySelect('longDay')}</label>
       <label class="field">Hard ${isDu() ? 'run' : 'workout'} day ${daySelect('qualityDay')}</label>
-      <p class="quiet" style="margin:8px 0 0">Keep your hard ${isDu() ? 'run' : 'workout'} at least a day away from the long ${SW()} so you're fresh for both.${isBike() || isDu() ? ' Long rides often fit the weekend best.' : ''}${isDu() ? ' The hard ride, which becomes a brick later in the plan, goes as far from both as your week allows.' : ''}</p></div>` : `
+      <p class="quiet" style="margin:8px 0 0">Keep your hard ${isDu() ? 'run' : 'workout'} at least a day away from the long ${SW()} so you're fresh for both.${isBike() || isDu() ? ' Long rides often fit the weekend best.' : ''}${isDu() ? ' The hard ride, which becomes a brick later in the plan, goes as far from both as your week allows.' : ''}${isTri() ? ' Swims go on two of your other days, spaced apart.' : ''}</p></div>` : `
       <div class="card">${choices('days', (A.expert ? [1,2,3,4,5,6,7] : [3,4,5,6]).map(n => ({v:n, label:String(n)})), 'row')}
       ${+A.days===3 ? `<p class="flag"><b>Heads up:</b> on 3 days, the long run carries a big share of the week, which is hard on bones and tendons. A 4th short, easy run helps a lot. You can still go with 3.</p>` : ''}
       </div>
@@ -488,6 +490,7 @@ const SCREENS = [
     check: () => {
       if (!A.days) return `Pick how many days you can ${SW()}.`;
       if (A.expert) return '';
+      if (isTri() && +A.days < 5) return 'Pick 5 or 6 training days.';
       if (A.longDay === A.qualityDay) return `Put your long ${SW()} and hard workout on different days.`;
       const gap = Math.abs(DAYS.indexOf(A.longDay) - DAYS.indexOf(A.qualityDay));
       if (Math.min(gap, 7-gap) < 2) return `Leave at least one day between your long ${SW()} and hard workout.`;
@@ -583,6 +586,25 @@ function strengthNote(){
   return '';
 }
 function reviewRows(){
+  if (isTri()){
+    const when = A.timeline==='race' ? `Race ${A.raceDate} (${planWeeks()} wks)` : `${A.weeks} weeks`;
+    const eq = {bw:'Bodyweight', db:'Dumbbells / kettlebells', bb:'Barbell / gym'}[A.equipment];
+    const f = bikeFTP();
+    return [
+      ['Sport', 'Triathlon', 0], ['Distance', distLabel(), 0],
+      ['Level', DU_LVL[A.duExp], 1], ['Pool', A.triPool ? POOLS[A.triPool] : '—', 1],
+      ['Swim today', A.triSwimCan === 'yes' ? `The race distance (${fmtN(triRaceSwim())} ${swimU()})` : `${fmtN(triSwimNow())} ${swimU()} without stopping`, 1],
+      ['Swim coach', A.triCoach === 'yes' ? 'Yes' : 'No', 1],
+      ['Race swim', A.triOpen === 'pool' ? 'Pool' : `${A.triOpen === 'open' ? 'Open water' : 'Not sure'}, ${A.triOpenDone === 'yes' ? 'swum open water before' : 'first time in open water'}`, 1],
+      ['Ride and run start', A.triCan === 'no' ? 'Below the starting point' : 'At the starting point', 1],
+      ['Weekly training', `${A.duVolume} h`, 1], ['Longest recent ride', A.duLong ? `${A.duLong} h` : 'Not given', 1],
+      ['Timeline', when, 2], ['Start', A.startDate, 2],
+      ['Running benchmark', A.benchKind==='none' ? 'Skipped' : `${A.benchDist} ${fmtTime(A.benchTime)}${A.benchKind==='aspire'?' (aspirational)':''}`, 3],
+      ['Bike setup', BIKE_GEAR[A.bikeGear], 3], ['FTP', f ? `${f} W` : hasPower() ? 'Not given yet' : 'Not used', 3],
+      ['Training days', `${A.days} per week`, 4], ['Long ride / hard run', `${A.longDay} / ${A.qualityDay}`, 4],
+      ['Strength', +A.strength ? `${A.strength}× per week, ${eq}` : 'None', 5]
+    ];
+  }
   if (isDu()){
     const when = A.timeline==='race' ? `Race ${A.raceDate} (${planWeeks()} wks)` : `${A.weeks} weeks`;
     const eq = {bw:'Bodyweight', db:'Dumbbells / kettlebells', bb:'Barbell / gym'}[A.equipment];
@@ -675,6 +697,8 @@ $('screen').addEventListener('click', e => {
   if (ab && awayClick(e, ab)){ save(); rerender(); return; }
   const dsw = e.target.closest('[data-duswitch]');
   if (dsw){ A.sport = dsw.dataset.duswitch; A.distance = null; A.duCan = null; idx = 0; save(); render(); window.scrollTo(0,0); return; }
+  const tsw = e.target.closest('[data-triswitch]');
+  if (tsw){ const v = tsw.dataset.triswitch; if (v === 'du'){ A.multiType = 'du'; A.distance = null; idx = 0; } else A.distance = v; A.ackTough = false; save(); render(); window.scrollTo(0,0); return; }
   if (e.target.closest('[data-upload]')){ showUpload(); return; }
   if (e.target.closest('[data-restore]')){ pickRestore(); return; }
   if (ackMode){ ackClick(e); return; }
@@ -684,6 +708,7 @@ $('screen').addEventListener('click', e => {
     const name = c.dataset.name; let v = c.dataset.val;
     if (['days','strength','bikeEventHrs'].includes(name)) v = +v;
     if (name === 'sport' && v !== A.sport){ A.distance = null; if (v === 'row' && !A.expert && +A.days > 5) A.days = null; }
+    if (name === 'multiType' && v !== A.multiType){ A.distance = null; if (v === 'tri' && !A.expert && +A.days < 5) A.days = null; }
     A[name] = v;
     if (name==='strength' && v===0) A.equipment = null;
     A.ackTough = false; save(); rerender(); return;
@@ -696,6 +721,8 @@ $('screen').addEventListener('input', e => {
   if (uploadMode){ uploadInput(e); return; }
   if (t.dataset.field){ A[t.dataset.field] = t.value; A.ackTough = false; save(); }
   if (t.id === 'ackbox'){ $('next').disabled = !t.checked; return; }
+  if ($('triswimflag') && ['triSwimDist', 'triSwimRace'].includes(t.dataset.field)){ A.triSwimOk = null; $('triswimflag').innerHTML = triSwimFlagHTML(); }
+  if ($('triracesw') && t.dataset.field === 'triSwimRace') $('triracesw').textContent = `${fmtN(triRaceSwim())} ${swimU()}`;
   if (t.dataset.time){ t.value = t.value.replace(/\D/g,''); A[t.dataset.time] = Object.assign({}, A[t.dataset.time], {[t.dataset.part]: t.value}); save(); }
   if ($('goallive') && (t.dataset.time || t.dataset.field === 'benchDist' || t.dataset.field === 'rowBenchDist' || t.dataset.field === 'bikeFtpVal' || t.dataset.field === 'bikeFtpSrc')) $('goallive').innerHTML = isBike() || isDu() ? bikeBenchLive() : isRow() ? rowBenchLive() : goalLive();
   $('err').textContent = '';
@@ -705,7 +732,7 @@ $('screen').addEventListener('change', e => {
   // iPhone date pickers can report only 'change', so store the value here too
   if (e.target.dataset.field){ A[e.target.dataset.field] = e.target.value; A.ackTough = false; save(); }
   // redraw for fields that change what the screen shows
-  if (['raceDate','startDate','benchDist','lthr'].includes(e.target.dataset.field)) rerender();
+  if (['raceDate','startDate','benchDist','lthr','weeks'].includes(e.target.dataset.field)) rerender();
 });
 
 $('next').addEventListener('click', () => {
@@ -758,8 +785,9 @@ function toughNotes(){
   if (!isFinite(reached)) return null;
   return reached < 0.85 * usual ? Object.assign({}, t, {reached, usual}) : null;
 }
-function needsAck(){ return !A.ackTough && !!toughNotes(); }
+function needsAck(){ return !A.ackTough && (!!toughNotes() || triUnder()); }
 function showAck(){
+  if (triNeedsAck()) return showTriAck();
   const t = toughNotes(); ackMode = true;
   const lines = [];
   if (t.timeLimited && t.timeLimited.fit < 0.85 * t.timeLimited.target) lines.push(`At your easy pace, ${A.days} run days fit about ${fmtDist(t.timeLimited.fit)} a week within the safety caps. Marathon plans like this usually peak around ${fmtDist(t.timeLimited.target)}.`);
@@ -788,6 +816,9 @@ function ackClick(e){
   if (!b) return;
   ackMode = false; $('next').disabled = false;
   if (b.dataset.ack === 'later'){ idx = 2; render(); window.scrollTo(0,0); }
+  if (b.dataset.ack === 'coach'){ A.triCoach = 'yes'; save(); showTriAck(); return; }
+  if (b.dataset.ack === 'sprint'){ A.distance = 'TSprint'; save(); idx = 1; render(); window.scrollTo(0,0); return; }
+  if (b.dataset.ack === 'du'){ A.multiType = 'du'; A.distance = null; save(); idx = 0; render(); window.scrollTo(0,0); return; }
   if (b.dataset.ack === 'day'){ A.days = +A.days + 1; save(); if (needsAck()) showAck(); else { A.built = true; save(); showPlan(); } }
 }
 
@@ -1579,6 +1610,7 @@ function noteList0(){
   }
   if (A.expert) return ['Expert mode is on: volume, distance, and time safety checks are off.'];
   if (P.row) return rowNotes();
+  if (P.tri) return triNotes();
   if (P.du) return duNotes();
   if (P.bike) return bikeNotes();
   if (N.checkins && N.checkins.length) out.push(`Check-in time trials in week${N.checkins.length > 1 ? 's' : ''} ${N.checkins.join(' and ')} keep your paces honest. Enter the result on that day and the plan updates your paces${lthrVal() || A.effort === 'hr' ? ', heart-rate zones,' : ''} and goal check. A result reflects your fitness and the conditions on test day. If the season changes, or workouts start to feel too hard or too easy, retest.`);
@@ -1670,15 +1702,15 @@ function drawPlan(){
       <p class="dates">${fmt(first)} – ${fmt(last)}${W.sumText ? ' · ' + W.sumText : W.total ? ' · ' + fmtDist(W.total) + (P.custom ? ' run' : '') : ''}</p></div>
       <div class="nav"><button id="pprev" aria-label="Previous week" ${wk === 0 ? 'disabled' : ''}>‹</button>
       <button id="pnext" aria-label="Next week" ${wk === P.N - 1 ? 'disabled' : ''}>›</button></div></div>
-    ${PHASE_NOTE[W.phase] ? `<p class="weeknote">${P.du && DU_PHASE[W.phase] ? DU_PHASE[W.phase] : P.row && W.phase === 'base' ? 'Building the engine. Mostly easy rowing, with one or two sessions that pick up the pace.' : P.bike && W.phase === 'base' ? 'Building the engine. Mostly endurance riding, plus sweet spot and tempo work that start raising your FTP.' : P.bike && W.phase === 'peak' && A.distance !== 'BFit' ? 'Goal-specific work now: the hard sessions look more like your event.' : PHASE_NOTE[W.phase]}</p>` : ''}
+    ${PHASE_NOTE[W.phase] ? `<p class="weeknote">${P.tri && TRI_PHASE[W.phase] ? TRI_PHASE[W.phase] : P.du && DU_PHASE[W.phase] ? DU_PHASE[W.phase] : P.row && W.phase === 'base' ? 'Building the engine. Mostly easy rowing, with one or two sessions that pick up the pace.' : P.bike && W.phase === 'base' ? 'Building the engine. Mostly endurance riding, plus sweet spot and tempo work that start raising your FTP.' : P.bike && W.phase === 'peak' && A.distance !== 'BFit' ? 'Goal-specific work now: the hard sessions look more like your event.' : PHASE_NOTE[W.phase]}</p>` : ''}
     ${W.phase === 'runwalk' && W.rwLevel !== undefined ? `<div class="planbtns" style="margin-top:8px"><button id="rwrepeat">This week felt hard: repeat it</button></div>` : ''}
     ${P.notes && P.notes.rwThen && wk >= P.notes.rwThen.rwWeeks - 1 && wk <= P.notes.rwThen.rwWeeks ? `<p class="flag"><b>${wk < P.notes.rwThen.rwWeeks ? 'Next week' : 'This week'} you start regular running workouts.</b> Read <a href="#gloss">Running words</a> (in Whole plan) first so the workouts make sense.</p>` : ''}
     <div class="strip">${strip}</div>
-    <div class="legend">${sportsUsed ? sportsUsed.map(c => `<span class="l-${c}">${({run:'Run', row:'Row', bike:'Bike', swim:'Swim', lift:'Strength', other:'Cross-train'})[c]}</span>`).join('') : `${P.row ? '<span class="l-row">Row</span>' : P.bike ? '<span class="l-bike">Ride</span>' : P.du ? '<span class="l-run">Run</span><span class="l-bike">Ride or brick</span>' : '<span class="l-run">Run</span>'}${+A.strength ? '<span class="l-lift">Strength</span>' : ''}`}</div>
+    <div class="legend">${sportsUsed ? sportsUsed.map(c => `<span class="l-${c}">${({run:'Run', row:'Row', bike:'Bike', swim:'Swim', lift:'Strength', other:'Cross-train'})[c]}</span>`).join('') : `${P.row ? '<span class="l-row">Row</span>' : P.bike ? '<span class="l-bike">Ride</span>' : P.tri ? '<span class="l-swim">Swim</span><span class="l-run">Run</span><span class="l-bike">Ride or brick</span>' : P.du ? '<span class="l-run">Run</span><span class="l-bike">Ride or brick</span>' : '<span class="l-run">Run</span>'}${+A.strength ? '<span class="l-lift">Strength</span>' : ''}`}</div>
     <h2 class="sr">Days this week</h2>
     ${cards}
     ${P.row && wk < 2 ? rowFormCard(wk === 0) : ''}${(P.bike || P.du) && wk < 2 ? bikeFitCard(wk === 0) : ''}
-    ${W.days.some(d => d.role === 'RACE') && !P.custom ? (P.du ? duRaceGuideHTML() : P.row ? rowRaceGuideHTML() : P.bike ? bikeRaceGuideHTML() : raceGuideHTML()) : ''}
+    ${W.days.some(d => d.role === 'RACE') && !P.custom ? (P.tri ? triRaceGuideHTML() : P.du ? duRaceGuideHTML() : P.row ? rowRaceGuideHTML() : P.bike ? bikeRaceGuideHTML() : raceGuideHTML()) : ''}
     ${goalCard()}
     <div class="nexttabs"><button data-tab="plan"><b>Whole plan</b><span>All weeks, notes, adjust the build</span></button>
       <button data-tab="take"><b>Export &amp; sync</b><span>Calendar, PDF, Excel, watch</span></button></div>
@@ -1695,9 +1727,9 @@ function drawPlan(){
     ${A.timeline !== 'race' && !P.custom && !P.rw && !['RFit','BFit'].includes(A.distance) ? `<div class="card" style="margin-top:16px"><h3>Racing at the end of this plan?</h3>
       <p class="sub">Add your race date and the plan puts race day on your calendar, tapers to it, and adds a race-week guide with fueling, pacing, and what to wear.</p>
       <div class="planbtns" style="margin-top:8px"><button id="addrace">Add a race date</button></div></div>` : ''}
-    ${!P.custom && !P.weeks[wk].days.some(d => d.role === 'RACE') && !['RFit','BFit'].includes(A.distance) ? (P.du ? duRaceGuideHTML() : P.row ? rowRaceGuideHTML() : P.bike ? bikeRaceGuideHTML() : raceGuideHTML()).replace('id="raceguide" open', 'id="raceguide"').replace('<summary>Race week guide</summary>', '<summary>Race week guide (preview)</summary>') : ''}
+    ${!P.custom && !P.weeks[wk].days.some(d => d.role === 'RACE') && !['RFit','BFit'].includes(A.distance) ? (P.tri ? triRaceGuideHTML() : P.du ? duRaceGuideHTML() : P.row ? rowRaceGuideHTML() : P.bike ? bikeRaceGuideHTML() : raceGuideHTML()).replace('id="raceguide" open', 'id="raceguide"').replace('<summary>Race week guide</summary>', '<summary>Race week guide (preview)</summary>') : ''}
     ${P.row ? rowFormCard(false).replace('id="rowform"', 'id="rowform2"') : ''}${P.bike || P.du ? bikeFitCard(false, 'bikefit2') : ''}
-    <details class="card notes" id="gloss" style="margin-top:16px"><summary>${P.du ? 'Duathlon' : P.row ? 'Rowing' : P.bike ? 'Cycling' : 'Running'} words: what the workouts mean</summary>${glossaryHTML()}</details>
+    <details class="card notes" id="gloss" style="margin-top:16px"><summary>${P.tri ? 'Triathlon' : P.du ? 'Duathlon' : P.row ? 'Rowing' : P.bike ? 'Cycling' : 'Running'} words: what the workouts mean</summary>${glossaryHTML()}</details>
     <div class="card" id="missed" aria-live="polite" style="margin-top:16px">${missedPanel()}</div>
     ${P.custom ? '' : `<div class="card" id="awaycard" data-awaybox style="margin-top:16px">${awayCardHTML(true)}</div>`}
     ${P.custom ? `<div class="planbtns"><button id="reupload">Upload a different plan</button><button id="makegen">Build a plan for me</button></div>`
@@ -2252,7 +2284,7 @@ const GLOSSARY = [
 ];
 const RPE_SCALE = [['1–2', 'Very easy. Walking, or the gentlest jog.'], ['3–4', 'Easy. You can talk in full sentences.'], ['5–6', 'Steady. You can talk, in shorter sentences.'], ['7', 'Comfortably hard. A few words at a time.'], ['8', 'Hard. You can hold it, but you want it to end.'], ['9', 'Very hard. Only a minute or two.'], ['10', 'All-out.']];
 function glossaryHTML(){
-  return `<dl style="margin:10px 0 0;font-size:15px">${(isDu() ? duGlossary() : isRow() ? ROW_GLOSSARY : isBike() ? BIKE_GLOSSARY : GLOSSARY).map(([t, d]) => `<dt style="font-weight:600;margin-top:10px">${esc(t)}</dt><dd style="margin:2px 0 0">${esc(d)}</dd>`).join('')}</dl>
+  return `<dl style="margin:10px 0 0;font-size:15px">${(isTri() ? triGlossary() : isDu() ? duGlossary() : isRow() ? ROW_GLOSSARY : isBike() ? BIKE_GLOSSARY : GLOSSARY).map(([t, d]) => `<dt style="font-weight:600;margin-top:10px">${esc(t)}</dt><dd style="margin:2px 0 0">${esc(d)}</dd>`).join('')}</dl>
     <h3 style="margin:16px 0 6px;font-size:16px">The effort scale</h3>
     <table class="overview">${RPE_SCALE.map(([n, d]) => `<tr><td style="width:56px"><b>${n}</b></td><td style="text-align:left">${esc(d)}</td></tr>`).join('')}</table>`;
 }
@@ -2319,7 +2351,7 @@ function tuneClick(e){
 function keepTune(){ const t = $('tune'); if (t && A.tuneOpen){ t.open = true; } }
 function liftHint(t, d){
   const eq = {bw:'Bodyweight', db:'Dumbbells/kettlebells', bb:'Barbell'}[A.equipment] || '';
-  const w = d && d.swappedTo ? XS_WORD[d.swappedTo] : d && d.sport ? ({Ride:'ride', Row:'row', Brick:'workout'}[d.sport] || 'run') : SW();
+  const w = d && d.swappedTo ? XS_WORD[d.swappedTo] : d && d.sport ? ({Ride:'ride', Row:'row', Brick:'workout', Swim:'swim'}[d.sport] || 'run') : SW();
   if (t.includes('heavy')) return `${eq}. After your ${w}, ideally 6+ hours later. The first lift is the heavy one; the rest support it.${isRow() && A.rowBack === 'yes' ? ' With past back pain, use the swap for the main lift until it feels solid.' : ''}`;
   if (t.includes('beginner')) return `${eq}. A light session after your ${w} to learn the movements. One a week is plenty to start.`;
   if (t.includes('power')) return `${eq}. Fast, springy work for ${isMins() ? 'power and bone strength' : 'running power'}. Fresh legs matter more than fatigue here.`;
@@ -3012,6 +3044,7 @@ function dayItems(d){
   if (d.sport === 'Row') out.push({cls:'row', sport:'Row', title: d.title, sub, hint: d.hint, steps: d.steps});
   else if (d.sport === 'Ride') out.push({cls:'bike', sport:'Bike', title: d.title, sub, hint: d.hint, steps: d.steps});
   else if (d.sport === 'Brick') out.push({cls:'bike', sport:'Brick', title: d.title, sub, hint: d.hint, steps: d.steps});
+  else if (d.sport === 'Swim') out.push({cls:'swim', sport:'Swim', title: d.title, sub, hint: d.hint, steps: d.steps});
   else if (d.role !== 'off' || d.miles) out.push({cls:'run', sport:'Run', title: d.title, sub, hint: d.hint, steps: d.steps});
   else if (d.title === 'Optional walk') out.push({cls:'other', sport:'Other', title: d.title, sub, hint: d.hint, steps: d.steps, optional: true});
   if (d.lift) out.push({cls:'lift', sport:'Strength', title: d.lift, sub:'', hint: liftHint(d.lift, d), steps: d.liftSteps});
@@ -3163,7 +3196,7 @@ function icuEvents(weeks){
       if (it.sport === 'Bike' && !it.x && d.struct && d.role !== 'RACE'){ const w = bikeIcuText(d.struct); if (w) ev.description = [ev.description, w].join('\n\n'); }
       else if ((it.sport === 'Run' || it.sport === 'Row') && !it.x && d.struct){ ev.filename = 'workout.fit'; ev.file_contents_base64 = b64(fitWorkout(it.title.slice(0, 31), d.struct)); }
       else if (it.x && it.x.mins) ev.moving_time = it.x.mins * 60;
-      else if (it.sport === 'Brick' && d.mins) ev.moving_time = d.mins * 60;
+      else if ((it.sport === 'Brick' || it.sport === 'Swim') && d.mins) ev.moving_time = d.mins * 60;
       evs.push(ev);
     }));
   }));
@@ -3331,6 +3364,7 @@ function buildRunWalk(N, raceDate, pad){
 // Full plan: run-walk first if needed, then the regular plan for the weeks left
 function buildPlanAll(){
   if (isRow()) return buildRowPlan();
+  if (isTri()) return buildTriPlan();
   if (isDu()) return buildDuPlan();
   if (isBike()) return buildBikePlan();
   if (!needsRunWalk()) return buildPlan();
@@ -3399,7 +3433,7 @@ const ROW_FLOOR = {new:60, some:90, regular:120};
 const ROW_CAP = 60;   // minutes for any row other than the long row
 const ROW_SHARE = {1:1, 2:0.6, 3:0.4, 4:0.33, 5:0.28, 6:0.25, 7:0.22};
 const DEF_P2 = {new:150, some:135, regular:120};   // only for estimating minutes when there's no benchmark
-function distLabel(){ return isDu() ? (DU_D[A.distance] || {label:'Duathlon'}).label : isRow() ? (ROW_D[A.distance] || {label:'Rowing'}).label : isBike() ? (BIKE_D[A.distance] || {label:'Cycling'}).label : A.distance; }
+function distLabel(){ return isDu() ? (msD()[A.distance] || {label: isTri() ? 'Triathlon' : 'Duathlon'}).label : isRow() ? (ROW_D[A.distance] || {label:'Rowing'}).label : isBike() ? (BIKE_D[A.distance] || {label:'Cycling'}).label : A.distance; }
 const paul = m => 5 * Math.log2(m / 2000);
 function splitOf(m, t){ return t / (m / 500); }
 function rowP2(){
@@ -4360,7 +4394,7 @@ function rHills(n, sec){
 const scaleN = (a, b, f, tp) => Math.max(2, Math.round((a + (b - a) * f) * (tp ? 0.6 : 1)));
 // The week's hard run (220's sessions: hills and fartlek early, 1 km-style reps at 10K pace, then race-pace work)
 function duRunQ(phase, f, k){
-  const D = A.distance, lv = duLvl(), nw = lv === 'new', adv = lv === 'regular', tp = phase === 'taper';
+  const D = duKey(), lv = duLvl(), nw = lv === 'new', adv = lv === 'regular', tp = phase === 'taper';
   const n = (a, b) => scaleN(a + (adv ? 1 : 0), b + (adv ? 1 : 0), f, tp);
   let title, parts;
   if (phase === 'base'){
@@ -4397,7 +4431,7 @@ function duBikeT(phase, f){
     note:'Indoors is best for hard efforts. Outside, only on a route with no car traffic and few stops.'};
 }
 function duBrick(phase, f){
-  const lv = duLvl(), D = A.distance, tp = phase === 'taper', R = DU_RACE[D];
+  const lv = duLvl(), D = duKey(), tp = phase === 'taper', R = DU_RACE[D];
   if (lv === 'new' || tp){
     const run = tp ? 10 : Math.round(10 + 5 * f);
     return {title:'Brick: ride, then run', parts:[qWU(10), qReps(2, (tp ? 6 : Math.round(8 + 4 * f)) * 60, 240, 'TEMPO'), qSteady(10, 'END', 'Ride'),
@@ -4437,7 +4471,7 @@ function duRace(){
     {t:'Run 2: the first 500–800 m will feel awkward. Settle in, then hold your effort to the line', s:null, sec:sp ? 900 : 1800}],
     note:''};
 }
-function duOpeners(){ return {title:'Openers', parts:[qSteady(12, 'END', 'Ride'), qReps(2, 180, 120, DU_RACE[A.distance].bike), qSteady(5, 'REC', 'Spin')], note:'Short and sharp, per published pre-race sessions: just enough to feel ready.'}; }
+function duOpeners(){ return {title:'Openers', parts:[qSteady(12, 'END', 'Ride'), qReps(2, 180, 120, DU_RACE[duKey()].bike), qSteady(5, 'REC', 'Spin')], note:'Short and sharp, per published pre-race sessions: just enough to feel ready.'}; }
 const DU_HINT = {
   L:'Your long ride, at an easy endurance pace. Time in the saddle builds the engine for both sports.',
   Q:'The week\'s hard run. Even pacing: the last rep should be as strong as the first.',
@@ -4501,7 +4535,7 @@ function buildDuPlan(){
     const eMin = {};
     eIdx.forEach(i => {
       // Runs grow about 5 minutes a week from the entry point (30 min for beginners), up to the distance's cap
-      const isLR = i === longRunDay && phase !== 'taper', grow = DU_RUN0[lvl] + 5 * w;
+      const isLR = i === longRunDay && phase !== 'taper', grow = (A.duCan === 'no' ? 20 : DU_RUN0[lvl]) + 5 * w;
       const c = layout[i] === 'R' ? 45 : A.expert ? Infinity : Math.min(isLR ? cap.long : cap.easy, isLR ? grow : grow - 5);
       let mm = Math.max(layout[i] === 'R' ? 30 : 25, rest * (layout[i] === 'R' ? 0.6 : isLR ? 1.4 : 1) / wsum);
       if (mm > c){ over += mm - c; mm = c; }
@@ -4565,6 +4599,7 @@ function duNotes(){
   if (N.outkick) out.push(`Your timeline can't safely reach this plan's usual peak of about ${fmtMin(rnd5(N.outkick.target))} a week. It tops out near ${fmtMin(rnd5(N.outkick.peak))}.`);
   else if (N.compressed) out.push('Short timeline: volume steps up every 2 weeks with no cutback weeks. Back off if you feel run down.');
   out.push(`Runs start from the entry point for your level and grow about 5 minutes a week, so your legs adapt to the impact. Riding carries more of the early volume.`);
+  if (A.duCan === 'no') out.push('You can\'t yet run 30 minutes and ride 45 without stopping, the starting point published duathlon plans ask for. Runs start at 20 minutes and walk breaks are fine. A running or cycling plan first would make this easier.');
   return out;
 }
 function duRaceGuideHTML(){
@@ -4597,9 +4632,9 @@ const DU_GLOSSARY_OWN = [
 ];
 function duGoalHTML(){
   if (!A.multiType) A.multiType = 'du';
-  return choices('multiType', [{v:'du', label:'Duathlon', sub:'Run, bike, run'}], 'two') + '<div style="margin-top:12px"></div>' +
-    choices('distance', Object.entries(DU_D).map(([v, x]) => ({v, label:x.label, sub:x.legs[0].toUpperCase() + x.legs.slice(1)})), 'two') +
-    `<p class="quiet" style="margin:10px 0 0">Sprint and standard distances.</p>`;
+  return choices('multiType', [{v:'du', label:'Duathlon', sub:'Run, bike, run'}, {v:'tri', label:'Triathlon', sub:'Swim, bike, run'}], 'two') + '<div style="margin-top:12px"></div>' +
+    choices('distance', Object.entries(msD()).map(([v, x]) => ({v, label:x.label, sub:x.legs[0].toUpperCase() + x.legs.slice(1)})), 'two') +
+    (isTri() ? `<p class="quiet" style="margin:10px 0 0">Sprint and Olympic distances.</p>${swimCautionHTML()}` : `<p class="quiet" style="margin:10px 0 0">Sprint and standard distances.</p>`);
 }
 function duStartHTML(){
   const lv = A.duExp;
@@ -4613,7 +4648,7 @@ function duStartHTML(){
     <div class="card"><h3>Can you run 30 minutes and ride 45 minutes, each without stopping?</h3>
     <p class="sub">On separate days, at an easy pace. This is the starting point published beginner duathlon plans ask for.</p>
     ${choices('duCan', [{v:'yes', label:'Yes'}, {v:'no', label:'Not yet'}], 'two')}
-    ${A.duCan === 'no' ? `<p class="flag"><b>Start with one sport first.</b> Duathlon plans assume you can already do both. A running plan starts with run-walk and gets you to 30 minutes; a cycling plan builds your riding. Come back when both feel comfortable.</p>
+    ${A.duCan === 'no' ? `<p class="flag"><b>We recommend one sport first.</b> Duathlon plans assume you can already do both. A running plan starts with run-walk and gets you to 30 minutes; a cycling plan builds your riding. If you go ahead, we'll still build your duathlon plan, and the runs start shorter.</p>
       <div class="planbtns"><button type="button" data-duswitch="run">Build a running plan</button><button type="button" data-duswitch="bike">Build a cycling plan</button></div>` : ''}</div>
     <div class="card"><h3>Recent training</h3>
     <p class="sub">Averages over the last 4 weeks, running and riding together. 0 is fine.</p>
@@ -4625,7 +4660,6 @@ function duStartHTML(){
 function duStartCheck(){
   if (!A.duExp) return 'Pick your level.';
   if (!A.duCan) return 'Answer whether you can run 30 minutes and ride 45 minutes.';
-  if (A.duCan === 'no' && !A.expert) return 'Duathlon plans start from running 30 minutes and riding 45. Build a running or cycling plan first.';
   if (A.duVolume === '' || isNaN(+A.duVolume) || +A.duVolume < 0) return 'Enter your recent training hours per week (0 is fine).';
   if (!A.expert && +A.duVolume > 25) return 'That looks like more than 25 hours a week. Check the number; it\'s in hours.';
   if (A.duLong !== '' && (isNaN(+A.duLong) || +A.duLong < 0 || +A.duLong > 24)) return 'Enter your longest recent ride in hours, like 1.5.';
@@ -4648,6 +4682,496 @@ function duBenchCheck(){
   if ([t.m, t.s].some(v => v !== '' && (isNaN(+v) || +v > 59)) || (t.h !== '' && isNaN(+t.h))) return 'Times use hours, minutes (0–59) and seconds (0–59).';
   if (A.benchKind !== 'none' && !secs(A.benchTime)) return 'Enter your running time, or choose Skip.';
   return bikeBenchCheck();
+}
+
+// =====================================================================
+// TRIATHLON (swim, bike, run): sprint and Olympic only. Patterned on free, published plans (Lance Watson's
+// 8-week sprint plan, Taren Gesell's sprint plan, Gale Bernhardt's swim plans, 220 Triathlon's Olympic plans)
+// and the public descriptions of paid ones (USA Triathlon, Thrive Triathlon, Bernhardt). Rides, runs, and bricks
+// reuse the duathlon sessions for the same bike and run distance. Swims are set by effort out of 10 and
+// breathing, in the person's pool unit. Every entry check warns and recommends; none refuses a plan.
+// See RULES.md, "What about triathlon?"
+// =====================================================================
+const isTri = () => A.sport === 'multi' && A.multiType === 'tri';
+const TRI_D = {
+  TSprint:{label:'Sprint triathlon', short:'sprint', legs:'750 m swim, 20 km bike, 5 km run', grp:'5K', swim:750, du:'DSprint'},
+  TOly:{label:'Olympic triathlon', short:'Olympic', legs:'1,500 m swim, 40 km bike, 10 km run', grp:'10K', swim:1500, du:'DStd'}
+};
+const msD = () => isTri() ? TRI_D : DU_D;
+const duKey = () => (TRI_D[A.distance] || {}).du || A.distance;   // a triathlon's bike and run match the duathlon of the same distance
+const TRI_PEAK = {TSprint:{new:225, some:330, regular:420}, TOly:{new:360, some:480, regular:600}};   // weekly minutes at peak
+const TRI_FLOOR = {new:150, some:240, regular:330};   // Bernhardt's beginner sprint plan starts at 2.5 hours
+// Entry points, each from one published plan so the three sports line up: sprint from Watson, Olympic from Thrive
+const TRI_ENTRY = {TSprint:{swim:100, ride:20, run:10, weeks:8, weeksNew:8}, TOly:{swim:400, ride:60, run:30, weeks:12, weeksNew:16}};
+const TRI_RUN0 = {TSprint:{new:20, some:30, regular:45}, TOly:{new:30, some:45, regular:55}};   // longest run at the start
+const TRI_SWIM_PEAK = {TSprint:{new:1500, some:1800, regular:2200}, TOly:{new:2000, some:2500, regular:3000}};   // longest swim session, pool units
+const SWIM_PACE = {new:3, some:2.5, regular:2.1};   // minutes per 100, rests included, only to estimate session length
+const POOLS = {'25y':'25 yards', '25m':'25 meters', '50m':'50 meters'};
+const POOL_ADJ = {'25y':'25-yard', '25m':'25-meter', '50m':'50-meter'};
+const USMS_URL = 'https://www.usms.org/alts/altsinstrsearch.php';
+const swimU = () => A.triPool === '25y' ? 'yd' : 'm';
+const swimWord = () => swimU() === 'yd' ? 'yards' : 'meters';
+const fmtN = n => Math.round(n).toLocaleString('en-US');
+const triLen = () => A.triPool === '50m' ? 50 : 25;
+const triFloor = x => Math.max(triLen(), Math.floor(x / triLen()) * triLen());
+// The race's swim, in pool units
+function triRaceSwim(){
+  const m = +A.triSwimRace > 0 ? +A.triSwimRace : (TRI_D[A.distance] || TRI_D.TSprint).swim;
+  return swimU() === 'yd' ? Math.round(m / 0.9144 / 10) * 10 : m;
+}
+function triSwimMin(){ const E = TRI_ENTRY[A.distance] || TRI_ENTRY.TSprint; return E.swim === 400 && swimU() === 'yd' ? 440 : E.swim; }
+function triSwimNow(){ if (A.triSwimCan === 'yes') return triRaceSwim(); const v = +A.triSwimDist; return v > 0 ? v : 0; }
+// full: can swim the race distance. build: at or above the minimum. short: 100 or more but under Olympic's 400. under: under 100.
+function triSwimBand(){
+  const d = triSwimNow();
+  if (A.triSwimCan === 'yes' || d >= triRaceSwim()) return 'full';
+  if (d >= triSwimMin()) return 'build';
+  return d >= 100 ? 'short' : 'under';
+}
+const triUnder = () => isTri() && A.triSwimCan === 'no' && A.triSwimDist !== '' && triSwimBand() === 'under';
+const triOW = () => A.triOpen !== 'pool' && A.triOpenDone === 'no';   // open-water race (or not sure), never swum in open water
+function triWeeksNeed(){ const E = TRI_ENTRY[A.distance]; return E ? (A.duExp === 'new' ? E.weeksNew : E.weeks) : 0; }
+function triWeeksFlag(){
+  if (!isTri() || !TRI_D[A.distance] || (A.timeline === 'race' && (!A.raceDate || !A.startDate))) return '';
+  const need = triWeeksNeed(), N = planWeeks();
+  if (!(N > 0) || N >= need) return '';
+  return `<p class="flag"><b>That's a short timeline.</b> Published ${TRI_D[A.distance].short} triathlon plans${A.distance === 'TOly' && A.duExp === 'new' ? ' for beginners' : ''} run ${need} weeks or more. We'll still build it, but it may feel rushed. A later race gives your swim more time to come along.</p>`;
+}
+function swimCautionHTML(){
+  return `<div class="card" style="margin-top:12px"><h3>Before you pick a triathlon: why we're careful about the swim</h3>
+    <ul style="margin:6px 0 0;padding-left:20px;font-size:15px">
+      <li><b>Swimming is technique-heavy.</b> Small fixes to your stroke matter more than fitness. Lessons, a masters group, or a coach make a big difference.</li>
+      <li><b>Open water carries real risk.</b> Most deaths and cardiac arrests in triathlons happen in the swim, in experienced athletes too. Race day must not be your first open-water swim, and never swim open water alone.</li>
+      <li><b>See a doctor first</b> for a physical with a focus on heart health, especially if you're 50 or older, or have had chest pain, shortness of breath, light-headedness, or fainting.</li></ul>
+    <p class="quiet" style="margin:10px 0 0">Need lessons? <a href="${USMS_URL}" target="_blank" rel="noopener">Find an adult learn-to-swim instructor</a> (U.S. Masters Swimming).</p></div>`;
+}
+// Redrawn as you type the distance, without redrawing the screen, so the next tap isn't lost
+function triSwimFlagHTML(){
+  const oly = A.distance === 'TOly', u = swimU();
+  const toSprint = oly ? `<div class="planbtns"><button type="button" data-triswitch="TSprint">Switch to a sprint triathlon</button></div>` : '';
+  let swimFlag = '';
+  if (A.triPool && A.triSwimCan === 'no' && A.triSwimDist !== '' && !isNaN(+A.triSwimDist)){
+    const band = triSwimBand();
+    if (band === 'build') swimFlag = `<p class="flag"><b>A good starting point.</b> You're short of the race distance, so the plan starts from lighter published standards and builds your swim a little each week, with short repeats and rests at the wall.</p>`;
+    else if (band === 'short') swimFlag = `<p class="flag"><b>We recommend a sprint first, for comfort and safety.</b> Published Olympic plans start from swimming 400 m without stopping. A sprint's 750 m swim is a gentler first goal, and you can step up after. If you go ahead, we'll still build the Olympic plan, and it builds your swim from where you are.</p>${toSprint}`;
+    else swimFlag = `<p class="flag"><b>Please think about a swim coach or adult lessons first.</b> Published triathlon plans start from swimming at least 50 to 100 ${swimWord()} without stopping. Most triathlon deaths happen in the swim, and a coach or a learn-to-swim class is the safest way to build from here. <a href="${USMS_URL}" target="_blank" rel="noopener">Find an adult swim instructor</a> (U.S. Masters Swimming).</p>
+      <h3 style="margin-top:14px">Do you still want a beginner triathlon plan?</h3>
+      ${choices('triSwimOk', [{v:'yes', label:'Yes, build it', sub:'It starts with very short swims'}, {v:'no', label:'Show me other options'}], 'two')}
+      ${A.triSwimOk === 'no' ? `<p class="sub" style="margin-top:10px">A duathlon (run, bike, run) or a single-sport plan lets you train now while you learn to swim. If you'll work with a swim coach, pick "I have a swim coach" below and they'll set your swims.</p>
+        <div class="planbtns"><button type="button" data-triswitch="du">Build a duathlon plan</button><button type="button" data-duswitch="run">Build a running plan</button><button type="button" data-duswitch="bike">Build a cycling plan</button></div>` : ''}`;
+  }
+  return swimFlag;
+}
+function triStartHTML(){
+  const E = TRI_ENTRY[A.distance] || TRI_ENTRY.TSprint, u = swimU(), oly = A.distance === 'TOly';
+  const toSprint = oly ? `<div class="planbtns"><button type="button" data-triswitch="TSprint">Switch to a sprint triathlon</button></div>` : '';
+  return `<div class="card"><h3>Your level</h3>
+    ${choices('duExp', [
+      {v:'new', label:'Beginner', sub:'First triathlon, or new to structured training'},
+      {v:'some', label:'Intermediate', sub:'Done a race or two, and train most weeks'},
+      {v:'regular', label:'Advanced', sub:'A year or more of racing, and training consistently for the last 6–8 weeks'}
+    ])}
+    <p class="quiet" style="margin:10px 0 0"><b>Why we ask:</b> it sets how many hard sessions you get and how high the plan builds. If you're between two, pick the lower one.</p>
+    ${oly && A.duExp === 'new' ? `<p class="flag"><b>We recommend a sprint first.</b> Published plans do take beginners to an Olympic, but with more time (16 weeks or more) and a bigger starting point: swimming 400 m, riding an hour, and running 30 minutes. You can still go ahead.</p>${toSprint}` : ''}</div>
+    <div class="card"><h3>Your swim</h3>
+    <p class="sub">Where will you do most of your swim training?</p>
+    ${choices('triPool', Object.entries(POOLS).map(([v, label]) => ({v, label: label + ' pool'})))}
+    ${A.triPool ? `<label class="field" style="margin-top:12px">Your race's swim, in meters <span class="quiet">(optional)</span> <input type="number" inputmode="numeric" min="100" step="50" data-field="triSwimRace" value="${esc(A.triSwimRace)}" placeholder="${(TRI_D[A.distance] || TRI_D.TSprint).swim}"></label>
+      <p class="quiet" style="margin:6px 0 0">Race swims vary. Leave it blank for the standard ${fmtN((TRI_D[A.distance] || TRI_D.TSprint).swim)} m.</p>
+      <h3 style="margin-top:14px">Can you complete your goal race's swim distance today?</h3>
+      <p class="sub">That's <span id="triracesw">${fmtN(triRaceSwim())} ${u}</span> without stopping, any stroke.</p>
+      ${choices('triSwimCan', [{v:'yes', label:'Yes'}, {v:'no', label:'Not yet'}], 'two')}
+      ${A.triSwimCan === 'no' ? `<label class="field" style="margin-top:12px">Farthest you can comfortably swim without stopping (${swimWord()}) <input type="number" inputmode="numeric" min="0" step="25" data-field="triSwimDist" value="${esc(A.triSwimDist)}" placeholder="e.g. 100"></label>
+        <p class="quiet" style="margin:6px 0 0"><b>Why we ask:</b> it sets where your swims start. A best guess is fine; 0 is fine too.</p><div id="triswimflag">${triSwimFlagHTML()}</div>` : ''}` : ''}</div>
+    <div class="card"><h3>Do you have a swim coach?</h3>
+    ${choices('triCoach', [{v:'no', label:'No'}, {v:'yes', label:'Yes, I have a swim coach', sub:'Swim days become sessions with your coach'}], 'two')}
+    <p class="quiet" style="margin:10px 0 0">With a coach, the plan keeps your swim days and leaves the workouts to them.</p></div>
+    <div class="card"><h3>Is your race swim in open water?</h3>
+    ${choices('triOpen', [{v:'open', label:'Open water', sub:'Lake, river, or sea'}, {v:'pool', label:'A pool'}, {v:'unsure', label:'Not sure yet'}])}
+    ${A.triOpen && A.triOpen !== 'pool' ? `<h3 style="margin-top:14px">Have you swum in open water before?</h3>${choices('triOpenDone', [{v:'yes', label:'Yes'}, {v:'no', label:'Not yet'}], 'two')}
+      ${A.triOpenDone === 'no' ? `<p class="flag"><b>Race day must not be your first open-water swim.</b> The plan adds open-water swims with a buddy near the end. Take an open-water clinic if one is offered near you.</p>` : ''}` : ''}</div>
+    <div class="card"><h3>Can you ride ${E.ride} minutes and run, or run-walk, ${E.run} minutes, each without stopping?</h3>
+    <p class="sub">On separate days, at an easy pace. This is the starting point the published ${oly ? 'Olympic' : 'sprint'} plan we follow asks for.</p>
+    ${choices('triCan', [{v:'yes', label:'Yes'}, {v:'no', label:'Not yet'}], 'two')}
+    ${A.triCan === 'no' ? `<p class="flag"><b>We recommend ${oly ? 'a sprint, or ' : ''}a single-sport plan first.</b> A running plan starts with run-walk; a cycling plan builds your riding. If you go ahead, we'll still build your triathlon plan, and the rides and runs start shorter.</p>
+      <div class="planbtns">${oly ? '<button type="button" data-triswitch="TSprint">Switch to a sprint triathlon</button>' : ''}<button type="button" data-duswitch="run">Build a running plan</button><button type="button" data-duswitch="bike">Build a cycling plan</button></div>` : ''}</div>
+    <div class="card"><h3>Recent training</h3>
+    <p class="sub">Averages over the last 4 weeks, swimming, riding, and running together. 0 is fine.</p>
+    <label class="field">Hours per week <input type="number" inputmode="decimal" min="0" step="0.5" data-field="duVolume" value="${esc(A.duVolume)}" placeholder="e.g. 4"></label>
+    <label class="field">Longest ride (hours) <input type="number" inputmode="decimal" min="0" step="0.25" data-field="duLong" value="${esc(A.duLong)}" placeholder="e.g. 1"></label>
+    <div style="margin-top:10px">${choices('units', [{v:'mi', label:'Miles'}, {v:'km', label:'Kilometers'}], 'two')}</div>
+    <p class="quiet" style="margin:10px 0 0">Units are for running paces. Swims use your pool's unit.</p></div>`;
+}
+function triStartCheck(){
+  if (!A.duExp) return 'Pick your level.';
+  if (!A.triPool) return 'Pick the pool you\'ll train in.';
+  if (A.triSwimRace !== '' && (isNaN(+A.triSwimRace) || +A.triSwimRace < 100 || +A.triSwimRace > 5000)) return 'Enter your race\'s swim in meters, like 750, or leave it blank.';
+  if (!A.triSwimCan) return 'Answer whether you can swim your race distance today.';
+  if (A.triSwimCan === 'no' && (A.triSwimDist === '' || isNaN(+A.triSwimDist) || +A.triSwimDist < 0 || +A.triSwimDist > 10000)) return `Enter the farthest you can comfortably swim without stopping, in ${swimWord()}. 0 is fine.`;
+  if (triUnder() && A.triSwimOk !== 'yes') return 'Confirm you want a beginner triathlon plan, or pick one of the other options.';
+  if (!A.triCoach) return 'Answer whether you have a swim coach.';
+  if (!A.triOpen) return 'Answer whether your race swim is in open water.';
+  if (A.triOpen !== 'pool' && !A.triOpenDone) return 'Answer whether you\'ve swum in open water before.';
+  if (!A.triCan) return 'Answer whether you can ride and run for the starting times.';
+  if (A.duVolume === '' || isNaN(+A.duVolume) || +A.duVolume < 0) return 'Enter your recent training hours per week (0 is fine).';
+  if (!A.expert && +A.duVolume > 25) return 'That looks like more than 25 hours a week. Check the number; it\'s in hours.';
+  if (A.duLong !== '' && (isNaN(+A.duLong) || +A.duLong < 0 || +A.duLong > 24)) return 'Enter your longest recent ride in hours, like 1.5.';
+  return '';
+}
+function triBenchHTML(){
+  return duBenchHTML() + `<h3 style="margin:18px 0 8px">Swimming</h3><div class="card"><p class="sub" style="margin:0">Swims are set by effort out of 10 and how your breathing feels, the way published beginner plans set them. No test needed.</p></div>`;
+}
+// Days: the long ride and the hard run go where you put them. Then two swims, spaced apart (the first the day after the
+// long ride if it's free), the hard ride that becomes a brick, an easy or long run, and a third, easy swim on 7 days.
+function triLayout(){
+  const n = +A.days, L = DAYS.indexOf(A.longDay), Q0 = DAYS.indexOf(A.qualityDay);
+  const dist = (a, b) => { const g = Math.abs(a - b); return Math.min(g, 7 - g); };
+  const r = Array(7).fill('off'); r[L] = 'L';
+  const idxOf = k => r.map((x, i) => x === k ? i : -1).filter(i => i >= 0);
+  const near = (d, list) => list.length ? Math.min(...list.map(i => dist(i, d))) : 3;
+  const pick = role => {
+    let best = -1, bs = -Infinity;
+    for (let d = 0; d < 7; d++){
+      if (r[d] !== 'off') continue;
+      let s;
+      if (role === 'S' || role === 'X') s = near(d, [...idxOf('S'), ...idxOf('X')]) * 10 + (d === (L + 1) % 7 ? 5 : 0);
+      else if (role === 'T') s = near(d, [L, ...idxOf('Q')]) * 10 + (idxOf('Q').length && (d - idxOf('Q')[0] + 7) % 7 < (idxOf('Q')[0] - d + 7) % 7 ? 1 : 0);
+      else s = near(d, [...idxOf('Q'), ...idxOf('T')]) * 10 - (d === (L + 6) % 7 ? 15 : 0) + (d === (L + 1) % 7 ? 1 : 0);   // a run the day after the long ride is the usual weekend pairing
+      if (s > bs){ bs = s; best = d; }
+    }
+    if (best >= 0) r[best] = role;
+  };
+  // 5 days: two swims, two rides (one becomes a brick), one run. 6: plus an easy or long run. 7: plus an easy swim.
+  const want = {2:['S'], 3:['Q', 'S'], 4:['Q', 'S', 'S'], 5:['Q', 'T', 'S', 'S'], 6:['Q', 'T', 'E', 'S', 'S'], 7:['Q', 'T', 'E', 'S', 'S', 'X']}[n] || [];
+  want.forEach(role => {
+    if (role === 'Q' && Q0 !== L && r[Q0] === 'off'){ r[Q0] = 'Q'; return; }
+    pick(role);
+  });
+  // Masters (Friel's 5+2): the hard ride becomes an easy ride, or an easy brick from the build phase on
+  return isMasters() ? r.map(x => x === 'T' ? 'M' : x) : r;
+}
+const SWIM_DRILLS = [
+  ['catch-up', 'one hand waits out front until the other arrives'],
+  ['one-arm', 'swim with one arm, the other at your side; switch each length'],
+  ['6-kick switch', 'on your side for 6 kicks, then one stroke to the other side']
+];
+// One swim session. T is the target distance, c how far you can swim without stopping that week (both in pool units).
+function triSwim(type, T, c, phase, f, w, opts = {}){
+  const u = swimU(), lvl = duLvl(), U = x => `${fmtN(x)} ${u}`, len = triLen();
+  // Repeats: the longest of 25, 50, 100, 200, or 400 that's at most half what you can swim without stopping, and leaves room for 3 or more
+  const wu0 = T < 800 ? 100 : T < 1500 ? 200 : 300;
+  const rl = [400, 200, 100, 50, 25].find(x => x >= len && x <= Math.max(len, c / 2) && x * 3 <= T - wu0 - 100) || len;
+  const dl = Math.max(len, rl >= 50 ? 50 : 25);
+  const wu = T < 600 ? Math.max(len * 2, rl < 50 ? 50 : 100) : wu0, cd = T >= 1500 ? 200 : Math.max(len * 2, rl < 50 ? 50 : 100);
+  const rest = rl <= 50 ? (lvl === 'new' || c < 100 ? 30 : 20) : rl <= 100 ? 20 : 30;
+  const parts = [[`Warm up: ${U(wu)} easy, any stroke, about 3 out of 10`, wu]];
+  let title;
+  const reps = (n, eff) => parts.push([`Main set: ${n} × ${U(rl)} ${eff}. Rest ${rest} s between`, n * rl]);
+  if (type === 'tech'){
+    const [dn, how] = SWIM_DRILLS[w % SWIM_DRILLS.length], big = T >= 800, nd = big ? Math.round(4 + 2 * f) : 4, kick = big ? Math.round(2 + f) : 2;
+    parts.push([`Drills: ${nd} × ${U(dl)} ${dn} (${how}). Rest ${rest} s between`, nd * dl]);
+    if (opts.sight) parts.push([`Sighting: 4 × ${U(dl)}, lifting your eyes to the front every 6–8 strokes, as if spotting a buoy`, 4 * dl]);
+    else parts.push([`Kick: ${kick} × ${U(dl)} with a kickboard, easy and steady`, kick * dl]);
+    const used = parts.reduce((t, p) => t + p[1], 0) + cd, sl = Math.min(rl, 100);   // speed work: 50s and 100s (Bernhardt)
+    parts.push([`Main set: ${Math.max(2, Math.floor((T - used) / sl))} × ${U(sl)} ${phase === 'base' && lvl === 'new' ? 'steady, about 5 out of 10' : 'strong, about 6–7 out of 10: breathing hard but in control'}. Rest ${sl <= 50 ? rest : 20} s between`, Math.max(2, Math.floor((T - used) / sl)) * sl]);
+    title = 'Swim: technique and speed';
+  } else if (type === 'easy'){
+    const [dn, how] = SWIM_DRILLS[(w + 1) % SWIM_DRILLS.length], nd = 4;
+    parts.push([`Drills: ${nd} × ${U(dl)} ${dn} (${how}). Rest ${rest} s between`, nd * dl]);
+    reps(Math.max(2, Math.floor((T - wu - cd - nd * dl) / rl)), 'easy, about 3–4 out of 10, thinking about long, smooth strokes');
+    title = 'Swim: easy and form';
+  } else {
+    // The straight swim fits inside the session, so it grows with it; the finish swim is the whole race distance
+    const room = (opts.finish ? Math.max(T, opts.straight + wu + cd) : T) - wu - cd;
+    const st = opts.straight && Math.min(opts.straight, room) >= 200 ? triFloor(Math.min(opts.straight, room)) : 0;
+    T = Math.max(T, st + wu + cd);
+    if (st) parts.push([`${opts.finish && st >= opts.straight ? 'Your race distance: ' : 'Straight swim: '}${U(st)} without stopping, at a steady effort, about 4–5 out of 10. Any stroke; slow down rather than stop`, st]);
+    const left = T - wu - cd - st, n = Math.floor(left / rl);
+    if (!st || n >= 2) reps(Math.max(st ? 2 : 3, n), 'steady, about 4–5 out of 10: you could say a few words between repeats');
+ title = opts.finish && st >= opts.straight ? 'Finish: swim your race distance' : st ? 'Swim: endurance with a straight swim' : 'Swim: endurance';
+  }
+  parts.push([`Cool down: ${U(cd)} easy`, cd]);
+  const dist = parts.reduce((t, p) => t + p[1], 0);
+  const note = c < 100 ? 'Stand up or hold the wall between repeats for as long as you need. Use a lane where you can touch the bottom if your pool has one.' : '';
+  return {title, parts: parts.map(([t]) => ({t, s:null, sec:0})), dist, mins: rnd5(dist / 100 * SWIM_PACE[lvl]), note};
+}
+function triCoachSwim(w){
+  const m = duLvl() === 'new' ? 45 : 60;
+  return {title:'Swim with your coach', parts:[{t:`About ${m} min, as your coach sets it`, s:null, sec:0}], mins:m, dist:0,
+    note: w === 0 ? `Tell your coach your race (${TRI_D[A.distance].legs}), whether it's in open water, and how many swims a week this plan gives you.` : 'Your coach sets the workout. If they give you a different number of swims, follow them.'};
+}
+function triOpenWater(k){
+  const m = [20, 30, 40][Math.min(2, k)];
+  return {title:'Open-water swim with a buddy', parts:[
+    {t:`About ${m} min, mostly easy, in a supervised open-water area if you can`, s:null, sec:0},
+    {t:'Never swim open water alone, and a lifeguard isn\'t your buddy: bring a friend in the water or in a kayak next to you', s:null, sec:0},
+    {t:'Wear a bright cap and a tow buoy, and stay clear of boats', s:null, sec:0},
+    {t:'Walk in slowly; never jump or dive. Cold water takes your breath for the first 1–3 minutes. If you\'re in trouble, roll onto your back, float, and steady your breathing before you swim', s:null, sec:0},
+    {t:'Practice sighting every 6–8 strokes, and swim parallel to the shore. Wear your wetsuit if you\'ll race in one', s:null, sec:0}],
+    mins:m, dist:0, note:'Open water is harder than the pool, so expect to cover less than your pool distance. Get out right away if you hear thunder.'};
+}
+function triRunEasy(min, strides, can){
+  const walk = !can ? ' Walk breaks are fine: for example, run 4 min and walk 1 min.' : '';
+  return {title: strides ? 'Easy run with strides' : 'Easy run', parts:[rPart(min, 'E', 'Run'), ...(strides ? [{t:'Then 4 × 20 s quick, relaxed strides, walking back between', s:{repeat:4, steps:[{kind:'active', dur:{s:20}, zone:null, name:'Stride'}, {kind:'recovery', dur:{s:20}, zone:null, name:'Walk back'}]}, sec:160}] : [])],
+    note: (strides ? 'Strides are short, smooth pickups, not sprints. They keep your legs quick without making the run hard.' : '') + walk};
+}
+function triEasyBrick(f){
+  const run = Math.round(10 + 5 * f);
+  return {title:'Easy brick: ride, then run', parts:[qSteady(40, 'END', 'Ride'), {t:`Straight off the bike: run ${run} min easy`, s:null, sec:run * 60}],
+    note:`An easy brick, so your week keeps two hard days. ${trans()}`};
+}
+function triFinish(){
+  const R = DU_RACE[duKey()], sp = A.distance === 'TSprint', b = sp ? 40 : 75, r = sp ? 20 : 40;
+  return {title:'Finish: ride and run at race effort', parts:[qWU(10),
+    {t:`Ride ${b} min, the middle ${Math.round(b / 2)} at race effort: ${bt(R.bike)}`, s:null, sec:b * 60},
+    {t:`Straight off the bike: run ${r} min ${at(R.run)}. Easy for the first minute while your legs come around`, s:null, sec:r * 60}],
+    note:'Note how each leg felt. With your race-distance swim earlier this week, it\'s the best guide to your race pacing.'};
+}
+function triRace(){
+  const R = DU_RACE[duKey()], d = TRI_D[A.distance], sp = A.distance === 'TSprint';
+  return {title:`Race day: ${d.label.toLowerCase()}`, parts:[
+    {t:'Warm up: a few minutes of easy jogging and arm swings. If warm-up swimming is allowed, swim a few easy minutes to settle your breathing', s:null, sec:600},
+    {t:'Swim: start at the back or side of your wave if you\'re nervous, and settle into an easy rhythm before you build. Sight every 6–8 strokes. If you need help, roll onto your back, float, and raise one arm straight up and wave. You can hold a kayak to rest without being disqualified, as long as you don\'t move forward', s:null, sec:sp ? 1200 : 2400},
+    {t:'Transition 1: wetsuit off if you wore one, then helmet on and buckled before you touch the bike', s:null, sec:120},
+    {t:`Bike ${bt(R.bike).replace(/^/, 'at ')}. Ease off a little in the last few minutes and spin a light gear to get ready to run`, s:null, sec:sp ? 2400 : 4500},
+    {t:'Transition 2: rack the bike before you unbuckle your helmet', s:null, sec:60},
+    {t:`Run ${at(R.run)}. The first few minutes off the bike feel awkward. Settle in, then hold your effort to the line`, s:null, sec:sp ? 1800 : 3300}],
+    note:''};
+}
+const TRI_PHASE = {base:'Building the engine. Two swims, easy riding and running, and one hard run and one hard ride a week.', build:'Bricks start now: once a week, a ride goes straight into a run. Swims get longer.', peak:'Race-specific work: bricks at race effort, and a straight swim toward your race distance.'};
+const TRI_HINT = Object.assign({}, DU_HINT, {
+  S:'A swim. Effort is out of 10, and your breathing is the guide: easy means relaxed, steady means you could say a few words between repeats.',
+  C:'Your coach sets this swim.',
+  OW:'Open water, with a buddy. It gets you ready for race day, which must not be your first open-water swim.',
+  M:'An easy session, so your week keeps two hard days.',
+  TT:'A practice of the bike and run to finish the block. Use it to learn your pacing.'
+});
+function buildTriPlan(){
+  const notes = {}, N = planWeeks(), D = A.distance, lvl = duLvl(), d = TRI_D[D], E = TRI_ENTRY[D], dk = d.du;
+  Z = paceZones(); BFTP = bikeFTP(); BLT = bikeLTHR();
+  const recent = Math.round((+A.duVolume || 0) * 60);
+  const start = A.expert ? Math.max(recent, 60) : Math.max(recent, TRI_FLOOR[lvl]);
+  if (start > recent + 10) notes.floor = start;
+  const peakT = TRI_PEAK[D][lvl], target = start >= peakT ? start * 1.05 : peakT;
+  const phases = phaseList(N, Math.max(0, Math.min(1, (target - start) / target)), d.grp);
+  const rampWeeks = phases.filter(p => p === 'base' || p === 'build').length;
+  const ramp = rampVolumes(start, target, rampWeeks, notes);
+  const peakVol = rampWeeks ? ramp.peak : Math.max(start, Math.min(target, start * 1.1));
+  const taperMult = {3:[0.8, 0.65, 0.45], 2:[0.75, 0.5], 1:[0.6]}[phases.filter(p => p === 'taper').length];
+  const layout = triLayout();
+  const startDate = parseDate(A.startDate);
+  const raceDate = A.timeline === 'race' ? parseDate(A.raceDate) : null;
+  const can = A.triCan !== 'no', coach = A.triCoach === 'yes';
+  const lrPeak = DU_LR[dk][lvl], lrCap = A.expert ? Infinity : lrPeak, cap = DU_RUNCAP[dk];
+  const startLR = rnd5(Math.max(30, can ? E.ride : 20, start * 0.25, Math.round((+A.duLong || 0) * 60)));
+  const run0 = can ? TRI_RUN0[D][lvl] : 10;
+  // Swims: the session grows from where you are toward the plan's peak, no more than about 10% (or 100) a week
+  const R = triRaceSwim(), D0 = triSwimNow(), band = triSwimBand();
+  const SP = TRI_SWIM_PEAK[D][lvl];
+  const minSw = band === 'under' ? 200 : 300, stepSw = band === 'under' ? 50 : 100;   // under 100: very short swims, smaller steps
+  const S0 = Math.min(band === 'full' ? {new:1000, some:1300, regular:1600}[lvl] : 1000, Math.max(minSw, 2 * D0 + 200), SP);
+  const contAt = w => band === 'full' ? R : Math.min(R, Math.max(D0, 25) * Math.pow(1.33, w));   // Bernhardt: 50 to 1,500 in 12 weeks
+  const swimDays = [...layout.map((x, i) => x === 'S' ? i : -1), ...layout.map((x, i) => x === 'X' ? i : -1)].filter(i => i >= 0);
+  const owWeeks = triOW() ? phases.map((p, w) => p === 'peak' || (p === 'build' && w >= phases.lastIndexOf('build') - 1) ? w : -1).filter(w => w >= 0 && !(raceDate && w === N - 1)).slice(-3) : [];
+  const lastPeak = phases.lastIndexOf('peak');
+  const pCount = {}, pSeen = {}; phases.forEach(p => pCount[p] = (pCount[p] || 0) + 1);
+  const strengthN = +A.strength || 0;
+  let ti = 0, bestLR = 0, bestSw = 0, owK = 0; const lrHist = [];
+  if (band !== 'full') notes.swimBuild = {from: D0, band};
+  const weeks = phases.map((phase, w) => {
+    const k = pSeen[phase] = (pSeen[phase] || 0) + 1;
+    const f = pCount[phase] > 1 ? (k - 1) / (pCount[phase] - 1) : 1;
+    const cut = !!(ramp.cut && ramp.cut[w]);
+    const vol = phase === 'taper' ? peakVol * taperMult[ti++] : phase === 'peak' ? peakVol : ramp.levels[w];
+    const isLast = w === N - 1;
+    // This week's swims
+    const c = contAt(w);
+    let sw;
+    if (phase === 'taper') sw = Math.max(minSw, bestSw * taperMult[ti - 1]);
+    else {
+      const f2 = phase === 'peak' ? 1 : (rampWeeks ? (w + 1) / (rampWeeks + 1) : 1);
+      sw = S0 + (SP - S0) * f2;
+      if (!A.expert){ const top = Math.max(S0, bestSw); sw = Math.min(sw, top + Math.max(stepSw, top * 0.1)); }
+      if (cut) sw *= 0.8;
+      bestSw = Math.max(bestSw, cut ? 0 : sw);
+    }
+    sw = Math.max(minSw, Math.round(sw / 50) * 50);
+    const finishWeek = !raceDate && isLast, straight = finishWeek ? Math.min(c, R) : (phase === 'peak' || (phase === 'build' && f >= 0.5)) && !cut && c >= 200 ? Math.min(c, R) : 0;
+    const swims = {};
+    swimDays.forEach((di, j) => swims[di] = (() => {
+      if (coach) return triCoachSwim(w);
+      const type = layout[di] === 'X' ? 'easy' : swimDays.length === 1 || j === 1 ? 'end' : 'tech';
+      if (type === 'tech' && owWeeks.includes(w)) return Object.assign(triOpenWater(owK++), {ow: true});
+      const T = type === 'end' ? sw : type === 'tech' ? Math.min(1200, Math.max(minSw, Math.round(sw * 0.7 / 50) * 50)) : Math.min(800, Math.max(minSw, Math.round(sw * 0.5 / 50) * 50));
+      return triSwim(type, T, c, phase, cut ? f * 0.5 : f, w, {straight: type === 'end' ? straight : 0, finish: type === 'end' && finishWeek && c >= R, sight: A.triOpen !== 'pool' && phase !== 'base'});
+    })());
+    const swimMins = Object.values(swims).reduce((t, s) => t + s.mins, 0);
+    // Rides and runs, as in duathlon, in the time left after swimming
+    const brickWeek = phase !== 'base';
+    const hardRun = can && !(lvl === 'new' && phase === 'base');
+    const grow = run0 + 5 * w;
+    const qMin = Math.min(cap.easy, Math.max(can ? 20 : 10, grow - 5));
+    const sQ = hardRun ? duRunQ(phase, cut ? f * 0.5 : f, w + 1) : triRunEasy(rnd5(qMin), can, can);
+    const sT = layout.includes('T') ? (brickWeek ? duBrick(phase, cut ? f * 0.5 : f) : duBikeT(phase, f)) : layout.includes('M') ? (brickWeek ? triEasyBrick(f) : bikeEasy(45, w + 1, 'E')) : null;
+    const hardMins = sessMins(sQ) + (sT ? sessMins(sT) : 0);
+    let lr;
+    if (phase === 'taper') lr = Math.max(45, bestLR * taperMult[ti - 1]);
+    else {
+      const f2 = phase === 'peak' ? 1 : (rampWeeks ? (w + 1) / (rampWeeks + 1) : 1);
+      lr = Math.max((vol - swimMins) * 0.3, startLR + (lrPeak - startLR) * f2);
+      if (cut) lr *= 0.8;
+      lr = Math.min(lr, Math.max(startLR, (vol - swimMins) * (A.expert ? 1 : 0.5)));
+      if (!A.expert){ const rm = Math.max(startLR, ...lrHist.slice(-4)); const step = Math.max(15, rm * 0.1); if (lr > rm + step){ lr = rm + step; notes.lrStep = true; } }
+      if (lr > lrCap){ lr = lrCap; notes.capped = true; }
+      lr = Math.max(lr, 30); bestLR = Math.max(bestLR, lr); lrHist.push(lr);
+    }
+    lr = rnd5(lr);
+    const eIdx = layout.indexOf('E');
+    let eMin = 0;
+    if (eIdx >= 0){
+      const c2 = A.expert ? Infinity : Math.min(phase === 'taper' ? cap.easy : cap.long, grow);
+      eMin = rnd5(Math.min(c2, Math.max(can ? 20 : 10, vol - swimMins - lr - hardMins)));
+    }
+    const days = [];
+    for (let j = 0; j < 7; j++){
+      const date = addDays(startDate, w * 7 + j), wd = (date.getDay() + 6) % 7;
+      let role = layout[wd], s = null, kind = role, sport = '';
+      if (role === 'L'){ s = finishWeek ? triFinish() : bikeLong(lr, phase); sport = finishWeek ? 'Brick' : 'Ride'; if (finishWeek) kind = 'TT'; }
+      else if (role === 'Q'){ s = sQ; sport = 'Run'; if (!hardRun){ role = kind = 'E'; } }
+      else if (role === 'T'){ s = sT; sport = brickWeek ? 'Brick' : 'Ride'; kind = brickWeek ? 'B' : 'T'; }
+      else if (role === 'M'){ s = sT; sport = brickWeek ? 'Brick' : 'Ride'; role = 'E'; kind = 'M'; }
+      else if (role === 'E'){ s = triRunEasy(eMin, false, can); if (eMin >= 40 && phase !== 'taper'){ s.title = 'Long run'; s.note = 'Your longest run of the week, at an easy pace. It sits away from your hard run and brick.' + (can ? '' : ' Walk breaks are fine.'); } sport = 'Run'; }
+      else if (role === 'S' || role === 'X'){ s = swims[wd]; sport = 'Swim'; role = 'S'; kind = s.ow ? 'OW' : coach ? 'C' : 'S'; }
+      if (raceDate && isLast){
+        const toRace = Math.round((raceDate - date) / 864e5);
+        if (toRace === 0){ role = kind = 'RACE'; s = triRace(); sport = 'Brick'; }
+        else if (toRace < 0 || toRace === 2){ role = kind = 'off'; s = null; sport = ''; }
+        else if (toRace === 1){ role = 'E'; kind = 'OP'; s = duOpeners(); sport = 'Ride'; }
+        else if (role === 'L'){ role = kind = 'E'; s = bikeEasy(45, 1, 'E'); sport = 'Ride'; }
+      }
+      const day = {date, role, kind, sport: s ? sport : '', title: s ? s.title : 'Rest', miles: 0, lift: null};
+      if (s){
+        day.mins = s.mins !== undefined ? s.mins : sessMins(s); day.load = day.mins / 10;
+        day.steps = s.parts.map(p => p.t).filter(Boolean).concat(s.note ? [s.note] : []);
+        day.struct = sport === 'Brick' || sport === 'Swim' ? null : s.parts.map(p => p.s);
+        day.sub = sport === 'Swim' && s.dist ? `${fmtN(s.dist)} ${swimU()} · about ${fmtMin(day.mins)}` : sport === 'Swim' ? `about ${fmtMin(day.mins)}` : fmtMin(rnd5(day.mins));
+        if (sport === 'Swim' && s.dist) day.swimDist = s.dist;
+        day.hint = TRI_HINT[kind] || TRI_HINT[role] || '';
+      } else { day.hint = TRI_HINT.off; day.steps = []; }
+      days.push(day);
+    }
+    let sCount = phase === 'peak' ? Math.min(1, strengthN) : phase === 'taper' ? (isLast ? 0 : Math.min(1, strengthN)) : strengthN;
+    const dayBeforeLong = days.findIndex((x, i) => days[i + 1] && days[i + 1].role === 'L');
+    const order = [...days.keys()].sort((a, b) => { const r = x => ({Q:0, T:1, E:2, S:3, off:4}[x] ?? 9); return r(days[a].role) - r(days[b].role); });
+    const used = [];
+    for (const i of order){
+      if (sCount <= 0) break;
+      const x = days[i];
+      if (['L', 'RACE'].includes(x.role) || x.kind === 'OP' || x.kind === 'OW' || i === dayBeforeLong || used.some(u => Math.abs(u - i) < 2)) continue;
+      x.lift = used.length === 0 ? (phase === 'peak' || phase === 'taper' ? 'Strength: maintenance' : 'Strength: heavy day') : used.length === 1 ? 'Strength: moderate day' : 'Strength: power day';
+      x.liftSteps = liftSteps(x.lift, phase, f, cut);
+      used.push(i); sCount--;
+    }
+    const total = days.reduce((t, x) => t + (x.role === 'RACE' ? 0 : x.mins || 0), 0);
+    const runM = days.reduce((t, x) => t + (x.sport === 'Run' && x.role !== 'RACE' ? x.mins : 0), 0);
+    const swimD = days.reduce((t, x) => t + (x.swimDist || 0), 0), nSw = days.filter(x => x.sport === 'Swim').length;
+    return {phase, days, total, cut, sumText: `${fmtMin(rnd5(total))} of training: ${swimD ? `${fmtN(swimD)} ${swimU()} swimming` : nSw ? `${nSw} swim${nSw === 1 ? '' : 's'}` : 'no swims'}, about ${fmtMin(rnd5(runM))} running`};
+  });
+  notes.lrMax = Math.max(...weeks.flatMap(W => W.days.filter(x => x.role === 'L' && x.sport === 'Ride').map(x => x.mins || 0)), 0);
+  notes.owWeeks = owWeeks.map(w => w + 1);
+  return {weeks, notes, N, du: true, tri: true, pace: 0, start, target, peakVol};
+}
+function triNotes(){
+  const N = P.notes, out = [], D = A.distance, d = TRI_D[D], lv = duLvl(), E = TRI_ENTRY[D], u = swimU();
+  out.push(`A ${DU_LVL[lv].toLowerCase()} ${d.short} triathlon plan (${d.legs}), patterned on free, published plans: two swims a week, rides and runs around them, at least one rest day, and bricks from the build phase on.`);
+  out.push('Swimming is technique-heavy. Lessons, a masters group, or a coach make a big difference, and they matter more than extra laps.');
+  out.push(+A.age >= 50 ? 'Before you start, get a physical with a focus on heart health. Risk in the swim rises with age, so this matters most at 50 and up.' : 'Before you start, get a physical with a focus on heart health, and talk to a doctor about any chest pain, shortness of breath, light-headedness, or fainting.');
+  if (A.triCoach === 'yes') out.push('Swim days are sessions with your coach, with no set workout. Tell them your race, and follow their swims if they differ from this plan.');
+  else out.push(`Swims are in ${swimWord()}, for a ${POOL_ADJ[A.triPool] || '25-meter'} pool, with effort out of 10. No paddles: they're the clearest shoulder-injury risk in amateur triathletes, and swim distance grows slowly for the same reason.`);
+  if (N.swimBuild && A.triCoach !== 'yes'){
+    const b = N.swimBuild.band;
+    out.push(b === 'under' ? `You told us you can swim under 100 ${u} without stopping, so swims start with very short repeats and long rests, and build from there. A swim coach or adult lessons are still the safest way to start.`
+      : b === 'short' ? `Published Olympic plans start from swimming 400 m without stopping, and you're at ${fmtN(N.swimBuild.from)} ${u}. We recommend a sprint first, for comfort and safety. This plan builds your swim from where you are.`
+      : `You can swim ${fmtN(N.swimBuild.from)} ${u} without stopping now, so swims start with shorter repeats and build toward a straight swim of your race distance.`);
+  }
+  if (triOW()) out.push(`Race day must not be your first open-water swim. ${N.owWeeks && N.owWeeks.length ? `Week${N.owWeeks.length > 1 ? 's' : ''} ${N.owWeeks.join(', ').replace(/, (\d+)$/, ' and $1')} ${N.owWeeks.length > 1 ? 'have' : 'has'} an open-water swim with a buddy.` : 'This timeline is too short for practice swims in the plan, so get at least one open-water swim with a buddy before race day.'} Take an open-water clinic if one is offered.`);
+  if (A.duExp === 'new' && D === 'TOly') out.push('Beginners picking an Olympic: we recommend a sprint first. Published plans that take beginners to an Olympic give it 16 weeks or more.');
+  if (A.triCan === 'no') out.push(`You can't yet ride ${E.ride} minutes and run ${E.run} minutes without stopping, the starting point of the published plan we follow. Rides and runs start shorter, and walk breaks are fine. ${D === 'TOly' ? 'A sprint, or ' : 'A '}single-sport plan first would make this easier.`);
+  if (P.N < triWeeksNeed()) out.push(`Published ${d.short} plans${D === 'TOly' && A.duExp === 'new' ? ' for beginners' : ''} run ${triWeeksNeed()} weeks or more, so this timeline is short. Back off if you feel run down.`);
+  out.push('Bricks are a ride straight into a run. Expect heavy legs for the first few minutes; that\'s the point. Practice your transitions in them.');
+  out.push('Hard rides: do them indoors unless you have a route with no car traffic and few interruptions. Long rides are fine outside; just ride safely.');
+  if (!Z) out.push('No running benchmark, so runs show effort and plain descriptions. Add a recent race or time trial in Edit answers to get paces.');
+  if (hasPower() && !BFTP) out.push('No FTP yet, so ride targets show % FTP and effort. Do a 20-minute test early on, or enter a result in Edit answers, to get watts.');
+  out.push('Watch files cover single-sport ride and run days. Swims, bricks, and race day are text only.');
+  if (N.floor) out.push(`Week 1 starts at about ${fmtMin(rnd5(N.floor))}, a bit above your recent training, because this plan needs a minimum base.`);
+  if (N.outkick) out.push(`Your timeline can't safely reach this plan's usual peak of about ${fmtMin(rnd5(N.outkick.target))} a week. It tops out near ${fmtMin(rnd5(N.outkick.peak))}.`);
+  else if (N.compressed) out.push('Short timeline: volume steps up every 2 weeks with no cutback weeks. Back off if you feel run down.');
+  return out;
+}
+function triRaceGuideHTML(){
+  const D = A.distance, d = TRI_D[D]; if (!d) return '';
+  const R = DU_RACE[d.du];
+  return `<details class="card notes" id="raceguide" open style="margin-top:16px"><summary>Race week guide</summary>
+    <h3 style="margin:12px 0 6px;font-size:16px">This week</h3>
+    <ul><li>Trust the taper. Feeling restless or a little flat is normal; the fitness is already there.</li>
+      <li><b>Nothing new on race day:</b> same goggles, wetsuit, bike setup, shoes, food, and drink you trained with.</li>
+      <li>Walk through transition the day before or that morning: swim in, bike out, bike in, run out.</li>
+      ${A.triOpen !== 'pool' ? '<li><b>Race day must not be your first open-water swim.</b> If you haven\'t swum in open water yet, do it this week with a buddy, or at the race\'s practice swim.</li>' : ''}</ul>
+    <h3 style="margin:16px 0 6px;font-size:16px">The swim</h3>
+    <ul><li>Start at the back or side of your wave if you're nervous. Settle your breathing before you build.</li>
+      <li>Cold water takes your breath for the first 1–3 minutes. Walk in if you can, and expect it.</li>
+      <li>If you're in trouble: roll onto your back, float, and raise one arm straight up and wave. You can hold a kayak to rest without being disqualified, as long as you don't move forward.</li>
+      <li><b>Wetsuits:</b> USA Triathlon allows them at 78°F (25.6°C) or below. From there up to 84°F you can wear one but can't win age-group awards; above 84°F they're not allowed. World Triathlon age-group rules ban them at 22°C and above for swims up to 1,500 m. Practice in yours before race day.</li></ul>
+    <h3 style="margin:16px 0 6px;font-size:16px">Gear</h3>
+    <ul><li>Bike checked: tires pumped, chain lubed, brakes and shifting working. Helmet is required.</li>
+      <li>Elastic laces make shoe changes fast. Race number on a belt you can spin from back (bike) to front (run).</li></ul>
+    <h3 style="margin:16px 0 6px;font-size:16px">Fueling</h3>
+    <ul><li>A normal, carb-based meal 2–3 hours before.</li>
+      <li>${D === 'TSprint' ? 'A bottle on the bike is plenty.' : 'A bottle on the bike with some carbs, and take a few sips early in the ride rather than late.'}</li></ul>
+    <h3 style="margin:16px 0 6px;font-size:16px">Pacing</h3>
+    <ul><li><b>Swim:</b> steady, not hard. A calm swim sets up the rest of your race.</li>
+      <li><b>Bike:</b> ${bt(R.bike)}. Spin a lighter gear in the last few minutes to get ready to run.</li>
+      <li><b>Run:</b> ${at(R.run).replace(/^at /, '')}. The first few minutes feel awkward. Settle in, then hold your effort to the line.</li></ul>
+    <p class="flag" style="margin-top:12px"><b>You can do hard things.</b> You showed up week after week to get here, and race day is the fun part. Whatever happens out there, we're proud of you.</p></details>`;
+}
+const TRI_GLOSSARY_OWN = [
+  ['Triathlon', 'A swim, then a bike, then a run, with the clock running through the changes between them.'],
+  ['Brick', 'A ride straight into a run, with as little break as possible. It trains your legs to run well off the bike.'],
+  ['Transition (T1, T2)', 'The changes between sports: T1 is swim to bike, T2 is bike to run. They count toward your time, so practice them.'],
+  ['Effort out of 10 (swimming)', 'How hard a swim feels: 3 is easy and relaxed, 5 is steady, and 6–7 is strong, with breathing hard but in control.'],
+  ['Repeats and rest', 'A main set like 6 × 50 means six swims of 50, each followed by the rest shown, usually at the wall.'],
+  ['Straight swim', 'One swim without stopping. Slow down rather than stop.'],
+  ['Drills', 'Swims that exaggerate one part of the stroke: catch-up (one hand waits out front for the other), one-arm, and 6-kick switch (on your side for 6 kicks, then one stroke to the other side).'],
+  ['Sighting', 'Lifting your eyes to the front every few strokes to spot a buoy, so you swim straight in open water.'],
+  ['Open water', 'A lake, river, or sea. Harder than a pool: no wall, no lane line, and often cold. Never swim it alone.']
+];
+function triGlossary(){ const seen = new Set(); return [...TRI_GLOSSARY_OWN, ...GLOSSARY.filter(g => !/Run-walk|Float/.test(g[0])), ...BIKE_GLOSSARY].filter(([t]) => !seen.has(t) && seen.add(t)); }
+// Under 100 without stopping: the second of two confirmations, on its own page before the plan is built
+function triNeedsAck(){ return triUnder() && !A.ackTough; }
+function showTriAck(){
+  ackMode = true;
+  const u = swimWord(), oly = A.distance === 'TOly';
+  $('step').textContent = 'Before we build';
+  $('screen').innerHTML = `<h1>Before you start swimming</h1>
+    <p class="lead">You told us you can swim under 100 ${u} without stopping. You can still train for this. Here's what we'd want a friend to know first.</p>
+    <div class="card"><ul style="margin:0;padding-left:20px">
+      <li style="margin:6px 0;font-size:15px">Most deaths and cardiac arrests in triathlons happen in the swim.</li>
+      <li style="margin:6px 0;font-size:15px">A swim coach or adult lessons are the safest way to start, and the fastest way to improve.</li>
+      <li style="margin:6px 0;font-size:15px">Your plan starts with very short swims and long rests at the wall, and builds from there. If a swim feels like too much, stop and rest.</li>
+      <li style="margin:6px 0;font-size:15px">Never swim open water alone, and race day must not be your first open-water swim.</li></ul></div>
+    <div class="card"><h3>Other ways to start</h3>
+      <p class="sub"><a href="${USMS_URL}" target="_blank" rel="noopener">Find an adult learn-to-swim instructor</a> (U.S. Masters Swimming).</p>
+      <div class="choices">
+        ${A.triCoach !== 'yes' ? '<button type="button" class="choice" data-ack="coach"><b>I\'ll swim with a coach</b><span>Swim days become sessions with your coach</span></button>' : ''}
+        ${oly ? '<button type="button" class="choice" data-ack="sprint"><b>Switch to a sprint triathlon</b><span>A 750 m swim instead of 1,500 m</span></button>' : ''}
+        <button type="button" class="choice" data-ack="du"><b>Build a duathlon plan instead</b><span>Run, bike, run while you learn to swim</span></button></div></div>
+    <div class="card"><label style="display:flex;gap:10px;align-items:flex-start;font-size:15px;cursor:pointer">
+      <input type="checkbox" id="ackbox" style="width:22px;height:22px;margin-top:1px;flex:none">
+      <span>I understand. I want a beginner triathlon plan, and I'll think about a swim coach or lessons.</span></label></div>`;
+  $('err').textContent = '';
+  $('back').hidden = false;
+  $('next').textContent = 'Build my plan'; $('next').disabled = true;
+  window.scrollTo(0, 0);
 }
 
 // =====================================================================
@@ -4913,7 +5437,8 @@ function pushBack(){
     const weeksLeft = Math.floor((parseDate(A.raceDate) - parseDate(newStart)) / (7 * 864e5)) + 1;
     if (weeksLeft < 2){ alertMsg('There isn\'t enough time before your race to rebuild. Keep it easy, keep your long sessions short, and race for fun.'); return; }
     const vol = last.total * (big ? (MS.amount === 'more' ? 0.7 : 0.8) : 0.95);
-    if (isBike()) A.bikeVolume = String(Math.round(vol / 30) / 2);
+    if (isDu()) A.duVolume = String(Math.round(vol / 30) / 2);
+    else if (isBike()) A.bikeVolume = String(Math.round(vol / 30) / 2);
     else if (isRow()) A.rowVolume = String(Math.round(vol)); else A.volume = String(Math.round((A.units === 'km' ? vol * KM : vol) * 2) / 2);
     A.startDate = newStart;
   }
@@ -5074,9 +5599,9 @@ function exportXLSX(){
         return;
       }
       const dist = x ? (x.sport === 'Swim' ? x.swimDist : x.miles ? Math.round((unit === 'km' ? x.miles * KM : x.miles) * 10) / 10 : '')
-                     : d.miles ? Math.round((unit === 'km' ? d.miles * KM : d.miles) * 2) / 2 : '';
-      const mins = x && x.mins ? x.mins : d.sport === 'Row' ? d.mins : d.rwLevel !== undefined && !it.optional ? rwMinutes(RW_LEVELS[d.rwLevel]) : '';
-      rows.push([wi + 1, day, x ? x.sport : it.sport === 'Other' ? 'Other' : it.sport === 'Row' ? 'Row' : 'Run', x ? x.type : it.optional ? 'Optional' : d.kind === 'RW' ? 'Run-walk' : (TYPE[d.role] || 'Easy'), it.title, (it.steps || []).join(' | '), dist, mins, x ? x.intensity : (INT[d.role] || 'Easy'), iso(d.date), phase, x && x.workout ? x.workout : '']);
+                     : d.swimDist ? `${d.swimDist} ${swimU()}` : d.miles ? Math.round((unit === 'km' ? d.miles * KM : d.miles) * 2) / 2 : '';
+      const mins = x && x.mins ? x.mins : d.sport && d.mins ? d.mins : d.rwLevel !== undefined && !it.optional ? rwMinutes(RW_LEVELS[d.rwLevel]) : '';
+      rows.push([wi + 1, day, x ? x.sport : SPORTS.includes(it.sport) ? it.sport : 'Run', x ? x.type : it.optional ? 'Optional' : d.kind === 'RW' ? 'Run-walk' : (TYPE[d.role] || 'Easy'), it.title, (it.steps || []).join(' | '), dist, mins, x ? x.intensity : (INT[d.role] || 'Easy'), iso(d.date), phase, x && x.workout ? x.workout : '']);
     });
   }));
   const dv = [['B2:B2500', DAYS], ['C2:C2500', SPORTS], ['D2:D2500', TYPES], ['I2:I2500', INTENSITIES]];

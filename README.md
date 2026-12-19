@@ -32,6 +32,8 @@ Once it's opened once, it works without a connection.
 - Answer seven quick questions and get a week-by-week plan for a 5K, 10K, half, or marathon, with real workouts and training paces or heart-rate targets.
 - Masters version: athletes 50 and up can choose a plan built on Joe Friel's *Fast After 50*: two hard days a week with more recovery between them, a lighter week every third week, and intensity kept.
 - Duathlons too: pick Multisport for a sprint or standard duathlon at beginner, intermediate, or advanced level, patterned on free, published plans, with bricks, race rehearsals, and a race-week guide.
+- Triathlons too: pick Multisport, then Triathlon, for a sprint or Olympic race. Swims are written for your pool (25 yards, 25 meters, or 50 meters) and start from how far you can swim today. Choose "I have a swim coach" and swim days become sessions with your coach. Open-water racers who haven't swum in open water get buddy swims near the end, and the app is upfront about swim safety and lessons.
+- Multisport starting points are advice, not gates: below them, the app recommends a shorter race or a single-sport plan, then builds the plan you picked.
 - Rides too: pick Cycling to raise your FTP or train for a century, gravel event, time trial, or crit. Indoor-first, with every target in watts, heart rate, effort, and cadence so it works on a smart trainer, a spin bike, or with nothing at all.
 - Rows too: pick Indoor rowing for a 1,000 m, 2,000 m, 5,000 m, half marathon, or marathon row, or a no-race fitness block. Target splits per 500 m and stroke rates come from any recent result, heart-rate ranges come from a max you've actually seen (never an age formula) or else the talk test, with back-friendly long rows and strength for bone health.
 - New to running? If you can't run 30 minutes yet, it starts with a run-walk phase and explains running terms in plain words.
@@ -136,7 +138,7 @@ It's a single-page web app with no build step and no dependencies.
 
 ## Testing changes
 
-Every pull request runs `tests/run_tests.py` on GitHub. It builds about 1,900 running, rowing, cycling, and duathlon plans in a real browser and checks that nothing crashes, no plan text says "undefined", races land on race day, watch files open in a FIT parser, and the setup flow clicks through on a phone-sized screen. It also compares every plan with `tests/baseline.json`, so a change to one sport can't quietly change another. `tests/hostile.py` feeds in uploads, backups, share links, and Intervals.icu replies built to break the page, and checks the privacy buttons.
+Every pull request runs `tests/run_tests.py` on GitHub. It builds about 2,800 running, rowing, cycling, duathlon, and triathlon plans in a real browser and checks that nothing crashes, no plan text says "undefined", races land on race day, watch files open in a FIT parser, and the setup flow clicks through on a phone-sized screen. It also compares every plan with `tests/baseline.json`, so a change to one sport can't quietly change another. `tests/hostile.py` feeds in uploads, backups, share links, and Intervals.icu replies built to break the page, and checks the privacy buttons.
 
 The page's content security policy allows its one script by hash, so **after any edit to `index.html`, run `python tests/csp.py --fix`**. The tests fail until you do, because a stale hash would stop the app from running.
 

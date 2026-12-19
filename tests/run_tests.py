@@ -126,6 +126,48 @@ async def flows(browser, url):
         if errs: fail(f'{sport} flow page errors: ' + ' | '.join(errs[:3]))
         await pg.close()
 
+RACE_WEEKS_JS = """() => {
+  // Setup's "That's an N-week plan", the review screen, and the built plan must agree on N,
+  // whatever weekday the plan starts on and however many days are left over before race day.
+  const bad = [];
+  const SETUPS = {
+    run: {sport: 'run', units: 'mi', distance: 'Half', experience: 'some', volume: '20', days: 4, benchKind: 'race', benchDist: '5K',
+      benchTime: {h: '', m: '24', s: '00'}, goalTime: {h: '', m: '', s: ''}, lthr: '170', canRun: ''},
+    row: {sport: 'row', distance: 'R5k', rowExp: 'some', rowVolume: '120', rowBack: 'no', days: 4, rowBenchKind: 'race', rowBenchDist: '2,000 m',
+      rowBenchTime: {h: '', m: '8', s: '30'}},
+    bike: {sport: 'bike', distance: 'BGravel', bikeExp: 'some', bikeVolume: '5', bikeLong: '2', days: 4, bikeGear: 'trainer', bikeFtpSrc: 'known',
+      bikeFtpVal: '230', bikeLthr: '', bikeEventHrs: 5},
+    du: {sport: 'multi', multiType: 'du', distance: 'DSprint', duExp: 'some', duCan: 'yes', duVolume: '5', duLong: '1.5', days: 5, units: 'mi',
+      bikeGear: 'trainer', bikeFtpSrc: 'known', bikeFtpVal: '220', bikeLthr: '', benchKind: 'race', benchDist: '5K', benchTime: {h: '', m: '24', s: '00'},
+      goalTime: {h: '', m: '', s: ''}, lthr: ''},
+  };
+  for (const sport in SETUPS){
+    for (const start of ['2026-12-14', '2026-12-16', '2026-12-20'])
+    for (const days of [27, 55, 77, 83, 84, 85, 90, 97]){
+      for (const k in A) delete A[k];
+      Object.assign(A, JSON.parse(JSON.stringify(DEFAULTS)), JSON.parse(JSON.stringify(SETUPS[sport])), {startDate: start, timeline: 'race',
+        raceDate: iso(addDays(parseDate(start), days)), longDay: 'Sat', qualityDay: 'Tue', strength: 2, equipment: 'db',
+        built: true, glossaryOk: true, checkins: [], swaps: [], eased: []});
+      const tag = `${sport} ${start} +${days}d`;
+      let n;
+      try { n = applyEdits(buildPlanAll()).weeks.length; } catch (e){ bad.push(`${tag}: plan threw ${e.message}`); continue; }
+      const note = (timelineNote().match(/That's a (\\d+)-week plan/) || [])[1];
+      const review = (JSON.stringify(reviewRows()).match(/\\((\\d+) wks\\)/) || [])[1];
+      if (+note !== n || +review !== n) bad.push(`${tag}: setup says ${note}, review says ${review}, plan has ${n}`);
+    }
+  }
+  return bad;
+}"""
+
+async def race_weeks(browser, url):
+    print('Race-date plan length matches setup')
+    pg, errs = await fresh(browser, url)
+    bad = await pg.evaluate(RACE_WEEKS_JS)
+    for b in bad[:5]: fail(f'race weeks: {b}')
+    if not bad: print('  ok')
+    if errs: fail('race weeks page errors: ' + ' | '.join(errs[:3]))
+    await pg.close()
+
 def compare(hashes):
     print('Baseline comparison')
     if UPDATE or not os.path.exists(BASELINE):
@@ -151,6 +193,7 @@ async def main():
         browser = await p.chromium.launch()
         hashes = await sweep(browser, url)
         await flows(browser, url)
+        await race_weeks(browser, url)
         await hostile.run(browser, url, fresh, fail)
         await browser.close()
     compare(hashes)

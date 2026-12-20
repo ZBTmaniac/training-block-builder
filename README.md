@@ -62,7 +62,7 @@ Once it's opened once, it works without a connection.
 
 The short version, in the order a plan comes together. The full rules, a glossary, and the plans and research they come from are in [RULES.md](RULES.md).
 
-1. **What does it ask you?** Goal race, experience, recent weekly volume, timeline, current fitness, run days, and strength.
+1. **What does it ask you?** First your sport, then your goal race or goal in that sport (the first screen keeps the two as separate, numbered steps), then experience, recent weekly volume, timeline, current fitness, run days, and strength.
 2. **Where are you starting?** Experience sets the starting point and the options. New runners who can't run 30 minutes yet start with run-walk (Couch to 5K style), get plain-language workouts, and ease into strength. Runners who have trained before can lengthen weekday runs; runners who train regularly can also pick a build style.
 3. **What are you training for?** Paces come from a recent race or time trial, and your goal time is rated on track, ambitious, or big stretch. Plans of 10+ weeks include check-in time trials that update your paces, heart-rate zones, and goal check as your fitness changes. The race distance changes the workouts, not the mileage: volume follows you.
 4. **How much time do you have?** Plans run base → build → peak → taper. With a race date, the plan length counts the week that holds race day, and setup shows that same number. Volume holds for a few weeks, then steps up (usually 10–20%), with cutback weeks. Short timelines step faster and say so. If the usual peak won't fit your days and pace, the plan peaks at what fits and tells you why.
